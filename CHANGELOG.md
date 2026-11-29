@@ -1,5 +1,17 @@
 # 版本历史
 
+## v0.3.8
+
+- 安全：Hub 的「本机免口令」不再相信 `Host` 头（可伪造），改为只看真实 TCP 对端地址；局域网伪造 `Host: 127.0.0.1` 不能再绕过口令
+- 安全：写接口（带TA出门等）强制 `Content-Type: application/json` + 同源 `Origin` 校验，挡住本机任意网页的 CSRF
+- 安全：带口令打开一次后下发 `HttpOnly; SameSite=Strict` cookie，后续 fetch / iframe / PWA 不再丢口令；Hub 口令与配置里的 `gate_token` 统一兼容
+- 安全：`/manifest.webmanifest` 的 `start_url` 不再带口令（清单免鉴权可读，旧写法等于泄露视频口令）
+- 修复：Hub 状态卡只列 7 项、缺记忆星图(8006)/大平层(8007)/扫码页(8008)/NapCat(8013)等，用户会以为「服务没接进来」；现在按默认端口补全 12 项
+- 优化：`/api/status` 的端口探测改为并发，不再一个个 connect 串行阻塞 Hub
+- 修复：`/static/*` 的 SVG/ICO/JPG/WEBP 返回正确 MIME（以前 SVG 是 `application/octet-stream`，浏览器不渲染图标）
+- 修复：视频页 `facegaze.js` 默认不再 HEAD 探测不存在的 `/static/face/vision_bundle.mjs`（仓库从不附带该资产，只会刷 404）；想用本地模型把 `LOCAL_FACE` 改 true 即可
+
+
 ## v0.3.7
 
 - 修复：一键配置把 DeepSeek API Key 写成**字符串**，而 AstrBot 的 `provider_sources[].key` 是**列表**（可放多把钥匙）——会导致 AstrBot 读不到 Key。现在写成 `["sk-…"]`，并在写入前照常备份 `cmd_config.json`

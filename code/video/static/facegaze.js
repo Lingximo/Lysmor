@@ -20,6 +20,8 @@
   //   npmmirror（淘宝）3002 KB/s ｜ unpkg 422 ｜ gcore 285 ｜ testingcf 206 ｜ fastly 163 ｜ cdn.jsdelivr 连不上
   // 所以把 npmmirror 放第一位，first paint 从 30 秒降到几秒。
   const NPM_MIRROR = 'https://registry.npmmirror.com/@mediapipe/tasks-vision/' + V + '/files';
+  // 2026-11-29：仓库不附带 /static/face 资产，本地 HEAD 探测只会刷 404；默认跳过本地探测。
+  const LOCAL_FACE = false;
   const MJS_URLS = [
     '/static/face/vision_bundle.mjs',
     NPM_MIRROR + '/vision_bundle.mjs',
@@ -204,7 +206,7 @@
       // 拿到一个不存在的目录**不会报错**，它只是拼出 /static/face/wasm/vision_wasm_internal.js
       // 这个 404 路径一路带下去，最后 createFromOptions 才炸，表现就是
       // "摄像头开了但只跟鼠标"。现在先探测本地到底装全没有，没有就完全不碰本地路径。
-      const localOk =
+      const localOk = LOCAL_FACE &&
         (await urlOk('/static/face/vision_bundle.mjs')) &&
         (await urlOk('/static/face/wasm/vision_wasm_internal.js')) &&
         (await urlOk('/static/face/blaze_face_short_range.tflite'));

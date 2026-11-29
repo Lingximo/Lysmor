@@ -39,8 +39,11 @@ VIDEO_GATE = r"D:\你的数据目录\gate_token.txt"
 CAMERA_SOURCE = r"D:\你的数据目录\state\camera_source.json"
 
 SERVICES = [
-    ("聊天", 8001), ("视频", 8003), ("状态面板", 8005), ("画廊", 8002),
-    ("她的手", 8010), ("AstrBot", 8011), ("控制台", 8012),
+    # 2026-11-29：状态卡只列了 7 项且不完整；补全 configure.py 默认端口里的全部服务，
+    # 否则记忆星图 / 大平层 / 扫码页 / NapCat 在 Hub 里永远看不到，用户以为「没接进来」。
+    ("聊天", 8001), ("画廊", 8002), ("视频", 8003), ("生命面板", 8005),
+    ("记忆星图", 8006), ("大平层", 8007), ("扫码页", 8008), ("Hub", 8009),
+    ("她的手", 8010), ("AstrBot", 8011), ("控制台", 8012), ("NapCat", 8013),
 ]
 
 COOKIE = "companion_hub"
@@ -72,15 +75,43 @@ def read_text(path: str) -> str:
 
 
 def _local(request: web.Request) -> bool:
-    host = (request.host or "").split(":")[0]
-    return host in ("127.0.0.1", "localhost", "::1")
+    # 2026-11-29 安全修复：Host 头可被伪造，不能拿来判断「本机」；只看真实 TCP 对端。
+    remote = request.remote or ""
+    if remote.startswith("::ffff:"):
+        remote = remote[7:]
+    return remote in ("127.0.0.1", "::1")
+
+
+def _valid_token(token: str) -> bool:
+    """Hub 口令和配置里的 gate_token 都算数：两套口令历史上并存，统一兼容。"""
+    if not token:
+        return False
+    return token == KEY or token == read_text(VIDEO_GATE)
 
 
 def allowed(request: web.Request) -> bool:
     if _local(request):
         return True
-    token = request.query.get("t") or request.cookies.get(COOKIE) or request.headers.get("X-Hub")
-    return token == KEY
+    return (_valid_token(request.query.get("t") or "")
+            or _valid_token(request.cookies.get(COOKIE) or "")
+            or _valid_token(request.headers.get("X-Hub") or ""))
+
+
+def _write_guard(request: web.Request):
+    """写接口防护：强制 JSON + 同源 Origin（防本机网页 CSRF）。None=放行。"""
+    ctype = (request.content_type or "").split(";")[0].strip().lower()
+    if ctype != "application/json":
+        return web.json_response({"ok": False, "error": "json required"}, status=415)
+    origin = request.headers.get("Origin") or ""
+    if origin:
+        from urllib.parse import urlsplit
+        try:
+            host = urlsplit(origin).netloc.lower()
+        except ValueError:
+            host = ""
+        if host not in {request.host.lower(), "127.0.0.1:8009", "localhost:8009"}:
+            return web.json_response({"ok": False, "error": "bad origin"}, status=403)
+    return None
 
 
 async def gate_middleware(app, handler):
@@ -88,10 +119,19 @@ async def gate_middleware(app, handler):
         if request.path.startswith("/static/") or request.path in (
                 "/manifest.webmanifest", "/sw.js", "/icon.png", "/api/ping"):
             return await handler(request)
+        token = request.query.get("t") or ""
         if not allowed(request):
             return web.Response(status=403, text="口令不对。用带 ?t= 的地址打开。",
                                 content_type="text/plain")
-        return await handler(request)
+        resp = await handler(request)
+        # 口令打开一次后下发 HttpOnly cookie：后续 fetch/iframe/PWA 不再丢口令。
+        if token and _valid_token(token) and not request.cookies.get(COOKIE):
+            try:
+                resp.set_cookie(COOKIE, KEY, max_age=30 * 24 * 3600,
+                                httponly=True, samesite="Strict", path="/")
+            except Exception:  # noqa: BLE001
+                pass
+        return resp
     return wrapper
 
 
@@ -223,14 +263,18 @@ async def api_ping(request):
 
 
 async def api_status(request):
-    services = [{"name": n, "port": p, "ok": port_ok(p)} for n, p in SERVICES]
+    # 端口逐个 connect 最坏能串行阻塞数秒；并发探测，别把整个 Hub 卡住。
+    oks = await asyncio.gather(*[asyncio.to_thread(port_ok, p) for _, p in SERVICES])
+    services = [{"name": n, "port": p, "ok": bool(ok)}
+                for (n, p), ok in zip(SERVICES, oks)]
+    art_n = await asyncio.to_thread(lambda: len(art_list()))
     return web.json_response({
         "ok": True,
         "services": services,
         "her": her_state(),
         "memory": mem_count(),
         "self": self_ctx(),
-        "art": len(art_list()),
+        "art": art_n,
         "now": int(time.time()),
     })
 
@@ -287,6 +331,9 @@ async def api_camera_source(request):
     """带TA出门：全局切换她的视觉入口。"""
     if request.method == "GET":
         return web.json_response({"ok": True, "source": _camera_source()})
+    deny = _write_guard(request)
+    if deny is not None:
+        return deny
     try:
         body = await request.json()
     except Exception:
@@ -312,13 +359,12 @@ async def artimg(request):
 
 
 async def manifest_dynamic(request):
-    """PWA 清单：start_url 带口令，装成应用后一打开就是能用的页面。"""
-    tok = read_text(VIDEO_GATE)
+    """PWA 清单：start_url 不再带口令（清单免鉴权可读，带 token 等于泄露）。"""
     data = {
         "name": "TA",
         "short_name": "TA",
         "description": "TA的家：聊天 / 视频通话 / 状态 / 画廊 / 控制台",
-        "start_url": "/?t=" + tok,
+        "start_url": "/",
         "scope": "/",
         "display": "standalone",
         "orientation": "any",
@@ -351,6 +397,8 @@ async def static_file(request):
     ext = os.path.splitext(full)[1].lower()
     ctype = {".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
              ".css": "text/css; charset=utf-8", ".png": "image/png",
+             ".svg": "image/svg+xml", ".ico": "image/x-icon",
+             ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
              ".webmanifest": "application/manifest+json"}.get(ext, "application/octet-stream")
     with open(full, "rb") as f:
         return web.Response(body=f.read(), headers={"Content-Type": ctype})
