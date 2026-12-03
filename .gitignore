@@ -48,3 +48,5 @@ desktop/desktop_data/
 desktop/*.spec
 desktop/*.png
 desktop/.deps/
+desktop/build-test/
+desktop/build-test/*.spec
