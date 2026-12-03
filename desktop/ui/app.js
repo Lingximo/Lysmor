@@ -1732,6 +1732,8 @@
     preloadHubFrame();
     var overlay = els.enterTransition;
     if (overlay) {
+      var hour = new Date().getHours();
+      overlay.setAttribute('data-mode', (hour >= 6 && hour < 18) ? 'day' : 'night');
       overlay.hidden = false;
       overlay.classList.remove('is-running', 'is-finishing');
       void overlay.offsetWidth;
@@ -1744,16 +1746,16 @@
     if (overlay) {
       window.setTimeout(function () {
         overlay.classList.add('is-finishing');
-      }, 2520);
+      }, 4000);
       window.setTimeout(function () {
         overlay.hidden = true;
         overlay.classList.remove('is-running', 'is-finishing');
         document.body.classList.remove('is-entering-hub');
-      }, 3120);
+      }, 4700);
     } else {
       window.setTimeout(function () {
         document.body.classList.remove('is-entering-hub');
-      }, 2800);
+      }, 4200);
     }
   }
 

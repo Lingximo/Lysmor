@@ -3444,3 +3444,290 @@ body.is-entering-hub .hub-frame {
 @media (prefers-reduced-motion: reduce) {
   .enter-sun, .enter-horizon, .enter-dust, .enter-copy { display: none !important; }
 }
+
+/* ==========================================================================
+   WELCOME -> HUB cinematic: gold to sun/moon, pull back, stars, sea
+   ========================================================================== */
+
+.welcome-enter--quiet {
+  margin-top: 30px;
+  min-width: 0;
+  padding: 10px 24px 10px 18px;
+  border: 1px solid rgba(216, 189, 143, 0.34);
+  border-radius: 999px;
+  background: rgba(8, 9, 13, 0.18);
+  color: #ead9b8;
+  box-shadow: 0 0 0 1px rgba(216, 189, 143, 0.03), 0 10px 30px rgba(0, 0, 0, 0.16);
+  letter-spacing: 0.14em;
+  font-weight: 400;
+}
+
+.welcome-enter--quiet:hover {
+  background: rgba(216, 189, 143, 0.08);
+  border-color: rgba(216, 189, 143, 0.62);
+  color: #fff4df;
+  transform: translateY(-1px);
+}
+
+.welcome-enter-moon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  color: var(--gold);
+  opacity: 0.82;
+}
+
+.welcome-enter-moon svg { width: 100%; height: 100%; display: block; }
+
+.cine-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  background: #07080c;
+  pointer-events: auto;
+  isolation: isolate;
+  --orb-core: #fff8e6;
+  --orb-mid: #f2d7ac;
+  --orb-glow: rgba(255, 233, 195, 0.5);
+}
+
+.cine-transition[data-mode="day"] {
+  --orb-core: #fffdf4;
+  --orb-mid: #ffe1a1;
+  --orb-glow: rgba(255, 210, 122, 0.55);
+}
+
+.cine-transition[data-mode="night"] {
+  --orb-core: #fff9ea;
+  --orb-mid: #f0d6ad;
+  --orb-glow: rgba(255, 235, 204, 0.42);
+}
+
+.cine-camera {
+  position: absolute;
+  inset: -14%;
+  transform-origin: 50% 54%;
+  will-change: transform;
+}
+
+.cine-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(80% 70% at 50% 38%, #11131b 0%, #08090e 55%, #05060a 100%);
+}
+
+.cine-stars {
+  position: absolute;
+  inset: -20%;
+  background-repeat: repeat;
+  will-change: transform, opacity;
+}
+
+.cine-stars--far {
+  background-image:
+    radial-gradient(1px 1px at 9% 18%, rgba(255, 247, 227, 0.78) 50%, transparent 51%),
+    radial-gradient(1px 1px at 24% 44%, rgba(255, 243, 214, 0.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 38% 12%, rgba(255, 250, 236, 0.7) 50%, transparent 51%),
+    radial-gradient(1px 1px at 53% 36%, rgba(255, 240, 209, 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 68% 22%, rgba(255, 249, 232, 0.72) 50%, transparent 51%),
+    radial-gradient(1px 1px at 82% 48%, rgba(255, 239, 205, 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 92% 14%, rgba(255, 247, 225, 0.65) 50%, transparent 51%);
+  background-size: 280px 280px;
+  opacity: 0.68;
+}
+
+.cine-stars--near {
+  background-image:
+    radial-gradient(1.6px 1.6px at 14% 62%, rgba(255, 249, 232, 0.9) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 32% 28%, rgba(255, 244, 220, 0.8) 50%, transparent 51%),
+    radial-gradient(1.8px 1.8px at 47% 76%, rgba(255, 252, 240, 0.85) 50%, transparent 51%),
+    radial-gradient(1.3px 1.3px at 63% 52%, rgba(255, 242, 213, 0.75) 50%, transparent 51%),
+    radial-gradient(1.7px 1.7px at 78% 86%, rgba(255, 247, 228, 0.8) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 89% 34%, rgba(255, 243, 218, 0.7) 50%, transparent 51%);
+  background-size: 420px 420px;
+  opacity: 0.82;
+}
+
+.cine-orb {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 11vmin;
+  height: 11vmin;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.55);
+  background:
+    radial-gradient(circle at 48% 44%, var(--orb-core) 0%, var(--orb-mid) 42%, rgba(216, 189, 143, 0.18) 67%, transparent 72%);
+  box-shadow:
+    0 0 5vmin var(--orb-glow),
+    0 0 18vmin rgba(255, 220, 166, 0.18),
+    0 0 42vmin rgba(255, 208, 142, 0.08);
+  filter: blur(0.4px);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.cine-haze {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(48% 32% at 52% 46%, rgba(255, 236, 202, 0.12), transparent 72%),
+    radial-gradient(70% 46% at 50% 74%, rgba(216, 189, 143, 0.12), transparent 74%);
+  opacity: 0.7;
+}
+
+.cine-sea {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -8%;
+  height: 48%;
+  transform: translateY(20%) scaleY(0.78);
+  transform-origin: 50% 100%;
+  overflow: hidden;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+
+.cine-sea::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(247, 231, 208, 0.92) 0%, rgba(214, 189, 157, 0.72) 14%, rgba(139, 112, 86, 0.74) 38%, rgba(52, 41, 33, 0.92) 70%, #0b0a0a 100%);
+}
+
+.cine-sea::after {
+  content: "";
+  position: absolute;
+  inset: 18% 0 0;
+  background-image:
+    repeating-linear-gradient(180deg, rgba(255, 243, 222, 0.12) 0 1px, transparent 1px 13px),
+    repeating-linear-gradient(176deg, rgba(255, 245, 227, 0.05) 0 1px, transparent 1px 26px);
+  opacity: 0.55;
+}
+
+.cine-horizon {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 247, 231, 0.88) 20%, rgba(255, 246, 226, 0.98) 50%, rgba(255, 247, 231, 0.88) 80%, transparent);
+  box-shadow: 0 0 22px rgba(255, 230, 187, 0.55);
+}
+
+.cine-warm {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(90% 70% at 50% 100%, rgba(255, 244, 226, 0.42) 0%, rgba(247, 233, 210, 0.16) 42%, transparent 72%);
+  opacity: 0;
+}
+
+.cine-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    radial-gradient(95% 78% at 50% 48%, transparent 54%, rgba(3, 4, 7, 0.58) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.18), transparent 22%, transparent 76%, rgba(0, 0, 0, 0.26));
+}
+
+.cine-transition.is-running .cine-camera {
+  animation: cine-camera 4.6s cubic-bezier(0.22, 0.68, 0.18, 1) both;
+}
+.cine-transition.is-running .cine-stars--far {
+  animation: cine-stars-far 4.3s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+.cine-transition.is-running .cine-stars--near {
+  animation: cine-stars-near 4.35s cubic-bezier(0.2, 0.72, 0.2, 1) both;
+}
+.cine-transition.is-running .cine-orb {
+  animation: cine-orb 4.6s cubic-bezier(0.18, 0.7, 0.18, 1) both;
+}
+.cine-transition.is-running .cine-sea {
+  animation: cine-sea 4.6s cubic-bezier(0.18, 0.72, 0.18, 1) both;
+}
+.cine-transition.is-running .cine-warm {
+  animation: cine-warm 4.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes cine-camera {
+  0%   { transform: scale(1.22) translateY(1.5%); }
+  48%  { transform: scale(1.05) translateY(0); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes cine-stars-far {
+  0%   { opacity: 0; transform: scale(1) translate3d(0, 0, 0); }
+  18%  { opacity: 0.55; }
+  62%  { opacity: 0.38; transform: scale(1.28) translate3d(-1%, -2%, 0); }
+  100% { opacity: 0; transform: scale(1.75) translate3d(-3%, -5%, 0); }
+}
+
+@keyframes cine-stars-near {
+  0%   { opacity: 0; transform: scale(1) translate3d(0, 0, 0); }
+  22%  { opacity: 0.82; }
+  62%  { opacity: 0.42; transform: scale(1.45) translate3d(2%, 2%, 0); }
+  100% { opacity: 0; transform: scale(2.05) translate3d(5%, 6%, 0); }
+}
+
+@keyframes cine-orb {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  16%  { opacity: 0.9; }
+  36%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  58%  { opacity: 1; transform: translate(-58%, -64%) scale(0.82); }
+  78%  { opacity: 0.72; transform: translate(-65%, -78%) scale(0.48); }
+  100% { opacity: 0; transform: translate(-72%, -92%) scale(0.22); }
+}
+
+@keyframes cine-sea {
+  0%   { opacity: 0; transform: translateY(22%) scaleY(0.78); }
+  34%  { opacity: 0; }
+  58%  { opacity: 1; transform: translateY(4%) scaleY(0.94); }
+  100% { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+
+@keyframes cine-warm {
+  0%   { opacity: 0; }
+  24%  { opacity: 0; }
+  52%  { opacity: 0.5; }
+  78%  { opacity: 0.9; }
+  100% { opacity: 1; }
+}
+
+body.is-entering-hub .hub-frame {
+  opacity: 0;
+  transform: scale(1.018);
+  animation: hub-reveal 1.7s cubic-bezier(0.2, 0.72, 0.2, 1) 3.15s both;
+}
+
+.cine-transition.is-finishing {
+  opacity: 0;
+  transition: opacity 0.55s cubic-bezier(0.22, 0.7, 0.18, 1);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cine-transition { display: none !important; }
+  .cine-transition .cine-camera,
+  .cine-transition .cine-stars,
+  .cine-transition .cine-orb,
+  .cine-transition .cine-sea,
+  .cine-transition .cine-warm { animation: none !important; }
+}
+
+/* 日出前最后的暗金落点，保证不会闪白 */
+.cine-transition::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #07080c;
+  z-index: -1;
+}

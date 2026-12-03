@@ -561,9 +561,9 @@
 
             <ul class="welcome-checks" id="welcomeChecks" aria-label="已通过的必需项"></ul>
 
-            <button type="button" class="btn btn-primary btn-lg welcome-enter" id="btnEnter">
-              <span class="btn-label">进入应用</span><span class="spinner" aria-hidden="true"></span>
-              <svg class="icon btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"></use></svg>
+            <button type="button" class="btn welcome-enter welcome-enter--quiet" id="btnEnter">
+              <span class="welcome-enter-moon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15.2 3.6a8.6 8.6 0 1 0 5.2 15.1 8.9 8.9 0 0 1-5.2-15.1Z" fill="currentColor"/></svg></span>
+              <span class="btn-label">回家</span><span class="spinner" aria-hidden="true"></span>
             </button>
             <p class="welcome-foot">所有数据保存在本机 · 无云端账号 · 可随时关闭窗口</p>
           </div>
@@ -1080,27 +1080,21 @@
     </footer>
   </div>
 
-  <!-- WELCOME → 暖滩 Hub：暗金日出转场 -->
-  <div class="enter-transition" id="enterTransition" hidden aria-hidden="true">
-    <div class="enter-wash"></div>
-    <div class="enter-orb"></div>
-    <div class="enter-sun"></div>
-    <div class="enter-horizon"></div>
-    <div class="enter-dust" aria-hidden="true">
-      <i style="--x:22%;--y:72%;--d:.55s;--t:54px"></i>
-      <i style="--x:31%;--y:82%;--d:.18s;--t:78px"></i>
-      <i style="--x:43%;--y:66%;--d:.7s;--t:42px"></i>
-      <i style="--x:52%;--y:87%;--d:.34s;--t:88px"></i>
-      <i style="--x:61%;--y:73%;--d:.82s;--t:62px"></i>
-      <i style="--x:69%;--y:84%;--d:.12s;--t:70px"></i>
-      <i style="--x:77%;--y:68%;--d:.48s;--t:46px"></i>
-      <i style="--x:86%;--y:79%;--d:.64s;--t:58px"></i>
+  <!-- WELCOME → 暖滩 Hub：金色化日月、拉远、群星、海面 -->
+  <div class="cine-transition" id="enterTransition" hidden aria-hidden="true" data-mode="night">
+    <div class="cine-camera">
+      <div class="cine-sky"></div>
+      <div class="cine-stars cine-stars--far"></div>
+      <div class="cine-stars cine-stars--near"></div>
+      <div class="cine-orb"></div>
+      <div class="cine-haze"></div>
+      <div class="cine-sea">
+        <span class="cine-horizon"></span>
+        <span class="cine-water"></span>
+      </div>
+      <div class="cine-warm"></div>
     </div>
-    <div class="enter-rays"></div>
-    <div class="enter-copy">
-      <span class="enter-copy-kicker">FIRST LIGHT</span>
-    </div>
-    <div class="enter-grain"></div>
+    <div class="cine-vignette"></div>
   </div>
 
   <!-- 启动 / 连接本地服务 -->
