@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Python = "",
     [switch]$Clean,
     [switch]$SkipInstall
