@@ -37,6 +37,33 @@ desktop\dist\Lysmor\Lysmor.exe
 - 安装器：安装到 `C:\ProgramData\Lysmor`（纯 ASCII，不依赖用户名）
 - 卸载器：默认保留账号/Key/数据，只有 `-RemoveData` 才删数据
 
+## 收尾清理
+
+每次开发/打包完成后运行：
+
+```powershell
+cd desktop
+.\tools\clean.ps1            # 只检查，不删除
+.\tools\clean.ps1 -Apply     # 删除 PyInstaller 中间目录/spec/缓存
+```
+
+可选：
+
+```powershell
+-IncludeDeps         # 删除 .deps（下次构建需重新下载）
+-IncludeRawBuild     # 删除 dist\Lysmor（保留 zip）
+-IncludeOldBackups   # 保留最新一份旧版本备份，删除更老的
+```
+
+清理脚本会先验证：
+
+```text
+已安装的 Lysmor.exe 存在
+安装包 zip 存在
+```
+
+验证失败则拒绝删除。账号、密码、Key、鱼鱼数据、源码、安装包永远不在清理范围。
+
 ## 边界
 
 - 本应用不复制 AstrBot 源码；只提供官方仓库入口和连接配置。
