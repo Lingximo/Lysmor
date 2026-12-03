@@ -3157,3 +3157,290 @@ body[data-screen="hub"] .viewport {
 }
 
 .hub-desktop-btn .icon { width: 13px; height: 13px; }
+
+/* ==========================================================================
+   WELCOME -> warm Hub transition (dawn / lantern / room)
+   ========================================================================== */
+
+.enter-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  background: #07080c;
+  pointer-events: auto;
+  isolation: isolate;
+}
+
+.enter-wash {
+  position: absolute;
+  inset: -2px;
+  opacity: 0;
+  background:
+    radial-gradient(120% 95% at 50% 112%, #fffaf1 0%, #f7ead7 22%, #e6d3b8 45%, #8f765a 70%, #2a231b 100%);
+}
+
+.enter-orb {
+  position: absolute;
+  left: 50%;
+  bottom: -32vmax;
+  width: 74vmax;
+  height: 74vmax;
+  border-radius: 50%;
+  transform: translateX(-50%) scale(0.16);
+  background:
+    radial-gradient(circle at 50% 48%, #fffdf7 0%, #fff3dc 14%, #f4d9b2 32%, rgba(216, 189, 143, 0.52) 52%, rgba(216, 189, 143, 0) 72%);
+  filter: blur(18px);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.enter-rays {
+  position: absolute;
+  inset: -30%;
+  opacity: 0;
+  background:
+    conic-gradient(from 260deg at 50% 104%,
+      transparent 0deg 14deg,
+      rgba(255, 246, 228, 0.16) 17deg 19deg,
+      transparent 22deg 34deg,
+      rgba(255, 246, 228, 0.10) 37deg 39deg,
+      transparent 42deg 58deg,
+      rgba(255, 246, 228, 0.13) 61deg 64deg,
+      transparent 67deg 100deg);
+  filter: blur(14px);
+  transform-origin: 50% 104%;
+  will-change: transform, opacity;
+}
+
+.enter-copy {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.enter-copy-kicker {
+  color: rgba(216, 189, 143, 0.82);
+  font-size: 9px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+}
+
+.enter-copy-line {
+  color: rgba(255, 246, 229, 0.92);
+  font-family: var(--font-display);
+  font-size: clamp(17px, 2.1vw, 26px);
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 22px rgba(70, 46, 21, 0.26);
+}
+
+.enter-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.16;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.025) 0 1px, transparent 1px 4px);
+  mix-blend-mode: soft-light;
+}
+
+.enter-transition.is-running .enter-wash {
+  animation: enter-wash 3.05s cubic-bezier(0.22, 0.7, 0.18, 1) both;
+}
+
+.enter-transition.is-running .enter-orb {
+  animation: enter-orb 3.05s cubic-bezier(0.16, 0.74, 0.2, 1) both;
+}
+
+.enter-transition.is-running .enter-rays {
+  animation: enter-rays 2.7s cubic-bezier(0.18, 0.7, 0.2, 1) both;
+}
+
+.enter-transition.is-running .enter-copy {
+  animation: enter-copy 2.5s cubic-bezier(0.22, 0.7, 0.18, 1) both;
+}
+
+@keyframes enter-wash {
+  0%   { opacity: 0; }
+  24%  { opacity: 0; }
+  48%  { opacity: 0.52; }
+  78%  { opacity: 0.95; }
+  100% { opacity: 1; }
+}
+
+@keyframes enter-orb {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(14vmax) scale(0.16); }
+  16%  { opacity: 0.85; }
+  55%  { opacity: 1; transform: translateX(-50%) translateY(0) scale(0.62); }
+  82%  { opacity: 0.7; transform: translateX(-50%) translateY(-3vmax) scale(1.05); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-5vmax) scale(1.35); }
+}
+
+@keyframes enter-rays {
+  0%   { opacity: 0; transform: rotate(-7deg) scale(0.8); }
+  22%  { opacity: 0; }
+  46%  { opacity: 0.8; }
+  78%  { opacity: 0.35; }
+  100% { opacity: 0; transform: rotate(4deg) scale(1.1); }
+}
+
+@keyframes enter-copy {
+  0%   { opacity: 0; transform: translate(-50%, calc(-50% + 14px)); }
+  14%  { opacity: 0; }
+  30%  { opacity: 1; transform: translate(-50%, -50%); }
+  58%  { opacity: 1; transform: translate(-50%, -50%); }
+  82%  { opacity: 0; transform: translate(-50%, calc(-50% - 8px)); }
+  100% { opacity: 0; transform: translate(-50%, calc(-50% - 8px)); }
+}
+
+/* Hub 稍微适配桌面壳：保留原 UI，只加一圈很薄的暗金画框 */
+.screen--hub {
+  padding: clamp(5px, 0.8vw, 10px);
+  background: #08090d;
+}
+
+.hub-frame {
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px rgba(216, 189, 143, 0.16),
+    0 22px 70px rgba(0, 0, 0, 0.42);
+}
+
+body.is-entering-hub .hub-frame {
+  opacity: 0;
+  transform: scale(1.018);
+  animation: hub-reveal 1.7s cubic-bezier(0.2, 0.72, 0.2, 1) 1.05s both;
+}
+
+@keyframes hub-reveal {
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter-transition { display: none !important; }
+  body.is-entering-hub .hub-frame { animation: none !important; opacity: 1; transform: none; }
+}
+
+.enter-transition.is-finishing {
+  opacity: 0;
+  transition: opacity 0.58s cubic-bezier(0.22, 0.7, 0.18, 1);
+  pointer-events: none;
+}
+
+/* 全出血 Hub：不伪造圆角/画框，只保留一条暖色接缝 */
+.screen--hub {
+  padding: 0;
+  background: #efe7da;
+}
+
+.screen--hub::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  z-index: 41;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(84, 66, 49, 0.16), transparent);
+}
+
+.hub-frame {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 转场中段：一轮明确的晨光 + 地平线，避免只剩一片雾 */
+.enter-sun {
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  width: 19vmin;
+  height: 19vmin;
+  border-radius: 50%;
+  transform: translateX(-50%) scale(0.25);
+  background:
+    radial-gradient(circle at 50% 50%,
+      #fffdf6 0%, #ffeccd 22%, #f4d6ae 42%, rgba(225, 195, 151, 0.55) 62%, rgba(216, 189, 143, 0) 74%);
+  filter: blur(2px);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.enter-horizon {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 58%;
+  height: 1px;
+  transform: scaleX(0.2);
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 226, 0.82) 28%, rgba(255, 241, 214, 0.95) 50%, rgba(255, 246, 226, 0.82) 72%, transparent);
+  box-shadow: 0 0 22px rgba(255, 231, 191, 0.42);
+}
+
+.enter-dust { position: absolute; inset: 0; pointer-events: none; }
+.enter-dust i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: rgba(255, 238, 207, 0.75);
+  box-shadow: 0 0 7px rgba(255, 226, 175, 0.38);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.enter-transition.is-running .enter-sun {
+  animation: enter-sun 3.05s cubic-bezier(0.18, 0.72, 0.18, 1) both;
+}
+.enter-transition.is-running .enter-horizon {
+  animation: enter-horizon 2.7s cubic-bezier(0.2, 0.72, 0.18, 1) both;
+}
+.enter-transition.is-running .enter-dust i {
+  animation: enter-dust 1.35s cubic-bezier(0.18, 0.68, 0.2, 1) var(--d) both;
+}
+
+@keyframes enter-sun {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(9vmin) scale(0.25); }
+  28%  { opacity: 0; }
+  44%  { opacity: 1; transform: translateX(-50%) translateY(0) scale(0.92); }
+  64%  { opacity: 0.95; transform: translateX(-50%) translateY(-1.5vmin) scale(1.04); }
+  82%  { opacity: 0.55; transform: translateX(-50%) translateY(-3vmin) scale(1.12); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-5vmin) scale(1.2); }
+}
+
+@keyframes enter-horizon {
+  0%   { opacity: 0; transform: scaleX(0.18); }
+  30%  { opacity: 0; }
+  48%  { opacity: 0.85; transform: scaleX(0.7); }
+  70%  { opacity: 0.62; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes enter-dust {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0); }
+  24%  { opacity: 0.8; }
+  100% { opacity: 0; transform: translate3d(7px, calc(var(--t) * -1), 0); }
+}
+
+.enter-copy-kicker {
+  color: rgba(255, 242, 218, 0.9);
+  text-shadow: 0 0 16px rgba(255, 226, 174, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter-sun, .enter-horizon, .enter-dust, .enter-copy { display: none !important; }
+}

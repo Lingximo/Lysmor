@@ -234,6 +234,7 @@
     els.wsStage = $('wsStage');
     els.hubFrame = $('hubFrame');
     els.btnHubDesktop = $('btnHubDesktop');
+    els.enterTransition = $('enterTransition');
     els.wsStatus = $('wsStatus');
     els.wsStatusText = $('wsStatusText');
 
@@ -608,7 +609,7 @@
     }
 
     if (state.checks.ready) {
-      showHubScreen();
+      showWelcomeScreen();
     } else {
       showScreen('checks');
       renderChecks();
@@ -792,7 +793,7 @@
       showAlert(els.checksAlert, friendlyError(checked.data, '自动检查未完成，请点击「重新检查」。'), 'is-warn');
       return;
     }
-    if (state.checks.ready) showHubScreen();
+    if (state.checks.ready) showWelcomeScreen();
   }
 
   /* ------------------------------------------------------------------ *
@@ -1660,6 +1661,7 @@
       renderChecks();
       return;
     }
+    preloadHubFrame();
     if (els.welcomeUser) els.welcomeUser.textContent = displayName();
     if (els.welcomeChecks) {
       els.welcomeChecks.textContent = '';
@@ -1690,7 +1692,7 @@
     var res = await api('/api/enter', { method: 'POST', body: {}, timeout: 15000 });
     setLoading(els.btnEnter, false);
     if (res.ok) {
-      showHubScreen();
+      enterHubWithTransition();
       return;
     }
     if (res.status === 409) {
@@ -1702,14 +1704,62 @@
     toast(friendlyError(res.data, '进入应用失败，请重试。'), 'bad', 5000);
   }
 
+  function preloadHubFrame() {
+    if (!els.hubFrame) return;
+    var current = els.hubFrame.getAttribute('src') || '';
+    if (current === 'about:blank' || current === '') {
+      els.hubFrame.src = HUB_URL;
+    }
+  }
+
+  function prefersReducedMotion() {
+    try {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function enterHubWithTransition() {
+    if (!els.hubFrame) {
+      showHubScreen();
+      return;
+    }
+    if (prefersReducedMotion()) {
+      showHubScreen();
+      return;
+    }
+    preloadHubFrame();
+    var overlay = els.enterTransition;
+    if (overlay) {
+      overlay.hidden = false;
+      overlay.classList.remove('is-running', 'is-finishing');
+      void overlay.offsetWidth;
+      overlay.classList.add('is-running');
+    }
+    document.body.classList.remove('is-entering-hub');
+    void document.body.offsetWidth;
+    document.body.classList.add('is-entering-hub');
+    showHubScreen();
+    if (overlay) {
+      window.setTimeout(function () {
+        overlay.classList.add('is-finishing');
+      }, 2520);
+      window.setTimeout(function () {
+        overlay.hidden = true;
+        overlay.classList.remove('is-running', 'is-finishing');
+        document.body.classList.remove('is-entering-hub');
+      }, 3120);
+    } else {
+      window.setTimeout(function () {
+        document.body.classList.remove('is-entering-hub');
+      }, 2800);
+    }
+  }
+
   function showHubScreen() {
     state.hubActive = true;
-    if (els.hubFrame) {
-      var current = els.hubFrame.getAttribute('src') || '';
-      if (current === 'about:blank' || current === '' || current === 'about:blank#') {
-        els.hubFrame.src = HUB_URL;
-      }
-    }
+    preloadHubFrame();
     showScreen('hub');
   }
 
