@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="dark" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:*" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; img-src 'self' data: http://127.0.0.1:* http://localhost:*; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:*" />
   <title>Lysmor</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d13'/%3E%3Ccircle cx='16' cy='16' r='9.5' fill='none' stroke='%23d8bd8f' stroke-width='1.2'/%3E%3Cpath d='M19.6 9.4a8 8 0 1 0 0 13.2 9 9 0 0 1 0-13.2Z' fill='%23d8bd8f'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/app.css" />
@@ -748,7 +748,7 @@
         </div>
       </section>
 
-      <!-- 8 · 应用占位主界面 -->
+      <!-- 8 · 应用主界面：真实只读模块 + 统一转场 -->
       <section class="screen screen--main" data-screen="main" hidden aria-labelledby="moduleTitle">
         <div class="shell">
           <aside class="sidebar">
@@ -781,6 +781,10 @@
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gallery"></use></svg>
                 <span>画廊</span>
               </button>
+              <button type="button" class="nav-item" data-module="services">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"></use></svg>
+                <span>服务</span>
+              </button>
             </nav>
 
             <div class="side-foot">
@@ -801,49 +805,241 @@
           </aside>
 
           <div class="workspace">
-            <header class="ws-head">
-              <div>
+            <header class="ws-head" id="wsHead">
+              <div class="ws-head-copy">
                 <p class="eyebrow">LYSMOR / <span id="moduleKicker">CHAT</span></p>
                 <h2 class="ws-title" id="moduleTitle">聊天</h2>
               </div>
-              <span class="ws-status" id="wsStatus"><i class="status-dot"></i>正在检查本机服务…</span>
+              <span class="ws-status" id="wsStatus"><i class="status-dot"></i><span id="wsStatusText">正在读取本机状态…</span></span>
             </header>
 
-            <div class="ws-body">
-              <div class="placeholder-card">
-                <span class="placeholder-emblem" aria-hidden="true">
-                  <svg viewBox="0 0 64 64">
-                    <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width=".8" opacity=".35"/>
-                    <circle cx="32" cy="32" r="22.5" fill="none" stroke="currentColor" stroke-width=".8" opacity=".5" stroke-dasharray="2 5"/>
-                    <path d="M38.6 18.4a14.4 14.4 0 1 0 0 27.2 17.9 17.9 0 0 1 0-27.2Z" fill="currentColor" opacity=".85"/>
-                    <path d="M45.5 12.2l.9 2.8 2.8.9-2.8.9-.9 2.8-.9-2.8-2.8-.9 2.8-.9.9-2.8Z" fill="currentColor"/>
-                  </svg>
-                </span>
-                <p class="eyebrow">PHASE 01 · SHELL</p>
-                <h3>应用主体将在下一阶段接入</h3>
-                <p class="placeholder-desc" id="moduleDesc">登录、版权确认、环境检查、DeepSeek 配置与应用外壳已经就绪。聊天、视频、生命、大平层与画廊会在下一阶段接入本地服务。</p>
-                <div class="placeholder-chips">
-                  <span>本机优先</span><span>无云账号</span><span>AGPL-3.0</span>
-                </div>
-              </div>
+            <div class="ws-body" id="wsBody">
+              <div class="ws-stage" id="wsStage">
 
-              <div class="service-panel" id="servicePanel" hidden>
-                <div class="service-panel-head">
-                  <div>
-                    <p class="eyebrow">LOCAL SERVICES</p>
-                    <h3>本机服务状态</h3>
+                <!-- 聊天：诚实占位 + 真实 AstrBot / 服务状态 -->
+                <section class="module-view" data-view="chat" hidden>
+                  <div class="mv-hero panel">
+                    <span class="mv-hero-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-chat"></use></svg></span>
+                    <div class="mv-hero-copy">
+                      <p class="eyebrow">PHASE 01 · SHELL</p>
+                      <h3>聊天将在下一阶段接入</h3>
+                      <p class="mv-desc">登录、版权声明、环境检查、DeepSeek 配置与桌面外壳已经就绪。聊天对话尚未接入，这里只显示本机真实探测到的后端状态，不显示伪造的对话或回复。</p>
+                      <div class="mv-chips">
+                        <span class="chip chip--gold chip--sm">本机优先</span>
+                        <span class="chip chip--sm">无云账号</span>
+                        <span class="chip chip--sm">AGPL-3.0</span>
+                      </div>
+                    </div>
                   </div>
-                  <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshServices">
-                    <span class="btn-label">刷新</span>
-                  </button>
-                </div>
-                <p class="service-panel-note" id="serviceNote">只读取本机状态，不启动、不重启、不修改服务。</p>
-                <div class="service-list" id="serviceList"></div>
+
+                  <div class="mv-grid mv-grid--2">
+                    <article class="mv-card panel" aria-labelledby="chatBackendTitle">
+                      <header class="mv-card-head">
+                        <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-plug"></use></svg></span>
+                        <div>
+                          <p class="eyebrow">CHAT BACKEND</p>
+                          <h3 id="chatBackendTitle">AstrBot 状态</h3>
+                        </div>
+                        <span class="chip chip--sm chip--ghost" id="chatAstrbotChip">读取中</span>
+                      </header>
+                      <p class="mv-note">聊天后端是可选组件。检测结果来自本机只读探测，不启动、不修改 AstrBot。</p>
+                      <div class="mv-status-list" id="chatAstrbotList"></div>
+                      <div class="mv-state" id="chatAstrbotState" hidden></div>
+                    </article>
+
+                    <article class="mv-card panel" aria-labelledby="chatServicesTitle">
+                      <header class="mv-card-head">
+                        <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-db"></use></svg></span>
+                        <div>
+                          <p class="eyebrow">LOCAL SERVICES</p>
+                          <h3 id="chatServicesTitle">本机服务</h3>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnChatRefresh">
+                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                          <span class="btn-label">刷新</span><span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </header>
+                      <div class="mv-status-list" id="chatServiceList"></div>
+                      <div class="mv-state" id="chatServiceState" hidden></div>
+                    </article>
+                  </div>
+                </section>
+
+                <!-- 生命：真实数值条，只读 -->
+                <section class="module-view" data-view="life" hidden>
+                  <article class="mv-card panel" aria-labelledby="lifeTitle">
+                    <header class="mv-card-head">
+                      <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-life"></use></svg></span>
+                      <div>
+                        <p class="eyebrow">LIFE · READ ONLY</p>
+                        <h3 id="lifeTitle">她的生命体征</h3>
+                      </div>
+                      <div class="mv-head-actions">
+                        <span class="chip chip--sm chip--ghost" id="lifeChip">只读</span>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnLifeRefresh">
+                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                          <span class="btn-label">刷新</span><span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </div>
+                    </header>
+                    <p class="mv-note">只读面板：数值直接来自本机生命服务。这里不提供修改、喂养或重置入口。</p>
+                    <div class="mv-state" id="lifeState" hidden></div>
+                    <div class="life-values" id="lifeValues"></div>
+                    <div class="life-texts" id="lifeTexts" hidden></div>
+                  </article>
+                </section>
+
+                <!-- 视频：真实状态卡，不伪造画面 -->
+                <section class="module-view" data-view="video" hidden>
+                  <article class="mv-card panel" aria-labelledby="videoTitle">
+                    <header class="mv-card-head">
+                      <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-video"></use></svg></span>
+                      <div>
+                        <p class="eyebrow">VIDEO · COMPANION</p>
+                        <h3 id="videoTitle">视频与陪伴</h3>
+                      </div>
+                      <div class="mv-head-actions">
+                        <span class="chip chip--sm chip--ghost" id="videoChip">读取中</span>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnVideoRefresh">
+                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                          <span class="btn-label">刷新</span><span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </div>
+                    </header>
+                    <p class="mv-note">只显示本机视频服务的真实状态；桌面壳不内嵌视频画面，也不会伪造画面。</p>
+                    <div class="mv-state" id="videoState" hidden></div>
+                    <div class="video-body" id="videoBody">
+                      <div class="video-hero">
+                        <span class="video-orb" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-video"></use></svg></span>
+                        <div class="video-hero-copy">
+                          <p class="video-status-line" id="videoStatusLine">正在读取视频服务状态…</p>
+                          <p class="video-activity" id="videoActivity">只读探测本机视频端口</p>
+                        </div>
+                      </div>
+                      <div class="video-stats">
+                        <div class="video-stat">
+                          <span class="video-stat-label">通话</span>
+                          <strong class="video-stat-value" id="videoOn">—</strong>
+                        </div>
+                        <div class="video-stat">
+                          <span class="video-stat-label">播放</span>
+                          <strong class="video-stat-value" id="videoPlay">—</strong>
+                        </div>
+                        <div class="video-stat">
+                          <span class="video-stat-label">画面客户端</span>
+                          <strong class="video-stat-value" id="videoClients">—</strong>
+                        </div>
+                        <div class="video-stat">
+                          <span class="video-stat-label">输入状态</span>
+                          <strong class="video-stat-value" id="videoInput">—</strong>
+                        </div>
+                      </div>
+                      <p class="video-footnote">实时画面与摄像头内容不会显示在桌面壳中；如需画面，请使用本机视频服务界面。</p>
+                    </div>
+                  </article>
+                </section>
+
+                <!-- 大平层：诚实占位 + 本机只读数据 -->
+                <section class="module-view" data-view="house" hidden>
+                  <div class="mv-hero panel">
+                    <span class="mv-hero-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-house"></use></svg></span>
+                    <div class="mv-hero-copy">
+                      <p class="eyebrow">PHASE 01 · SHELL</p>
+                      <h3>大平层将在下一阶段接入</h3>
+                      <p class="mv-desc">可漫游的居住空间与家具布局尚未接入。这里只显示本机真实存在的只读数据，不渲染虚构房间或伪造场景。</p>
+                      <div class="mv-chips">
+                        <span class="chip chip--sm">本机只读</span>
+                        <span class="chip chip--sm">下一阶段接入</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mv-grid mv-grid--2">
+                    <article class="mv-card panel" aria-labelledby="houseFactsTitle">
+                      <header class="mv-card-head">
+                        <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-db"></use></svg></span>
+                        <div>
+                          <p class="eyebrow">LOCAL WORLD</p>
+                          <h3 id="houseFactsTitle">本机世界</h3>
+                        </div>
+                      </header>
+                      <p class="mv-note">数据来自本机 Hub 的只读状态接口，仅统计数量，不读取记忆或日记内容。</p>
+                      <dl class="house-facts" id="houseFacts">
+                        <div class="house-fact"><dt>记忆文档</dt><dd id="houseMemory">—</dd></div>
+                        <div class="house-fact"><dt>画作</dt><dd id="houseArt">—</dd></div>
+                        <div class="house-fact"><dt>本机时间</dt><dd id="houseNow">—</dd></div>
+                      </dl>
+                      <div class="mv-state" id="houseState" hidden></div>
+                    </article>
+
+                    <article class="mv-card panel" aria-labelledby="houseServicesTitle">
+                      <header class="mv-card-head">
+                        <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-plug"></use></svg></span>
+                        <div>
+                          <p class="eyebrow">HUB STATUS</p>
+                          <h3 id="houseServicesTitle">本机服务</h3>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnHouseRefresh">
+                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                          <span class="btn-label">刷新</span><span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </header>
+                      <div class="mv-status-list" id="houseServiceList"></div>
+                    </article>
+                  </div>
+                </section>
+
+                <!-- 画廊：真实画作网格 -->
+                <section class="module-view" data-view="gallery" hidden>
+                  <article class="mv-card panel" aria-labelledby="galleryTitle">
+                    <header class="mv-card-head">
+                      <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-gallery"></use></svg></span>
+                      <div>
+                        <p class="eyebrow">GALLERY · LOCAL ART</p>
+                        <h3 id="galleryTitle">画廊</h3>
+                      </div>
+                      <div class="mv-head-actions">
+                        <span class="gallery-meta" id="galleryMeta">读取中…</span>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnGalleryRefresh">
+                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                          <span class="btn-label">刷新</span><span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </div>
+                    </header>
+                    <p class="mv-note">真实画作直接读取本机画廊地址；只读，不提供生成、删除或上传入口。</p>
+                    <div class="mv-state" id="galleryState" hidden></div>
+                    <div class="gallery-grid" id="galleryGrid"></div>
+                  </article>
+                </section>
+
+                <!-- 服务：/api/services 真实状态 -->
+                <section class="module-view" data-view="services" hidden>
+                  <article class="mv-card panel" aria-labelledby="servicesTitle">
+                    <header class="mv-card-head">
+                      <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-db"></use></svg></span>
+                      <div>
+                        <p class="eyebrow">LOCAL SERVICES</p>
+                        <h3 id="servicesTitle">本机服务状态</h3>
+                      </div>
+                      <div class="mv-head-actions">
+                        <span class="service-summary" id="servicesSummary">读取中…</span>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnServicesRefresh">
+                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                          <span class="btn-label">检测</span><span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </div>
+                    </header>
+                    <p class="mv-note">只读探测本机端口：只发送 GET，不启动、不重启、不修改任何服务。</p>
+                    <div class="mv-state" id="servicesState" hidden></div>
+                    <div class="service-list" id="serviceList"></div>
+                  </article>
+                </section>
+
               </div>
             </div>
 
             <footer class="ws-foot">
-              <span>Lysmor Desktop · 本地预览</span>
+              <span>Lysmor Desktop · 本地只读视图</span>
               <span>本机通信 · 不上传数据</span>
             </footer>
           </div>

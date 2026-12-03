@@ -9,7 +9,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import checker, services
+from . import checker, live, services
 from .config import get_deepseek_key, load_config, save_config, set_deepseek_key
 
 UI_DIR = Path(__file__).resolve().parent.parent / "ui"
@@ -124,6 +124,28 @@ def create_app(ctx) -> web.Application:
     async def services_get(request):
         # 只读探测本机服务；不启动、不重启、不修改任何服务。
         return _json(services.check_services())
+
+    async def live_get(request):
+        # 真实模块的只读适配；固定本机 URL，不接受任意地址。
+        kind = str(request.match_info.get("kind") or "")
+        try:
+            if kind == "life":
+                data = live.life()
+            elif kind == "status":
+                data = live.status()
+            elif kind == "gallery":
+                data = live.gallery()
+            elif kind == "video":
+                data = live.video_state()
+            else:
+                return _json({"ok": False, "error": "unknown_module"}, 404)
+            return _json(data)
+        except Exception as exc:  # noqa: BLE001
+            return _json({
+                "ok": False,
+                "error": "local_service_unavailable",
+                "detail": str(exc)[:160],
+            }, 503)
 
     async def settings_set(request):
         user = ctx.auth.current_user()
@@ -261,6 +283,7 @@ def create_app(ctx) -> web.Application:
     app.router.add_get("/api/settings", settings_get)
     app.router.add_post("/api/settings", settings_set)
     app.router.add_get("/api/services", services_get)
+    app.router.add_get("/api/live/{kind}", live_get)
     app.router.add_post("/api/consent", consent)
     app.router.add_post("/api/deepseek", deepseek)
     app.router.add_post("/api/component", component)

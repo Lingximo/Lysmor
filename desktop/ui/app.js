@@ -21,23 +21,27 @@
   var MODULES = {
     chat: {
       kicker: 'CHAT', title: '聊天',
-      desc: '登录、版权确认、环境检查、DeepSeek 配置与应用外壳已经就绪。与她的对话会在下一阶段接入本地聊天服务。'
+      desc: '聊天对话会在下一阶段接入本地聊天服务；当前只显示真实的本机服务状态。'
     },
     video: {
       kicker: 'VIDEO', title: '视频',
-      desc: '视频通话、摄像头画面与角色形象会在下一阶段接入本地视频服务；形象素材由使用者自备。'
+      desc: '视频通话、摄像头画面与角色形象会在下一阶段接入本地视频服务；当前只读取真实视频状态。'
     },
     life: {
       kicker: 'LIFE', title: '生命',
-      desc: '她的精力、情绪与状态面板会在下一阶段接入本机生命服务。面板只读，不提供改写入口。'
+      desc: '她的生命体征只读展示；不提供修改、喂养或重置入口。'
     },
     house: {
       kicker: 'HOUSE', title: '大平层',
-      desc: '可漫游的居住空间与家具布局会在下一阶段接入本机房间服务。'
+      desc: '可漫游的居住空间与家具布局会在下一阶段接入本机房间服务；当前只显示真实只读数据。'
     },
     gallery: {
       kicker: 'GALLERY', title: '画廊',
-      desc: '她的画作与创作过程会在下一阶段接入本机画廊服务。'
+      desc: '来自本机画廊服务的真实画作；只读查看，不提供生成或删除入口。'
+    },
+    services: {
+      kicker: 'SERVICES', title: '服务',
+      desc: '本机服务端口的只读状态；不启动、不重启、不修改任何服务。'
     }
   };
   var ERROR_MAP = {
@@ -47,6 +51,8 @@
     login_required: '登录状态已失效，请重新登录。',
     consent_required: '请先阅读并同意版权与免责声明。',
     checks_not_ready: '必需项尚未全部通过，请先完成环境检查。',
+    local_service_unavailable: '本机服务未运行或暂时无法访问，请确认对应服务已启动后重试。',
+    unknown_module: '该模块接口不存在，请确认桌面端版本。',
     invalid_credentials: '账号或密码不正确。',
     wrong_password: '账号或密码不正确。',
     user_not_found: '账号或密码不正确。',
@@ -69,7 +75,7 @@
     config: {},
     links: {},
     checks: { ready: false, allRequiredOk: false, items: [] },
-    services: { loading: false, items: [], up: 0, total: 0 },
+    live: {},
     screen: 'boot',
     module: 'chat',
     dsFrom: 'checks',
@@ -84,6 +90,56 @@
       version: ''
     }
   };
+
+  var LIVE_KEYS = ['life', 'gallery', 'video', 'services', 'status'];
+  var LIVE_PATH = {
+    life: '/api/live/life',
+    gallery: '/api/live/gallery',
+    video: '/api/live/video',
+    services: '/api/services',
+    status: '/api/live/status'
+  };
+  var LIVE_TTL = { life: 15000, gallery: 20000, video: 10000, services: 12000, status: 15000 };
+  var MODULE_DATA = {
+    chat: ['services'],
+    video: ['video'],
+    life: ['life'],
+    house: ['status'],
+    gallery: ['gallery'],
+    services: ['services']
+  };
+  var REFRESH_BUTTONS = {
+    chat: ['btnChatRefresh'],
+    video: ['btnVideoRefresh'],
+    life: ['btnLifeRefresh'],
+    house: ['btnHouseRefresh'],
+    gallery: ['btnGalleryRefresh'],
+    services: ['btnServicesRefresh']
+  };
+  var SKELETON_DELAY = 300;
+
+  function newLiveEntry() {
+    return {
+      status: 'idle',
+      data: null,
+      error: '',
+      at: 0,
+      loading: false,
+      seq: 0,
+      skeletonShown: false,
+      timer: 0
+    };
+  }
+
+  LIVE_KEYS.forEach(function (key) { state.live[key] = newLiveEntry(); });
+
+  function resetLiveCache() {
+    LIVE_KEYS.forEach(function (key) {
+      var entry = state.live[key];
+      if (entry) clearSkeletonTimer(entry);
+      state.live[key] = newLiveEntry();
+    });
+  }
 
   var els = {};
   var fatalHandler = null;
@@ -170,12 +226,52 @@
     els.userAvatar = $('userAvatar');
     els.moduleKicker = $('moduleKicker');
     els.moduleTitle = $('moduleTitle');
-    els.moduleDesc = $('moduleDesc');
+    els.wsHead = $('wsHead');
+    els.wsBody = $('wsBody');
+    els.wsStage = $('wsStage');
     els.wsStatus = $('wsStatus');
-    els.servicePanel = $('servicePanel');
-    els.serviceNote = $('serviceNote');
+    els.wsStatusText = $('wsStatusText');
+
+    els.lifeChip = $('lifeChip');
+    els.lifeState = $('lifeState');
+    els.lifeValues = $('lifeValues');
+    els.lifeTexts = $('lifeTexts');
+    els.btnLifeRefresh = $('btnLifeRefresh');
+
+    els.galleryMeta = $('galleryMeta');
+    els.galleryState = $('galleryState');
+    els.galleryGrid = $('galleryGrid');
+    els.btnGalleryRefresh = $('btnGalleryRefresh');
+
+    els.videoChip = $('videoChip');
+    els.videoState = $('videoState');
+    els.videoBody = $('videoBody');
+    els.videoStatusLine = $('videoStatusLine');
+    els.videoActivity = $('videoActivity');
+    els.videoOn = $('videoOn');
+    els.videoPlay = $('videoPlay');
+    els.videoClients = $('videoClients');
+    els.videoInput = $('videoInput');
+    els.btnVideoRefresh = $('btnVideoRefresh');
+
+    els.servicesSummary = $('servicesSummary');
+    els.servicesState = $('servicesState');
     els.serviceList = $('serviceList');
-    els.btnRefreshServices = $('btnRefreshServices');
+    els.btnServicesRefresh = $('btnServicesRefresh');
+
+    els.chatAstrbotChip = $('chatAstrbotChip');
+    els.chatAstrbotList = $('chatAstrbotList');
+    els.chatAstrbotState = $('chatAstrbotState');
+    els.chatServiceList = $('chatServiceList');
+    els.chatServiceState = $('chatServiceState');
+    els.btnChatRefresh = $('btnChatRefresh');
+
+    els.houseMemory = $('houseMemory');
+    els.houseArt = $('houseArt');
+    els.houseNow = $('houseNow');
+    els.houseState = $('houseState');
+    els.houseServiceList = $('houseServiceList');
+    els.btnHouseRefresh = $('btnHouseRefresh');
 
     els.btnTopSettings = $('btnTopSettings');
     els.btnSideSettings = $('btnSideSettings');
@@ -1025,6 +1121,7 @@
     try { await api('/api/auth/logout', { method: 'POST', body: {}, timeout: 8000 }); } catch (err) { /* ignore */ }
     state.user = null;
     state.checks = normalizeChecks(null);
+    resetLiveCache();
     updateLoginHints({ has_account: true });
     showScreen('login');
     toast('已退出当前本机会话，请重新登录。', 'info');
@@ -1483,6 +1580,7 @@
       state.user = null;
       state.data = null;
       state.checks = normalizeChecks(null);
+      resetLiveCache();
       updateLoginHints({ has_account: true });
       showScreen('login');
       if (els.password) els.password.value = '';
@@ -1517,6 +1615,7 @@
     state.user = null;
     state.data = null;
     state.checks = normalizeChecks(null);
+    resetLiveCache();
     if (els.oldPassword) els.oldPassword.value = '';
     if (els.newPassword) els.newPassword.value = '';
     if (els.confirmPassword) els.confirmPassword.value = '';
@@ -1596,82 +1695,82 @@
     if (els.userAvatar) els.userAvatar.textContent = avatarLetter();
     setModule(state.module || 'chat', true);
     showScreen('main');
-    loadServices(true);
+    prefetchModules();
   }
 
-  function escapeHtml(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  /* ------------------------------------------------------------------ *
+   * Main workspace — real read-only module views
+   * ------------------------------------------------------------------ */
+
+  var LIVE_ERROR_FALLBACK = '读取本机数据失败，请稍后重试。';
+
+  function liveErrorMessage(res) {
+    var data = (res && res.data) || {};
+    if (data.error && ERROR_MAP[data.error]) return ERROR_MAP[data.error];
+    if (res && res.status === 0) return ERROR_MAP.network;
+    if (res && res.status === 403) return ERROR_MAP.invalid_local_token;
+    if (res && res.status === 503) return ERROR_MAP.local_service_unavailable;
+    return LIVE_ERROR_FALLBACK;
   }
 
-  function renderServices() {
-    if (!els.serviceList) return;
-    var data = state.services || {};
-    var items = data.items || [];
-    if (els.wsStatus) {
-      var dot = els.wsStatus.querySelector('.status-dot');
-      if (dot) {
-        dot.classList.remove('is-ok', 'is-bad', 'is-loading');
-        dot.classList.add(data.loading ? 'is-loading' : (data.up > 0 ? 'is-ok' : 'is-bad'));
-      }
-      var text = data.loading ? '正在检查本机服务…' :
-        ('本机服务 ' + (data.up || 0) + '/' + (data.total || 0) + ' 在线');
-      els.wsStatus.lastChild.textContent = text;
+  function prefersReducedMotion() {
+    try {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (err) {
+      return false;
     }
-    if (els.serviceNote) {
-      els.serviceNote.textContent = data.loading
-        ? '正在读取本机服务状态；只读，不启动、不重启、不修改服务。'
-        : '只读取本机状态，不启动、不重启、不修改服务。';
-    }
-    if (!items.length) {
-      els.serviceList.innerHTML = '<p class="service-empty">暂未读到服务状态。</p>';
+  }
+
+  function withViewTransition(update) {
+    if (prefersReducedMotion()) {
+      update();
       return;
     }
-    els.serviceList.innerHTML = items.map(function (item) {
-      return '<div class="service-row ' + (item.ok ? 'is-ok' : 'is-bad') + '">' +
-        '<span class="service-dot"></span>' +
-        '<span class="service-name">' + escapeHtml(item.name || item.id || '服务') + '</span>' +
-        '<span class="service-detail">' + escapeHtml(item.ok ? (item.detail || '在线') : (item.detail || '未连接')) + '</span>' +
-        '</div>';
-    }).join('');
-  }
-
-  async function loadServices(silent) {
-    if (!els.serviceList) return;
-    state.services.loading = true;
-    if (!silent) renderServices();
-    else {
-      if (els.wsStatus) {
-        var dot = els.wsStatus.querySelector('.status-dot');
-        if (dot) { dot.classList.remove('is-ok', 'is-bad'); dot.classList.add('is-loading'); }
-        els.wsStatus.lastChild.textContent = '正在检查本机服务…';
+    if (typeof document.startViewTransition === 'function') {
+      try {
+        var transition = document.startViewTransition(update);
+        /* 连续快速切换时浏览器可能跳过旧转场，处理这些 promise 以免未捕获异常。 */
+        if (transition) {
+          if (transition.ready && typeof transition.ready.catch === 'function') {
+            transition.ready.catch(function () {});
+          }
+          if (transition.finished && typeof transition.finished.catch === 'function') {
+            transition.finished.catch(function () {});
+          }
+        }
+        return;
+      } catch (err) {
+        /* fall through to the CSS fallback */
       }
     }
-    var res = await api('/api/services', { timeout: 8000 });
-    state.services.loading = false;
-    if (res.ok && res.data && Array.isArray(res.data.items)) {
-      state.services.items = res.data.items;
-      state.services.up = res.data.up || 0;
-      state.services.total = res.data.total || res.data.items.length;
-    } else {
-      state.services.items = [];
-      state.services.up = 0;
-      state.services.total = 0;
+    if (els.wsStage) {
+      els.wsStage.classList.add('is-vt-fallback');
+      update();
+      window.setTimeout(function () {
+        if (els.wsStage) els.wsStage.classList.remove('is-vt-fallback');
+      }, 520);
+      return;
     }
-    if (els.servicePanel) els.servicePanel.hidden = false;
-    renderServices();
+    update();
   }
 
-  function setModule(id, silent) {
+  function moduleView(id) {
+    if (!els.wsStage) return null;
+    return els.wsStage.querySelector('.module-view[data-view="' + id + '"]');
+  }
+
+  function flashHead() {
+    if (!els.wsHead) return;
+    els.wsHead.classList.remove('is-switching');
+    void els.wsHead.offsetWidth;
+    els.wsHead.classList.add('is-switching');
+  }
+
+  function updateModuleChrome(id) {
     var module = MODULES[id];
     if (!module) return;
-    state.module = id;
     if (els.sideNav) {
-      var buttons = els.sideNav.querySelectorAll('.nav-item');
+      var buttons = els.sideNav.querySelectorAll('.nav-item[data-module]');
       Array.prototype.forEach.call(buttons, function (button) {
         var active = button.getAttribute('data-module') === id;
         button.classList.toggle('is-active', active);
@@ -1681,8 +1780,845 @@
     }
     if (els.moduleKicker) els.moduleKicker.textContent = module.kicker;
     if (els.moduleTitle) els.moduleTitle.textContent = module.title;
-    if (els.moduleDesc) els.moduleDesc.textContent = module.desc;
-    if (!silent && state.screen === 'main') document.title = 'Lysmor · ' + module.title;
+  }
+
+  function showModuleView(id, entering) {
+    if (!els.wsStage) return;
+    var views = els.wsStage.querySelectorAll('.module-view');
+    Array.prototype.forEach.call(views, function (view) {
+      view.classList.remove('is-entering', 'is-refreshed');
+      view.hidden = view.getAttribute('data-view') !== id;
+    });
+    var current = moduleView(id);
+    if (!current) return;
+    if (entering) {
+      void current.offsetWidth;
+      current.classList.add('is-entering');
+    }
+  }
+
+  function setModule(id, silent) {
+    var module = MODULES[id];
+    if (!module) return;
+    var changed = state.module !== id;
+    state.module = id;
+    updateModuleChrome(id);
+    var entering = changed || state.screen !== 'main';
+    var apply = function () {
+      showModuleView(id, entering);
+      renderModule(id, { entering: entering });
+      if (changed && els.wsBody) els.wsBody.scrollTop = 0;
+      if (changed) flashHead();
+      syncWorkspaceStatus();
+    };
+    if (!silent && changed && state.screen === 'main') {
+      withViewTransition(apply);
+    } else {
+      apply();
+    }
+    if (changed) document.title = 'Lysmor · ' + module.title;
+    ensureModuleData(id, { force: false });
+  }
+
+  function prefetchModules() {
+    ['services', 'status', 'life', 'gallery', 'video'].forEach(function (key) {
+      var entry = state.live[key];
+      if (entry && !entry.loading && !entry.data) ensureLive(key, { force: false });
+    });
+  }
+
+  function ensureModuleData(id, options) {
+    var keys = MODULE_DATA[id] || [];
+    keys.forEach(function (key) { ensureLive(key, options); });
+  }
+
+  function ensureLive(key, options) {
+    options = options || {};
+    var entry = state.live[key];
+    if (!entry || !LIVE_PATH[key]) return;
+    if (entry.loading) return;
+    var now = Date.now();
+    if (!options.force && entry.at && (now - entry.at) < (LIVE_TTL[key] || 15000)) {
+      syncWorkspaceStatus();
+      return;
+    }
+    entry.loading = true;
+    entry.seq += 1;
+    var seq = entry.seq;
+    entry.error = '';
+    if (!entry.data) entry.status = 'loading';
+    if (options.force) setRefreshLoading(key, true);
+    renderCurrentModule();
+    syncWorkspaceStatus();
+
+    api(LIVE_PATH[key], { timeout: 9000 }).then(function (res) {
+      if (seq !== entry.seq) return;
+      entry.loading = false;
+      entry.at = Date.now();
+      clearSkeletonTimer(entry);
+      entry.skeletonShown = false;
+      if (res.ok && res.data && res.data.ok !== false) {
+        entry.status = 'ok';
+        entry.data = res.data;
+        entry.error = '';
+      } else {
+        entry.status = 'error';
+        entry.error = liveErrorMessage(res);
+      }
+      setRefreshLoading(key, false);
+      renderCurrentModule({ refreshed: true });
+      syncWorkspaceStatus();
+      syncNavAvailability();
+    });
+  }
+
+  function setRefreshLoading(key, loading) {
+    var ids = [];
+    Object.keys(REFRESH_BUTTONS).forEach(function (moduleId) {
+      if ((MODULE_DATA[moduleId] || []).indexOf(key) === -1) return;
+      ids = ids.concat(REFRESH_BUTTONS[moduleId] || []);
+    });
+    ids.forEach(function (id) {
+      var button = $(id);
+      if (!button) return;
+      if (loading) setLoading(button, true);
+      else if (button.classList.contains('is-loading')) setLoading(button, false);
+    });
+  }
+
+  function clearSkeletonTimer(entry) {
+    if (!entry) return;
+    if (entry.timer) {
+      window.clearTimeout(entry.timer);
+      entry.timer = 0;
+    }
+  }
+
+  function renderCurrentModule(options) {
+    if (!state.module || !els.wsStage) return;
+    renderModule(state.module, options || {});
+  }
+
+  function renderModule(id, options) {
+    options = options || {};
+    if (id === 'life') renderLife(options);
+    else if (id === 'gallery') renderGallery(options);
+    else if (id === 'video') renderVideo(options);
+    else if (id === 'services') renderServices(options);
+    else if (id === 'chat') renderChat(options);
+    else if (id === 'house') renderHouse(options);
+    if (options.refreshed) markRefreshed(moduleView(id));
+  }
+
+  function markRefreshed(view) {
+    if (!view) return;
+    view.classList.remove('is-refreshed');
+    void view.offsetWidth;
+    view.classList.add('is-refreshed');
+  }
+
+  /* ---- shared view helpers ---- */
+
+  function setChip(element, text, kind) {
+    if (!element) return;
+    element.textContent = text;
+    element.classList.remove('chip--ok', 'chip--warn', 'chip--bad', 'chip--ghost');
+    element.classList.add('chip--' + (kind || 'ghost'));
+  }
+
+  function setModuleState(element, kind, title, description, actionLabel, actionFn) {
+    if (!element) return;
+    element.hidden = false;
+    element.className = 'mv-state is-' + kind;
+    element.textContent = '';
+    var icon = document.createElement('span');
+    icon.className = 'mv-state-icon';
+    icon.innerHTML = iconSvg(kind === 'error' ? 'warn' : kind === 'empty' ? 'info' : 'refresh');
+    icon.setAttribute('aria-hidden', 'true');
+    element.appendChild(icon);
+    var heading = document.createElement('h4');
+    heading.textContent = title;
+    element.appendChild(heading);
+    if (description) {
+      var copy = document.createElement('p');
+      copy.textContent = description;
+      element.appendChild(copy);
+    }
+    if (actionLabel && typeof actionFn === 'function') {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn btn-ghost btn-sm';
+      button.textContent = actionLabel;
+      button.addEventListener('click', actionFn);
+      element.appendChild(button);
+    }
+  }
+
+  function clearModuleState(element) {
+    if (!element) return;
+    element.hidden = true;
+    element.textContent = '';
+    element.className = 'mv-state';
+  }
+
+  function loadingHint(text) {
+    var wrap = document.createElement('div');
+    wrap.className = 'mv-loading-hint';
+    var spin = document.createElement('span');
+    spin.className = 'mini-spin';
+    spin.setAttribute('aria-hidden', 'true');
+    var label = document.createElement('span');
+    label.textContent = text;
+    wrap.appendChild(spin);
+    wrap.appendChild(label);
+    return wrap;
+  }
+
+  function fillLoading(container, text, entry, skeletonFn) {
+    if (!container || !entry) return;
+    container.hidden = false;
+    if (entry.skeletonShown) {
+      container.innerHTML = skeletonFn();
+      return;
+    }
+    container.textContent = '';
+    container.appendChild(loadingHint(text));
+    clearSkeletonTimer(entry);
+    entry.timer = window.setTimeout(function () {
+      entry.timer = 0;
+      if (entry.loading && !entry.data && container.isConnected) {
+        entry.skeletonShown = true;
+        container.innerHTML = skeletonFn();
+      }
+    }, SKELETON_DELAY);
+  }
+
+  function lifeSkeletonHtml() {
+    var rows = '';
+    for (var i = 0; i < 5; i += 1) {
+      rows += '<div class="sk-row"><span class="sk sk-label"></span><span class="sk sk-bar"></span><span class="sk sk-value"></span></div>';
+    }
+    return rows;
+  }
+
+  function gallerySkeletonHtml() {
+    var tiles = '';
+    for (var i = 0; i < 8; i += 1) tiles += '<div class="sk sk-tile"></div>';
+    return tiles;
+  }
+
+  function statusSkeletonHtml() {
+    var rows = '';
+    for (var i = 0; i < 3; i += 1) {
+      rows += '<div class="sk-status-row"><span class="sk sk-dot"></span><span class="sk sk-line"></span><span class="sk sk-value"></span></div>';
+    }
+    return rows;
+  }
+
+  function serviceSkeletonHtml() {
+    var rows = '';
+    for (var i = 0; i < 4; i += 1) {
+      rows += '<div class="sk-status-row"><span class="sk sk-dot"></span><span class="sk sk-line sk-line--wide"></span><span class="sk sk-value"></span></div>';
+    }
+    return rows;
+  }
+
+  function buildStatusRow(title, detail, stateText, ok) {
+    var row = document.createElement('div');
+    row.className = 'mv-status-row ' + (ok ? 'is-ok' : 'is-bad');
+    var dot = document.createElement('span');
+    dot.className = 'service-dot';
+    var main = document.createElement('div');
+    main.className = 'mv-status-main';
+    var strong = document.createElement('strong');
+    strong.textContent = title;
+    main.appendChild(strong);
+    if (detail) {
+      var em = document.createElement('em');
+      em.textContent = detail;
+      main.appendChild(em);
+    }
+    var chip = document.createElement('span');
+    chip.className = 'chip chip--sm ' + (ok ? 'chip--ok' : 'chip--warn');
+    chip.textContent = stateText;
+    row.appendChild(dot);
+    row.appendChild(main);
+    row.appendChild(chip);
+    return row;
+  }
+
+  function serviceDetailText(item) {
+    var raw = String((item && item.detail) || '').trim();
+    if (/^HTTP \d{3}$/.test(raw)) return raw;
+    return item && item.ok ? '' : '未响应';
+  }
+
+  function buildServiceRow(item) {
+    var ok = !!(item && item.ok);
+    var row = document.createElement('div');
+    row.className = 'service-row ' + (ok ? 'is-ok' : 'is-bad');
+    var dot = document.createElement('span');
+    dot.className = 'service-dot';
+    var name = document.createElement('span');
+    name.className = 'service-name';
+    name.textContent = String((item && item.name) || (item && item.id) || '服务');
+    var url = document.createElement('span');
+    url.className = 'service-url';
+    url.textContent = String((item && item.url) || '');
+    var meta = document.createElement('span');
+    meta.className = 'service-meta';
+    var detail = document.createElement('span');
+    detail.className = 'service-detail';
+    detail.textContent = serviceDetailText(item);
+    var state = document.createElement('span');
+    state.className = 'service-state';
+    state.textContent = ok ? '在线' : '未连接';
+    var latency = document.createElement('span');
+    latency.className = 'service-latency';
+    var ms = Number(item && item.latency_ms);
+    latency.textContent = isFinite(ms) ? Math.max(0, Math.round(ms)) + ' ms' : '';
+    meta.appendChild(detail);
+    meta.appendChild(state);
+    meta.appendChild(latency);
+    row.appendChild(dot);
+    row.appendChild(name);
+    row.appendChild(url);
+    row.appendChild(meta);
+    return row;
+  }
+
+  function findServiceItem(id) {
+    var entry = state.live.services;
+    var items = entry && entry.data && Array.isArray(entry.data.items) ? entry.data.items : [];
+    for (var i = 0; i < items.length; i += 1) {
+      var item = items[i];
+      if (!item) continue;
+      if (item.id === id) return item;
+      if (String(item.name || '').toLowerCase().indexOf(id) >= 0) return item;
+    }
+    return null;
+  }
+
+  function formatCount(value) {
+    var num = Number(value);
+    return isFinite(num) && num >= 0 ? String(Math.round(num)) : '—';
+  }
+
+  function formatHouseNow(value) {
+    var text = String(value == null ? '' : value).trim();
+    if (!text) return '—';
+    return text.length > 40 ? text.slice(0, 40) + '…' : text;
+  }
+
+  /* ---- life ---- */
+
+  function buildLifeText(label, text) {
+    var box = document.createElement('div');
+    box.className = 'life-text';
+    var labelEl = document.createElement('span');
+    labelEl.className = 'life-text-label';
+    labelEl.textContent = label;
+    var body = document.createElement('p');
+    body.className = 'life-text-body';
+    body.textContent = text;
+    box.appendChild(labelEl);
+    box.appendChild(body);
+    return box;
+  }
+
+  function renderLife() {
+    var entry = state.live.life;
+    var data = entry.data;
+    if (!els.lifeValues) return;
+    if (!data) {
+      clearModuleState(els.lifeState);
+      els.lifeTexts.hidden = true;
+      if (entry.status === 'error') {
+        els.lifeValues.hidden = true;
+        setModuleState(els.lifeState, 'error', '生命服务未连接',
+          '无法读取本机生命数据。只读面板不会伪造数值或状态。', '重新检测',
+          function () { ensureLive('life', { force: true }); });
+        if (els.lifeChip) els.lifeChip.textContent = '未连接';
+      } else {
+        els.lifeValues.hidden = false;
+        fillLoading(els.lifeValues, '正在读取生命体征…', entry, lifeSkeletonHtml);
+        if (els.lifeChip) els.lifeChip.textContent = '读取中';
+      }
+      return;
+    }
+
+    var values = Array.isArray(data.values) ? data.values : [];
+    if (!values.length) {
+      clearModuleState(els.lifeState);
+      els.lifeValues.hidden = true;
+      els.lifeTexts.hidden = true;
+      setModuleState(els.lifeState, 'empty', '暂无生命数据',
+        '本机生命服务已连接，但没有返回可展示的数值。', '重新检测',
+        function () { ensureLive('life', { force: true }); });
+      if (els.lifeChip) els.lifeChip.textContent = '在线';
+      return;
+    }
+
+    clearModuleState(els.lifeState);
+    els.lifeValues.hidden = false;
+    els.lifeValues.textContent = '';
+    values.forEach(function (item) {
+      var row = document.createElement('div');
+      row.className = 'life-row';
+      var label = document.createElement('span');
+      label.className = 'life-label';
+      label.textContent = String(item.label || item.id || '数值');
+      var track = document.createElement('span');
+      track.className = 'life-track';
+      var fill = document.createElement('i');
+      fill.className = 'life-fill';
+      var max = Number(item.max);
+      var value = Number(item.value);
+      if (!isFinite(max) || max <= 0) max = 1;
+      if (!isFinite(value)) value = 0;
+      var ratio = Math.max(0, Math.min(1, value / max));
+      fill.style.width = Math.round(ratio * 100) + '%';
+      if (ratio > 0 && ratio <= 0.25) fill.classList.add('is-low');
+      track.appendChild(fill);
+      var num = document.createElement('span');
+      num.className = 'life-value';
+      num.textContent = Math.round(ratio * 100) + '%';
+      row.appendChild(label);
+      row.appendChild(track);
+      row.appendChild(num);
+      els.lifeValues.appendChild(row);
+    });
+
+    var texts = data.texts && typeof data.texts === 'object' ? data.texts : {};
+    var hunger = String(texts.hunger || '').trim();
+    var effect = String(texts.effect || '').trim();
+    els.lifeTexts.textContent = '';
+    if (hunger) els.lifeTexts.appendChild(buildLifeText('饥饿状态', hunger));
+    if (effect) els.lifeTexts.appendChild(buildLifeText('影响', effect));
+    els.lifeTexts.hidden = !(hunger || effect);
+    if (els.lifeChip) els.lifeChip.textContent = '只读 · 在线';
+  }
+
+  /* ---- gallery ---- */
+
+  function isLocalImageUrl(raw) {
+    if (!raw) return false;
+    try {
+      var url = new URL(raw, window.location.href);
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+      return url.hostname === '127.0.0.1' || url.hostname === 'localhost' || url.hostname === '[::1]';
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function pad2(value) {
+    return value < 10 ? '0' + value : String(value);
+  }
+
+  function formatGalleryTime(raw) {
+    var text = String(raw || '').trim();
+    if (!text) return '本机画作';
+    var candidate = text;
+    if (/^\d{10}$/.test(candidate)) candidate = candidate + '000';
+    var date = new Date(/^\d{13}$/.test(candidate)
+      ? Number(candidate)
+      : (candidate.indexOf(' ') >= 0 ? candidate.replace(' ', 'T') : candidate));
+    if (date && !isNaN(date.getTime()) && date.getFullYear() > 2000) {
+      return pad2(date.getMonth() + 1) + '-' + pad2(date.getDate()) + ' '
+        + pad2(date.getHours()) + ':' + pad2(date.getMinutes());
+    }
+    return text.length > 36 ? text.slice(0, 36) + '…' : text;
+  }
+
+  function showGalleryFallback(frame, message) {
+    if (!frame) return;
+    frame.classList.add('is-failed');
+    frame.classList.remove('is-loaded');
+    var old = frame.querySelector('.gallery-fallback');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var box = document.createElement('div');
+    box.className = 'gallery-fallback';
+    box.innerHTML = iconSvg('gallery');
+    var label = document.createElement('span');
+    label.textContent = message;
+    box.appendChild(label);
+    frame.appendChild(box);
+  }
+
+  function buildGalleryItem(item) {
+    var figure = document.createElement('figure');
+    figure.className = 'gallery-item';
+    var frame = document.createElement('div');
+    frame.className = 'gallery-frame';
+    var url = String((item && item.url) || '');
+    if (isLocalImageUrl(url)) {
+      var img = document.createElement('img');
+      img.className = 'gallery-img';
+      img.alt = '本机画作 · ' + String((item && item.kind) || 'art');
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('load', function () { frame.classList.add('is-loaded'); });
+      img.addEventListener('error', function () { showGalleryFallback(frame, '图片读取失败'); });
+      img.src = url;
+      frame.appendChild(img);
+    } else {
+      showGalleryFallback(frame, '图片地址不可用');
+    }
+    var caption = document.createElement('figcaption');
+    caption.className = 'gallery-caption';
+    var time = document.createElement('span');
+    time.textContent = formatGalleryTime(item && item.time);
+    var kind = document.createElement('span');
+    kind.className = 'gallery-kind';
+    kind.textContent = String((item && item.kind) || 'art').slice(0, 18);
+    caption.appendChild(time);
+    caption.appendChild(kind);
+    frame.appendChild(caption);
+    figure.appendChild(frame);
+    return figure;
+  }
+
+  function renderGallery() {
+    var entry = state.live.gallery;
+    var data = entry.data;
+    if (!els.galleryGrid) return;
+    if (!data) {
+      clearModuleState(els.galleryState);
+      els.galleryGrid.hidden = false;
+      if (entry.status === 'error') {
+        els.galleryGrid.hidden = true;
+        if (els.galleryMeta) els.galleryMeta.textContent = '未连接';
+        setModuleState(els.galleryState, 'error', '画廊服务未连接',
+          '无法读取本机画作。桌面壳不会伪造图片或占位作品。', '重新检测',
+          function () { ensureLive('gallery', { force: true }); });
+      } else {
+        if (els.galleryMeta) els.galleryMeta.textContent = '读取中…';
+        fillLoading(els.galleryGrid, '正在读取画廊…', entry, gallerySkeletonHtml);
+      }
+      return;
+    }
+
+    var items = Array.isArray(data.items) ? data.items : [];
+    var total = Number(data.total);
+    if (!isFinite(total) || total < items.length) total = items.length;
+    if (!items.length) {
+      clearModuleState(els.galleryState);
+      els.galleryGrid.hidden = true;
+      if (els.galleryMeta) els.galleryMeta.textContent = '0 幅';
+      setModuleState(els.galleryState, 'empty', '画廊还是空的',
+        '本机画廊服务已连接，但还没有返回画作。', '重新检测',
+        function () { ensureLive('gallery', { force: true }); });
+      return;
+    }
+
+    clearModuleState(els.galleryState);
+    els.galleryGrid.hidden = false;
+    els.galleryGrid.textContent = '';
+    items.forEach(function (item) { els.galleryGrid.appendChild(buildGalleryItem(item)); });
+    if (els.galleryMeta) {
+      els.galleryMeta.textContent = '共 ' + total + ' 幅'
+        + (items.length < total ? ' · 显示最近 ' + items.length : '');
+    }
+  }
+
+  /* ---- video ---- */
+
+  function renderVideo() {
+    var entry = state.live.video;
+    var data = entry.data;
+    if (!els.videoBody) return;
+    if (!data) {
+      els.videoBody.hidden = true;
+      if (entry.status === 'error') {
+        setModuleState(els.videoState, 'error', '视频服务未连接',
+          '无法读取本机视频服务状态。桌面壳不会伪造视频画面。', '重新检测',
+          function () { ensureLive('video', { force: true }); });
+        if (els.videoChip) setChip(els.videoChip, '未连接', 'warn');
+      } else {
+        setModuleState(els.videoState, 'loading', '正在读取视频状态',
+          '只读探测本机视频端口，不会启动或重启服务。');
+        if (els.videoChip) setChip(els.videoChip, '读取中', 'ghost');
+      }
+      return;
+    }
+
+    clearModuleState(els.videoState);
+    els.videoBody.hidden = false;
+    var on = !!data.on;
+    if (els.videoStatusLine) {
+      els.videoStatusLine.textContent = on ? '通话进行中' : '当前未在通话';
+      els.videoStatusLine.classList.toggle('is-on', on);
+    }
+    if (els.videoActivity) {
+      var activity = String(data.activity || '').trim();
+      els.videoActivity.textContent = activity ? '活动：' + activity : '视频服务未报告当前活动';
+    }
+    if (els.videoOn) els.videoOn.textContent = on ? '进行中' : '未在通话';
+    if (els.videoPlay) els.videoPlay.textContent = data.play ? '播放中' : '未播放';
+    if (els.videoClients) {
+      var clients = Number(data.video_clients);
+      els.videoClients.textContent = isFinite(clients) ? Math.max(0, Math.round(clients)) + ' 个' : '—';
+    }
+    if (els.videoInput) {
+      var input = String(data.input || '').trim();
+      els.videoInput.textContent = input || '—';
+    }
+    if (els.videoChip) setChip(els.videoChip, '在线', 'ok');
+  }
+
+  /* ---- services ---- */
+
+  function renderServices() {
+    var entry = state.live.services;
+    var data = entry.data;
+    if (!els.serviceList) return;
+    if (!data) {
+      els.serviceList.hidden = false;
+      clearModuleState(els.servicesState);
+      if (entry.status === 'error') {
+        els.serviceList.hidden = true;
+        if (els.servicesSummary) els.servicesSummary.textContent = '未连接';
+        setModuleState(els.servicesState, 'error', '服务探测失败',
+          '无法读取本机服务状态。请确认 Lysmor 桌面端与本地服务正在运行。', '重新检测',
+          function () { ensureLive('services', { force: true }); });
+      } else {
+        if (els.servicesSummary) els.servicesSummary.textContent = '读取中…';
+        fillLoading(els.serviceList, '正在探测本机服务…', entry, serviceSkeletonHtml);
+      }
+      return;
+    }
+
+    var items = Array.isArray(data.items) ? data.items : [];
+    var total = Number(data.total);
+    if (!isFinite(total) || total < items.length) total = items.length;
+    var up = Number(data.up);
+    if (!isFinite(up)) {
+      up = items.filter(function (item) { return item && item.ok; }).length;
+    }
+    if (!items.length) {
+      els.serviceList.hidden = true;
+      setModuleState(els.servicesState, 'empty', '没有可用的服务列表',
+        '本机服务接口已连接，但没有返回任何服务项。', '重新检测',
+        function () { ensureLive('services', { force: true }); });
+      if (els.servicesSummary) els.servicesSummary.textContent = '0 / ' + total;
+      return;
+    }
+
+    clearModuleState(els.servicesState);
+    els.serviceList.hidden = false;
+    els.serviceList.textContent = '';
+    items.forEach(function (item) { els.serviceList.appendChild(buildServiceRow(item)); });
+    if (els.servicesSummary) els.servicesSummary.textContent = '在线 ' + up + ' / ' + total;
+  }
+
+  /* ---- chat ---- */
+
+  function renderChat() {
+    var entry = state.live.services;
+    var data = entry.data;
+    if (!els.chatAstrbotList) return;
+    clearModuleState(els.chatAstrbotState);
+    clearModuleState(els.chatServiceState);
+
+    if (!data) {
+      els.chatAstrbotList.hidden = true;
+      els.chatServiceList.hidden = true;
+      if (entry.status === 'error') {
+        setChip(els.chatAstrbotChip, '未连接', 'warn');
+        setModuleState(els.chatAstrbotState, 'error', '本机服务状态读取失败',
+          '无法确认 AstrBot 是否在线；不会显示伪造的聊天后端状态。', '重新检测',
+          function () { ensureLive('services', { force: true }); });
+      } else {
+        setChip(els.chatAstrbotChip, '读取中', 'ghost');
+        setModuleState(els.chatAstrbotState, 'loading', '正在探测 AstrBot',
+          '只读检查本机 AstrBot 端口，不启动、不修改。');
+      }
+      return;
+    }
+
+    els.chatAstrbotList.hidden = false;
+    els.chatServiceList.hidden = false;
+    els.chatAstrbotList.textContent = '';
+    els.chatServiceList.textContent = '';
+    var astrbot = findServiceItem('astrbot');
+    if (astrbot) {
+      els.chatAstrbotList.appendChild(buildStatusRow(
+        astrbot.name || 'AstrBot', serviceDetailText(astrbot) || String(astrbot.url || ''),
+        astrbot.ok ? '在线' : '未连接', !!astrbot.ok));
+      setChip(els.chatAstrbotChip, astrbot.ok ? '在线' : '未连接', astrbot.ok ? 'ok' : 'warn');
+    } else {
+      els.chatAstrbotList.appendChild(buildStatusRow('AstrBot', '未出现在本机服务清单中', '未连接', false));
+      setChip(els.chatAstrbotChip, '未连接', 'warn');
+    }
+    var items = Array.isArray(data.items) ? data.items : [];
+    if (!items.length) {
+      els.chatServiceList.appendChild(buildStatusRow('本机服务', '接口未返回服务项', '未连接', false));
+    } else {
+      items.forEach(function (item) {
+        els.chatServiceList.appendChild(buildStatusRow(
+          item.name || item.id || '服务', String(item.url || ''),
+          item.ok ? '在线' : '未连接', !!item.ok));
+      });
+    }
+  }
+
+  /* ---- house ---- */
+
+  function renderHouse() {
+    var entry = state.live.status;
+    var data = entry.data;
+    if (!els.houseServiceList) return;
+    if (!data) {
+      els.houseMemory.textContent = '—';
+      els.houseArt.textContent = '—';
+      els.houseNow.textContent = '—';
+      els.houseServiceList.hidden = true;
+      if (entry.status === 'error') {
+        setModuleState(els.houseState, 'error', 'Hub 状态未连接',
+          '无法读取本机世界状态。大平层仍处于下一阶段接入，不会伪造场景。', '重新检测',
+          function () { ensureLive('status', { force: true }); });
+      } else {
+        setModuleState(els.houseState, 'loading', '正在读取本机世界',
+          '只读统计本机数据数量，不读取记忆或日记内容。');
+      }
+      return;
+    }
+
+    clearModuleState(els.houseState);
+    els.houseMemory.textContent = formatCount(data.memory_documents);
+    els.houseArt.textContent = formatCount(data.art);
+    els.houseNow.textContent = formatHouseNow(data.now);
+    els.houseServiceList.hidden = false;
+    els.houseServiceList.textContent = '';
+    var services = Array.isArray(data.services) ? data.services : [];
+    if (!services.length) {
+      els.houseServiceList.appendChild(buildStatusRow('Hub', '未返回服务列表', '未连接', false));
+      return;
+    }
+    services.forEach(function (item) {
+      els.houseServiceList.appendChild(buildStatusRow(
+        item.name || '服务', item.port ? '端口 ' + item.port : '',
+        item.ok ? '在线' : '未连接', !!item.ok));
+    });
+  }
+
+  /* ---- workspace status line + sidebar availability ---- */
+
+  function syncWorkspaceStatus() {
+    if (!els.wsStatus) return;
+    var dot = els.wsStatus.querySelector('.status-dot');
+    if (dot) dot.classList.remove('is-ok', 'is-bad', 'is-loading');
+    var text = '正在读取本机状态…';
+    var tone = 'is-loading';
+    var id = state.module;
+
+    if (id === 'life') {
+      var life = state.live.life;
+      if (life.data) {
+        text = '只读 · ' + (Array.isArray(life.data.values) ? life.data.values.length : 0) + ' 项体征在线';
+        tone = 'is-ok';
+      } else if (life.status === 'error') {
+        text = '生命服务未连接';
+        tone = 'is-bad';
+      } else {
+        text = '正在读取生命服务…';
+      }
+    } else if (id === 'gallery') {
+      var gallery = state.live.gallery;
+      if (gallery.data) {
+        text = '共 ' + (Number(gallery.data.total) || (gallery.data.items || []).length) + ' 幅画作';
+        tone = 'is-ok';
+      } else if (gallery.status === 'error') {
+        text = '画廊服务未连接';
+        tone = 'is-bad';
+      } else {
+        text = '正在读取画廊…';
+      }
+    } else if (id === 'video') {
+      var video = state.live.video;
+      if (video.data) {
+        text = video.data.on ? '通话进行中' : '视频服务在线 · 待机';
+        tone = 'is-ok';
+      } else if (video.status === 'error') {
+        text = '视频服务未连接';
+        tone = 'is-bad';
+      } else {
+        text = '正在读取视频服务…';
+      }
+    } else if (id === 'services') {
+      var services = state.live.services;
+      if (services.data) {
+        var up = Number(services.data.up);
+        var total = Number(services.data.total);
+        if (!isFinite(up)) up = (services.data.items || []).filter(function (item) { return item && item.ok; }).length;
+        if (!isFinite(total)) total = (services.data.items || []).length;
+        text = '本机服务 ' + up + ' / ' + total + ' 在线';
+        tone = up > 0 ? 'is-ok' : 'is-bad';
+      } else if (services.status === 'error') {
+        text = '本机服务探测失败';
+        tone = 'is-bad';
+      } else {
+        text = '正在探测本机服务…';
+      }
+    } else if (id === 'chat') {
+      var chatServices = state.live.services;
+      var astrbot = findServiceItem('astrbot');
+      if (chatServices.data) {
+        text = astrbot && astrbot.ok ? 'AstrBot 在线' : 'AstrBot 未连接';
+        tone = astrbot && astrbot.ok ? 'is-ok' : 'is-bad';
+      } else if (chatServices.status === 'error') {
+        text = '本机服务状态读取失败';
+        tone = 'is-bad';
+      } else {
+        text = '正在探测 AstrBot…';
+      }
+    } else if (id === 'house') {
+      var status = state.live.status;
+      if (status.data) {
+        text = 'Hub 只读状态在线';
+        tone = 'is-ok';
+      } else if (status.status === 'error') {
+        text = 'Hub 状态未连接';
+        tone = 'is-bad';
+      } else {
+        text = '正在读取 Hub 状态…';
+      }
+    }
+
+    if (els.wsStatusText) els.wsStatusText.textContent = text;
+    if (dot) dot.classList.add(tone);
+  }
+
+  function moduleAvailable(id) {
+    if (id === 'chat') {
+      var astrbot = findServiceItem('astrbot');
+      if (astrbot) return !!astrbot.ok;
+      var servicesEntry = state.live.services;
+      return servicesEntry && servicesEntry.status === 'error' ? false : null;
+    }
+    if (id === 'services') {
+      var entry = state.live.services;
+      if (entry.data) return Number(entry.data.up) > 0;
+      return entry.status === 'error' ? false : null;
+    }
+    var keys = MODULE_DATA[id] || [];
+    var target = keys.length ? state.live[keys[0]] : null;
+    if (!target) return null;
+    if (target.data) return true;
+    return target.status === 'error' ? false : null;
+  }
+
+  function syncNavAvailability() {
+    if (!els.sideNav) return;
+    var buttons = els.sideNav.querySelectorAll('.nav-item[data-module]');
+    Array.prototype.forEach.call(buttons, function (button) {
+      var available = moduleAvailable(button.getAttribute('data-module'));
+      button.classList.toggle('is-muted', available === false);
+      if (available === false) button.title = '本机服务未连接';
+      else button.removeAttribute('title');
+    });
   }
 
   /* ------------------------------------------------------------------ *
@@ -1788,6 +2724,14 @@
     });
   }
 
+  function bindModuleRefresh(buttonId, key) {
+    var button = $(buttonId);
+    if (!button) return;
+    button.addEventListener('click', function () {
+      ensureLive(key, { force: true });
+    });
+  }
+
   function wireEvents() {
     els.authForm.addEventListener('submit', function (event) {
       event.preventDefault();
@@ -1847,7 +2791,12 @@
     });
 
     if (els.btnTopSettings) els.btnTopSettings.addEventListener('click', openSettingsScreen);
-    if (els.btnRefreshServices) els.btnRefreshServices.addEventListener('click', function () { loadServices(false); });
+    bindModuleRefresh('btnLifeRefresh', 'life');
+    bindModuleRefresh('btnGalleryRefresh', 'gallery');
+    bindModuleRefresh('btnVideoRefresh', 'video');
+    bindModuleRefresh('btnServicesRefresh', 'services');
+    bindModuleRefresh('btnChatRefresh', 'services');
+    bindModuleRefresh('btnHouseRefresh', 'status');
     if (els.btnSideSettings) els.btnSideSettings.addEventListener('click', openSettingsScreen);
     if (els.autoLoginToggle) els.autoLoginToggle.addEventListener('change', toggleAutoLogin);
     if (els.pwForm) els.pwForm.addEventListener('submit', function (event) {
