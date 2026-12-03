@@ -304,7 +304,7 @@ def create_app(ctx) -> web.Application:
 
     async def static_file(request):
         name = os.path.basename(request.path)
-        if name not in ("app.css", "app.js"):
+        if name not in ("app.css", "app.js", "icon.png"):
             raise web.HTTPNotFound()
         return web.FileResponse(UI_DIR / name)
 
