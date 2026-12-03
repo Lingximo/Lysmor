@@ -39,3 +39,27 @@ desktop\dist\Lysmor\Lysmor.exe
 - 不收集用户密码、API Key、记忆内容。
 - 应用锁是本机 UI 锁，不能防木马、管理员或物理接触。
 - 第三方组件、模型、素材版权归各自作者。
+
+## 已知问题：启动目录不能含中文
+
+实测同一个 `Lysmor.exe`：
+
+```text
+从 C:\Users\Administrator\Desktop\AI伴侣开源版\desktop\dist\Lysmor 启动
+→ PermissionError [WinError 5]，无法创建 %LOCALAPPDATA%\Lysmor
+
+复制到 C:\Users\Administrator\Desktop\LysmorTest（纯 ASCII 路径）启动
+→ 正常进入登录页，数据目录创建成功
+```
+
+结论：这是启动路径/packaging 在中文路径下的兼容问题，不是账号权限或应用代码写错。
+
+打包/安装要求：
+
+```text
+最终安装目录必须是纯 ASCII 路径
+推荐：C:\Users\<用户>\AppData\Local\Programs\Lysmor
+不要装到桌面上的 "AI伴侣开源版" 中文目录
+```
+
+开发时也请从 ASCII 输出目录运行构建产物。
