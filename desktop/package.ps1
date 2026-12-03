@@ -22,6 +22,20 @@ Copy-Item "$Root\release\Uninstall-Lysmor.cmd" $Package -Force
 Copy-Item "$Root\release\README-INSTALL.txt" $Package -Force
 Copy-Item "$Root\THIRD_PARTY_NOTICES.md" $Package -Force
 
+$ExeHash = (Get-FileHash (Join-Path $Built "Lysmor.exe") -Algorithm SHA256).Hash
+$Commit = "unknown"
+try { $Commit = (git -C $Root rev-parse --short HEAD 2>$null) } catch {}
+$Manifest = @"
+Lysmor Desktop $Version
+Build commit: $Commit
+Built at: $(Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz")
+Lysmor.exe SHA256: $ExeHash
+Runtime: bundled Python 3.12 / pywebview / WebView2
+Installer: Install-Lysmor.cmd (en-US ASCII install path required)
+Data: local only, not included
+"@
+[IO.File]::WriteAllText((Join-Path $Package "RELEASE-MANIFEST.txt"), $Manifest, (New-Object System.Text.UTF8Encoding($false)))
+
 Compress-Archive -Path "$Package\*" -DestinationPath $Zip -CompressionLevel Optimal
 Write-Host "Package: $Zip" -ForegroundColor Green
 Write-Host "解压后双击 Install-Lysmor.cmd；安装器会弹出目录选择框，默认 C:\ProgramData\Lysmor"

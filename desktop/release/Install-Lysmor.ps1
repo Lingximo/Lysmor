@@ -40,6 +40,27 @@ if (-not (Test-Path (Join-Path $Source "Lysmor.exe"))) {
     exit 1
 }
 
+# WebView2 是桌面窗口的硬依赖；缺失时界面无法显示，先明确处理。
+$Pf86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+$WebView2 = @(
+    $(if ($Pf86) { Join-Path $Pf86 "Microsoft\EdgeWebView\Application" }),
+    $(if ($env:ProgramFiles) { Join-Path $env:ProgramFiles "Microsoft\EdgeWebView\Application" }),
+    $(if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "Microsoft\EdgeWebView\Application" })
+) | Where-Object { $_ -and (Test-Path $_) }
+if (-not $WebView2) {
+    Write-Host "缺少 Microsoft Edge WebView2 Runtime。" -ForegroundColor Yellow
+    Write-Host "没有它，Lysmor 的桌面窗口无法显示。"
+    Write-Host "官方下载：https://developer.microsoft.com/microsoft-edge/webview2/"
+    if ($NoPrompt) {
+        Write-Host "安装继续；请安装 WebView2 后再启动 Lysmor。" -ForegroundColor Yellow
+    } else {
+        $go = Read-Host "是否现在打开官方下载页？(Y/N)"
+        if ($go -match '^[Yy]') { Start-Process "https://developer.microsoft.com/microsoft-edge/webview2/" }
+        $continue = Read-Host "仍然继续安装？(Y/N)"
+        if ($continue -notmatch '^[Yy]') { exit 1 }
+    }
+}
+
 $DefaultDestination = Join-Path $env:ProgramData "Lysmor"
 if (-not $Destination) {
     if ($NoPrompt) {
