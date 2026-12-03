@@ -580,6 +580,7 @@
     state.user = data.user || null;
     state.config = data.config || {};
     state.links = Object.assign({}, DEFAULT_LINKS, data.links || {});
+    state.hubUrl = data.hub_url || HUB_URL;
     state.checks = normalizeChecks(data.checks);
 
     if (!data.authenticated) {
@@ -777,6 +778,7 @@
     state.user = data.user || state.user;
     state.config = data.config || {};
     state.links = Object.assign({}, DEFAULT_LINKS, data.links || {});
+    state.hubUrl = data.hub_url || HUB_URL;
     state.checks = normalizeChecks(data.checks);
     resetSettingsCache();
 
@@ -1708,7 +1710,7 @@
     if (!els.hubFrame) return;
     var current = els.hubFrame.getAttribute('src') || '';
     if (current === 'about:blank' || current === '') {
-      els.hubFrame.src = HUB_URL;
+      els.hubFrame.src = state.hubUrl || HUB_URL;
     }
   }
 

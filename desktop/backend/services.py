@@ -13,10 +13,15 @@ import urllib.request
 
 TIMEOUT = 1.8
 
+# 开发机（现役栈）和开源包默认端口并存；运行时自动选第一个可用的。
+HUB_CANDIDATES = ("http://127.0.0.1:9440/", "http://127.0.0.1:8009/")
+WEBCHAT_CANDIDATES = ("http://127.0.0.1:8788/", "http://127.0.0.1:8001/")
+ASTRBOT_CANDIDATES = ("http://127.0.0.1:15769/", "http://127.0.0.1:8011/")
+
 SERVICES = (
-    {"id": "hub", "name": "Hub 总入口", "url": "http://127.0.0.1:9440/"},
-    {"id": "astrbot", "name": "AstrBot", "url": "http://127.0.0.1:15769/"},
-    {"id": "webchat", "name": "网页聊天", "url": "http://127.0.0.1:8788/"},
+    {"id": "hub", "name": "Hub 总入口", "url": HUB_CANDIDATES[0]},
+    {"id": "astrbot", "name": "AstrBot", "url": ASTRBOT_CANDIDATES[0]},
+    {"id": "webchat", "name": "网页聊天", "url": WEBCHAT_CANDIDATES[0]},
     {"id": "video", "name": "视频 / 陪伴", "url": "http://127.0.0.1:8770/"},
     {"id": "ollama", "name": "Ollama", "url": "http://127.0.0.1:11434/"},
 )
@@ -52,14 +57,39 @@ def _probe(url: str) -> dict:
         return {"ok": False, "detail": str(exc)[:100], "latency_ms": int((time.time() - started) * 1000)}
 
 
+def _pick(candidates: tuple[str, ...], fallback: str) -> str:
+    for url in candidates:
+        if _probe(url)["ok"]:
+            return url
+    return fallback
+
+
+def pick_hub_url() -> str:
+    return _pick(HUB_CANDIDATES, HUB_CANDIDATES[0])
+
+
+def pick_webchat_url() -> str:
+    return _pick(WEBCHAT_CANDIDATES, WEBCHAT_CANDIDATES[0])
+
+
+def pick_astrbot_url() -> str:
+    return _pick(ASTRBOT_CANDIDATES, ASTRBOT_CANDIDATES[0])
+
+
 def check_services() -> dict:
+    selected = {
+        "hub": pick_hub_url(),
+        "astrbot": pick_astrbot_url(),
+        "webchat": pick_webchat_url(),
+    }
     items = []
     for service in SERVICES:
-        result = _probe(service["url"])
+        url = selected.get(service["id"], service["url"])
+        result = _probe(url)
         items.append({
             "id": service["id"],
             "name": service["name"],
-            "url": service["url"],
+            "url": url,
             "ok": bool(result["ok"]),
             "detail": result["detail"],
             "latency_ms": result["latency_ms"],

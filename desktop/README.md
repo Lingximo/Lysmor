@@ -76,10 +76,10 @@ cd desktop
 实测同一个 `Lysmor.exe`：
 
 ```text
-从 C:\Users\Administrator\Desktop\AI伴侣开源版\desktop\dist\Lysmor 启动
+从 <repo>\desktop\dist\Lysmor 启动
 → PermissionError [WinError 5]，无法创建 %LOCALAPPDATA%\Lysmor
 
-复制到 C:\Users\Administrator\Desktop\LysmorTest（纯 ASCII 路径）启动
+复制到 C:\LysmorTest（纯 ASCII 路径）启动
 → 正常进入登录页，数据目录创建成功
 ```
 

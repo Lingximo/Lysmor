@@ -11,9 +11,26 @@ import json
 import urllib.parse
 import urllib.request
 
+from . import services
+
 HUB = "http://127.0.0.1:9440"
 VIDEO = "http://127.0.0.1:8770"
+VIDEO_CANDIDATES = ("http://127.0.0.1:8770", "http://127.0.0.1:8003")
 TIMEOUT = 4.0
+
+
+def _hub() -> str:
+    return services.pick_hub_url().rstrip("/")
+
+
+def _video() -> str:
+    for url in VIDEO_CANDIDATES:
+        try:
+            _get_json(url + "/api/companion/state")
+            return url.rstrip("/")
+        except Exception:  # noqa: BLE001
+            continue
+    return VIDEO
 
 LIFE_LABELS = (
     ("hunger", "饥饿"),
@@ -41,7 +58,7 @@ def _get_json(url: str) -> dict:
 
 
 def life() -> dict:
-    raw = _get_json(HUB + "/api/life")
+    raw = _get_json(_hub() + "/api/life")
     values = []
     for key, label in LIFE_LABELS:
         val = raw.get(key)
@@ -60,7 +77,7 @@ def life() -> dict:
 
 
 def status() -> dict:
-    raw = _get_json(HUB + "/api/status")
+    raw = _get_json(_hub() + "/api/status")
     services = []
     for item in raw.get("services") or []:
         if isinstance(item, dict):
@@ -90,7 +107,7 @@ def status() -> dict:
 
 
 def gallery(limit: int = 24) -> dict:
-    raw = _get_json(HUB + "/api/art")
+    raw = _get_json(_hub() + "/api/art")
     items = []
     for item in (raw.get("items") or [])[:limit]:
         if not isinstance(item, dict):
@@ -102,13 +119,13 @@ def gallery(limit: int = 24) -> dict:
             "time": str(item.get("time") or ""),
             "kind": str(item.get("kind") or "art"),
             "name": name,
-            "url": HUB + "/artimg?name=" + urllib.parse.quote(name),
+            "url": _hub() + "/artimg?name=" + urllib.parse.quote(name),
         })
     return {"ok": True, "items": items, "total": len(raw.get("items") or []), "source": "read-only"}
 
 
 def video_state() -> dict:
-    raw = _get_json(VIDEO + "/api/companion/state")
+    raw = _get_json(_video() + "/api/companion/state")
     return {
         "ok": True,
         "on": bool(raw.get("on")),

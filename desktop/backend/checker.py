@@ -40,8 +40,10 @@ from typing import Any, Callable
 
 try:  # 作为包导入：backend.checker
     from . import config as app_config
+    from . import services as local_services
 except ImportError:  # 作为顶层模块导入（app.py 把 backend 放进 sys.path）
     import config as app_config
+    import services as local_services
 
 DEEPSEEK_DEFAULT_BASE = "https://api.deepseek.com"
 DEEPSEEK_TIMEOUT = 8.0
@@ -342,8 +344,8 @@ def _check_webchat(base_url: str | None = None) -> tuple[bool, str]:
 
 
 def _local_backend() -> tuple[bool, str]:
-    astrbot_ok, astrbot_detail = _check_astrbot(ASTRBOT_DEFAULT_BASE)
-    webchat_ok, webchat_detail = _check_webchat(WEBCHAT_DEFAULT_BASE)
+    astrbot_ok, astrbot_detail = _check_astrbot(local_services.pick_astrbot_url())
+    webchat_ok, webchat_detail = _check_webchat(local_services.pick_webchat_url())
     if astrbot_ok and webchat_ok:
         return True, "使用本机 AstrBot / webchat 现有后端，无需单独填 DeepSeek Key"
     if not astrbot_ok:

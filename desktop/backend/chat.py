@@ -11,7 +11,14 @@ import os
 
 import aiohttp
 
-WEBCHAT_URL = os.environ.get("LYSMOR_WEBCHAT_URL", "http://127.0.0.1:8788/api/send")
+from . import services
+
+
+def _webchat_url() -> str:
+    override = os.environ.get("LYSMOR_WEBCHAT_URL")
+    if override:
+        return override
+    return services.pick_webchat_url().rstrip("/") + "/api/send"
 
 
 async def stream_chat(text: str):
@@ -20,7 +27,7 @@ async def stream_chat(text: str):
     payload = {"text": text}
     try:
         async with aiohttp.ClientSession(timeout=timeout) as session:
-            async with session.post(WEBCHAT_URL, json=payload) as resp:
+            async with session.post(_webchat_url(), json=payload) as resp:
                 if resp.status != 200:
                     body = await resp.text()
                     yield (json.dumps({

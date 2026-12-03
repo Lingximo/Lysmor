@@ -70,6 +70,7 @@ def create_app(ctx) -> web.Application:
             "consent": ctx.consent.status(user.get("username", "")) if user else None,
             "checks": ctx.checks,
             "config": _safe_config(),
+            "hub_url": services.pick_hub_url(),
             "links": OFFICIAL_LINKS,
         })
 
