@@ -1746,16 +1746,16 @@
     if (overlay) {
       window.setTimeout(function () {
         overlay.classList.add('is-finishing');
-      }, 4000);
+      }, 5900);
       window.setTimeout(function () {
         overlay.hidden = true;
         overlay.classList.remove('is-running', 'is-finishing');
         document.body.classList.remove('is-entering-hub');
-      }, 4700);
+      }, 6650);
     } else {
       window.setTimeout(function () {
         document.body.classList.remove('is-entering-hub');
-      }, 4200);
+      }, 6200);
     }
   }
 

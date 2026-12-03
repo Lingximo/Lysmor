@@ -121,6 +121,8 @@ def main():
         width=1280,
         height=860,
         min_size=(900, 700),
+        fullscreen=True,
+        on_top=True,
         background_color="#08090d",
         text_select=False,
     )
