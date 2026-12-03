@@ -36,6 +36,9 @@ Lysmor Desktop 安装说明
   安装已经完成；请直接双击桌面 Lysmor。
 - 安装失败提示“Lysmor 正在运行”：
   先退出 Lysmor，再重新运行 Install-Lysmor.cmd。
+- 卸载：
+  先退出 Lysmor，双击 Uninstall-Lysmor.cmd；默认只删程序，保留账号/Key/数据。
+  如确认不再使用，可显式使用 Uninstall-Lysmor.ps1 -RemoveData 删除数据。
 - 需要换安装目录：
   使用 Install-Lysmor.ps1 -Destination "D:\Apps\Lysmor"（路径必须纯 ASCII）。
 

@@ -117,6 +117,21 @@
         <path d="M12 10.6v5.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
         <circle cx="12" cy="7.9" r=".95" fill="currentColor"/>
       </symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24">
+        <path d="M4 7.4h8.1M16.2 7.4h3.8M4 12h2.3M10.4 12h9.6M4 16.6h10M18.2 16.6h1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="14.1" cy="7.4" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="8.4" cy="12" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="16.2" cy="16.6" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      </symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24">
+        <path d="M14.4 4.4H6a1.8 1.8 0 0 0-1.8 1.8v11.6A1.8 1.8 0 0 0 6 19.6h8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M11 12h9.4M16.5 8.2l3.8 3.8-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-db" viewBox="0 0 24 24">
+        <ellipse cx="12" cy="6" rx="7.2" ry="2.7" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M4.8 6v12c0 1.5 3.2 2.7 7.2 2.7s7.2-1.2 7.2-2.7V6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M4.8 12c0 1.5 3.2 2.7 7.2 2.7s7.2-1.2 7.2-2.7" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      </symbol>
     </defs>
   </svg>
 
@@ -149,6 +164,10 @@
           <li class="step" data-step="components" aria-label="第 5 步，组件"><i class="step-dot"></i><span class="step-label">组件</span></li>
           <li class="step" data-step="welcome" aria-label="第 6 步，就绪"><i class="step-dot"></i><span class="step-label">就绪</span></li>
         </ol>
+        <button type="button" class="topbar-btn" id="btnTopSettings" title="打开设置" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"></use></svg>
+          <span>设置</span>
+        </button>
         <span class="lock-badge" title="本机应用锁 · 不连接 Lysmor 云端">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"></use></svg>
           <span>本机应用锁</span>
@@ -551,7 +570,185 @@
         </div>
       </section>
 
-      <!-- 7 · 应用占位主界面 -->
+      <!-- 7 · 设置 -->
+      <section class="screen screen--settings" data-screen="settings" hidden aria-labelledby="settings-title">
+        <div class="settings-shell">
+          <header class="screen-head">
+            <div>
+              <p class="eyebrow">SETTINGS · LOCAL ONLY</p>
+              <h2 class="screen-title" id="settings-title">设置</h2>
+              <p class="screen-sub">账号、启动方式与组件入口都只作用于这台电脑，不会上传到 Lysmor 云端。</p>
+            </div>
+            <div class="settings-head-meta">
+              <span class="chip chip--ghost" id="settingsVersionChip">Lysmor Desktop</span>
+              <span class="chip chip--gold"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"></use></svg>本机应用锁</span>
+            </div>
+          </header>
+
+          <div class="alert alert--inline" id="settingsAlert" role="alert" aria-live="assertive" hidden>
+            <svg class="icon alert-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"></use></svg>
+            <p class="alert-text"></p>
+          </div>
+
+          <div class="settings-grid">
+            <!-- 账号 / 启动方式 / 本机数据 -->
+            <article class="settings-card panel" aria-labelledby="settingsAccountTitle">
+              <header class="settings-card-head">
+                <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"></use></svg></span>
+                <div>
+                  <h3 id="settingsAccountTitle">本机账号</h3>
+                  <p class="settings-sub">应用锁，不是云账号</p>
+                </div>
+              </header>
+
+              <dl class="settings-facts">
+                <div class="settings-fact">
+                  <dt>当前账号</dt>
+                  <dd id="settingsUsername">—</dd>
+                </div>
+                <div class="settings-fact">
+                  <dt>本机数据目录</dt>
+                  <dd id="settingsDataDir" class="settings-path">仅保存在本机</dd>
+                </div>
+                <div class="settings-fact">
+                  <dt>应用版本</dt>
+                  <dd id="settingsVersion">—</dd>
+                </div>
+              </dl>
+
+              <div class="settings-switch-row">
+                <div class="settings-switch-copy">
+                  <span class="settings-switch-title">自动登录</span>
+                  <p class="settings-switch-desc" id="autoLoginHint">开启后启动应用直接进入；关闭后每次启动要求输入密码。这是本机应用锁，不能防木马、管理员权限或物理接触。</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="autoLoginToggle" role="switch" aria-label="自动登录" aria-describedby="autoLoginHint" disabled />
+                  <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                </label>
+              </div>
+              <p class="settings-state" id="autoLoginState" role="status" aria-live="polite">正在读取本机设置…</p>
+            </article>
+
+            <!-- 修改密码 -->
+            <article class="settings-card panel" aria-labelledby="settingsPasswordTitle">
+              <header class="settings-card-head">
+                <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"></use></svg></span>
+                <div>
+                  <h3 id="settingsPasswordTitle">修改密码</h3>
+                  <p class="settings-sub">改密成功后当前会话失效</p>
+                </div>
+              </header>
+
+              <form id="pwForm" class="settings-form" novalidate autocomplete="off">
+                <label class="field" for="oldPassword">
+                  <span class="field-label">旧密码</span>
+                  <span class="input-wrap">
+                    <svg class="icon input-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"></use></svg>
+                    <input id="oldPassword" name="old" type="password" maxlength="256"
+                           autocomplete="current-password" placeholder="当前密码" />
+                  </span>
+                </label>
+                <label class="field" for="newPassword">
+                  <span class="field-label">新密码</span>
+                  <span class="input-wrap">
+                    <svg class="icon input-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"></use></svg>
+                    <input id="newPassword" name="new" type="password" maxlength="256"
+                           autocomplete="new-password" placeholder="至少 8 位" />
+                  </span>
+                </label>
+                <label class="field" for="confirmPassword">
+                  <span class="field-label">确认新密码</span>
+                  <span class="input-wrap">
+                    <svg class="icon input-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"></use></svg>
+                    <input id="confirmPassword" name="confirm" type="password" maxlength="256"
+                           autocomplete="new-password" placeholder="再输入一次新密码" />
+                  </span>
+                </label>
+
+                <div class="alert alert--compact" id="pwAlert" role="alert" aria-live="assertive" hidden>
+                  <svg class="icon alert-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"></use></svg>
+                  <p class="alert-text"></p>
+                </div>
+
+                <div class="settings-form-foot">
+                  <p class="field-help">改密成功后会退出登录，需要用新密码重新登录。</p>
+                  <button type="submit" class="btn btn-primary btn-sm" id="btnChangePassword">
+                    <span class="btn-label">修改密码</span><span class="spinner" aria-hidden="true"></span>
+                  </button>
+                </div>
+              </form>
+            </article>
+
+            <!-- 配置入口 -->
+            <article class="settings-card settings-card--wide panel" aria-labelledby="settingsLinksTitle">
+              <header class="settings-card-head">
+                <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plug"></use></svg></span>
+                <div>
+                  <h3 id="settingsLinksTitle">配置入口</h3>
+                  <p class="settings-sub">随时回来修改，不需要重新走一遍引导</p>
+                </div>
+              </header>
+
+              <div class="settings-links">
+                <button type="button" class="settings-link" id="btnSettingsDeepseek">
+                  <span class="feature-icon feature-icon--sm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"></use></svg></span>
+                  <span class="settings-link-copy">
+                    <strong>DeepSeek 模型配置</strong>
+                    <em>API Key 加密保存在本机，不经过 Lysmor 服务器</em>
+                  </span>
+                  <span class="settings-link-status" id="deepseekStatusChip">未配置</span>
+                  <svg class="icon settings-link-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                </button>
+
+                <button type="button" class="settings-link" id="btnSettingsWatt">
+                  <span class="feature-icon feature-icon--sm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bolt"></use></svg></span>
+                  <span class="settings-link-copy">
+                    <strong>Watt Toolkit（可选）</strong>
+                    <em>GitHub 访问加速 · 第三方工具，可跳过</em>
+                  </span>
+                  <span class="settings-link-status">可选 · 第三方</span>
+                  <svg class="icon settings-link-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                </button>
+
+                <button type="button" class="settings-link" id="btnSettingsAstrbot">
+                  <span class="feature-icon feature-icon--sm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plug"></use></svg></span>
+                  <span class="settings-link-copy">
+                    <strong>AstrBot 聊天后端（可选）</strong>
+                    <em>第三方 AGPL 项目，只提供本地连接配置</em>
+                  </span>
+                  <span class="settings-link-status" id="astrbotStatusChip">可选</span>
+                  <svg class="icon settings-link-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                </button>
+              </div>
+            </article>
+
+            <!-- 数据与隐私 -->
+            <article class="settings-card settings-card--wide panel" aria-labelledby="settingsPrivacyTitle">
+              <header class="settings-card-head">
+                <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"></use></svg></span>
+                <div>
+                  <h3 id="settingsPrivacyTitle">数据与隐私</h3>
+                  <p class="settings-sub">本机优先</p>
+                </div>
+              </header>
+              <p class="settings-privacy">账号、密码哈希、会话凭据与 DeepSeek Key 都保存在本机数据目录，Key 使用 Windows DPAPI 加密。Lysmor 不上传密码、Key 或聊天内容，也没有云端账号；删除本机数据后无法找回。设置页不会把令牌或密钥写入浏览器存储。</p>
+            </article>
+          </div>
+
+          <footer class="settings-foot">
+            <button type="button" class="btn btn-ghost" id="btnSettingsBack">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-left"></use></svg>
+              返回主界面
+            </button>
+            <button type="button" class="btn btn-ghost btn-danger" id="btnSettingsLogout">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-logout"></use></svg>
+              退出登录
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- 8 · 应用占位主界面 -->
       <section class="screen screen--main" data-screen="main" hidden aria-labelledby="moduleTitle">
         <div class="shell">
           <aside class="sidebar">
@@ -587,6 +784,11 @@
             </nav>
 
             <div class="side-foot">
+              <button type="button" class="nav-item side-settings" id="btnSideSettings" title="打开设置">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"></use></svg>
+                <span>设置</span>
+                <svg class="icon side-settings-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+              </button>
               <div class="user-chip">
                 <span class="avatar" id="userAvatar">L</span>
                 <span class="user-copy">

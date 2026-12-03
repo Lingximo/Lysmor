@@ -3,7 +3,10 @@
 覆盖：
 * 注册、重复注册、错误密码、正确登录；
 * 自动登录（默认开启）、logout 后 auto_login 为空、删除/损坏凭据文件；
-* 改密码后旧密码失效、错误原密码；
+* 会话有效期：登录写入 30 天 TTL，过期会话 auto_login 失败并清理凭据 + DB；
+* 改密码后旧密码失效、全部会话（含当前会话）被吊销、必须重新登录；
+* logout 只吊销当前 token 对应的会话，其余会话保留；
+* 旧版 auth.db（sessions 无 expires_at）迁移：补齐列、按创建时间 +30 天回填；
 * 密码哈希不是明文（含 scrypt 参数校验）；
 * DPAPI 加解密与不可用时的显式降级；
 * 原子写入与日志/错误信息不泄露密码、token。
@@ -20,6 +23,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 _DESKTOP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -53,6 +57,94 @@ def _scalar(data_dir: str, sql: str, params: tuple = ()):
         conn.close()
 
 
+def _row(data_dir: str, sql: str, params: tuple = ()):
+    conn = sqlite3.connect(_db_path(data_dir))
+    try:
+        return conn.execute(sql, params).fetchone()
+    finally:
+        conn.close()
+
+
+def _session_columns(data_dir: str) -> list[str]:
+    conn = sqlite3.connect(_db_path(data_dir))
+    try:
+        return [str(row[1]) for row in conn.execute("PRAGMA table_info(sessions)")]
+    finally:
+        conn.close()
+
+
+# 旧版 auth.db 的固定测试数据（合成值，不是真实账号/token）。
+_LEGACY_CREATED_AT = "2026-01-02T03:04:05+00:00"
+_LEGACY_BAD_CREATED_AT = "not-a-timestamp"
+_LEGACY_TOKEN_HASH = "a" * 64
+_LEGACY_BAD_TOKEN_HASH = "b" * 64
+
+
+def _write_legacy_auth_db(path: str) -> None:
+    """造一个“加固前”的 auth.db：sessions 表还没有 expires_at。"""
+    conn = sqlite3.connect(path)
+    try:
+        conn.executescript(
+            """
+            CREATE TABLE users (
+                id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+                username            TEXT    NOT NULL COLLATE NOCASE UNIQUE,
+                password_hash       BLOB    NOT NULL,
+                password_salt       BLOB    NOT NULL,
+                created_at          TEXT    NOT NULL,
+                password_changed_at TEXT    NOT NULL
+            );
+
+            CREATE TABLE sessions (
+                id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                token_hash   TEXT    NOT NULL UNIQUE,
+                created_at   TEXT    NOT NULL,
+                last_used_at TEXT    NOT NULL
+            );
+
+            CREATE TABLE settings (
+                key   TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
+
+            CREATE INDEX idx_sessions_user_id ON sessions(user_id);
+            """
+        )
+        conn.execute(
+            "INSERT INTO users"
+            "(username, password_hash, password_salt, created_at, password_changed_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (
+                "legacy",
+                b"\x00" * auth_module.HASH_BYTES,
+                b"\x00" * auth_module.SALT_BYTES,
+                _LEGACY_CREATED_AT,
+                _LEGACY_CREATED_AT,
+            ),
+        )
+        for token_hash, created_at in (
+            (_LEGACY_TOKEN_HASH, _LEGACY_CREATED_AT),
+            (_LEGACY_BAD_TOKEN_HASH, _LEGACY_BAD_CREATED_AT),
+        ):
+            conn.execute(
+                "INSERT INTO sessions"
+                "(user_id, token_hash, created_at, last_used_at) "
+                "VALUES (1, ?, ?, ?)",
+                (token_hash, created_at, created_at),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def _parse_utc(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
 class LocalAuthTests(unittest.TestCase):
     """每个用例独立临时目录，互不污染。"""
 
@@ -84,6 +176,49 @@ class LocalAuthTests(unittest.TestCase):
         self.assertTrue(os.path.isdir(nested))
         self.assertFalse(auth.has_account())
         self.assertTrue(os.path.isfile(_db_path(nested)))
+
+    def test_migrates_legacy_sessions_table(self) -> None:
+        """旧 auth.db 的 sessions 表没有 expires_at：自动迁移且不崩溃。"""
+        legacy_dir = os.path.join(self.data_dir, "legacy")
+        os.makedirs(legacy_dir)
+        _write_legacy_auth_db(_db_path(legacy_dir))
+
+        auth = LocalAuth(legacy_dir)  # 缺列/迁移失败都不应抛异常
+        self.assertIn("expires_at", _session_columns(legacy_dir))
+
+        # 旧会话按 created_at + 30 天回填（UTC ISO 时间）
+        row = _row(
+            legacy_dir,
+            "SELECT created_at, expires_at FROM sessions WHERE token_hash = ?",
+            (_LEGACY_TOKEN_HASH,),
+        )
+        self.assertIsNotNone(row)
+        created = _parse_utc(row[0])
+        expires = _parse_utc(row[1])
+        self.assertGreater(expires, created)
+        self.assertEqual(
+            expires - created, timedelta(days=auth_module.SESSION_TTL_DAYS)
+        )
+
+        # 创建时间不可解析的旧会话按“已过期”处理，绝不无限期信任
+        bad = _row(
+            legacy_dir,
+            "SELECT expires_at FROM sessions WHERE token_hash = ?",
+            (_LEGACY_BAD_TOKEN_HASH,),
+        )
+        self.assertIsNotNone(bad)
+        self.assertTrue(auth_module._is_session_expired(bad[0]))
+
+        # 迁移幂等：再次打开同一旧库不应报错
+        LocalAuth(legacy_dir)
+        self.assertIn("expires_at", _session_columns(legacy_dir))
+        # 迁移前自动备份旧库
+        backup = _db_path(legacy_dir) + auth_module.DB_BACKUP_SUFFIX
+        self.assertTrue(os.path.isfile(backup))
+        # 旧账号本身仍然可用
+        self.assertTrue(auth.has_account())
+        # 启动路径（auto_login）遇到旧库也不能崩：没有凭据文件就是未登录
+        self.assertIsNone(auth.auto_login())
 
     def test_register_creates_local_account(self) -> None:
         self.assertFalse(self.auth.has_account())
@@ -153,6 +288,22 @@ class LocalAuthTests(unittest.TestCase):
         self.assertTrue(os.path.exists(_session_path(self.data_dir)))
         self.assertGreater(os.path.getsize(_session_path(self.data_dir)), 0)
 
+    def test_login_sets_session_expiry_thirty_days(self) -> None:
+        """登录创建的会话必须有 30 天 UTC TTL。"""
+        self._register()
+        self._login()
+        self.assertEqual(auth_module.SESSION_TTL_DAYS, 30)
+        row = _row(self.data_dir, "SELECT created_at, expires_at FROM sessions")
+        self.assertIsNotNone(row)
+        created = _parse_utc(row[0])
+        expires = _parse_utc(row[1])
+        self.assertIsNotNone(created.tzinfo)
+        self.assertIsNotNone(expires.tzinfo)
+        self.assertGreater(expires, created)
+        self.assertEqual(expires - created, timedelta(days=30))
+        # 存储为 UTC ISO 时间（带 +00:00 偏移）
+        self.assertTrue(row[1].endswith("+00:00"), msg="expires_at 必须是 UTC ISO")
+
     def test_login_error_does_not_leak_password(self) -> None:
         self._register()
         secret_attempt = "hunter2-wrong-attempt"
@@ -175,6 +326,32 @@ class LocalAuthTests(unittest.TestCase):
         self.assertEqual(fresh.current_user(), user)
         # 幂等：再次调用仍返回同一用户
         self.assertEqual(fresh.auto_login(), user)
+
+    def test_auto_login_rejects_expired_session_and_cleans_up(self) -> None:
+        """过期会话：auto_login 返回 None，并删除 session.bin + DB 会话行。"""
+        self._register()
+        self._login()
+        self.assertTrue(os.path.exists(_session_path(self.data_dir)))
+
+        # 模拟 30 天 TTL 已到点（直接改成过去时间）
+        conn = sqlite3.connect(_db_path(self.data_dir))
+        try:
+            conn.execute(
+                "UPDATE sessions SET expires_at = ?",
+                ("2000-01-01T00:00:00+00:00",),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        fresh = LocalAuth(self.data_dir)
+        self.assertIsNone(fresh.auto_login())
+        self.assertIsNone(fresh.current_user())
+        # 过期会话必须同时清理本地凭据与数据库会话行
+        self.assertFalse(os.path.exists(_session_path(self.data_dir)))
+        self.assertEqual(_scalar(self.data_dir, "SELECT COUNT(*) FROM sessions"), 0)
+        # 再调一次也安全（不抛异常）
+        self.assertIsNone(fresh.auto_login())
 
     def test_auto_login_returns_none_without_session_file(self) -> None:
         self._register()
@@ -222,6 +399,30 @@ class LocalAuthTests(unittest.TestCase):
         # 账号本身还在
         self.assertTrue(self.auth.has_account())
 
+    def test_logout_revokes_only_current_session(self) -> None:
+        """logout 必须删数据库会话，且只删当前 token 对应的那一条。"""
+        self._register()
+        first = b"\x11" * auth_module.TOKEN_BYTES
+        second = b"\x22" * auth_module.TOKEN_BYTES
+        with mock.patch.object(
+            auth_module.secrets, "token_bytes", return_value=first
+        ):
+            self._login()
+        with mock.patch.object(
+            auth_module.secrets, "token_bytes", return_value=second
+        ):
+            self._login()
+        self.assertEqual(_scalar(self.data_dir, "SELECT COUNT(*) FROM sessions"), 2)
+
+        self.auth.logout()
+        self.assertIsNone(self.auth.current_user())
+        self.assertFalse(os.path.exists(_session_path(self.data_dir)))
+        # 只吊销当前 token 对应的会话，第一次登录的会话仍在
+        self.assertEqual(_scalar(self.data_dir, "SELECT COUNT(*) FROM sessions"), 1)
+        remaining = _scalar(self.data_dir, "SELECT token_hash FROM sessions")
+        self.assertEqual(remaining, auth_module._token_hash(first))
+        self.assertNotEqual(remaining, auth_module._token_hash(second))
+
     def test_set_auto_login_toggle(self) -> None:
         self._register()
         self._login()
@@ -250,6 +451,23 @@ class LocalAuthTests(unittest.TestCase):
         self.assertIsNone(LocalAuth(self.data_dir).auto_login())
         with self.assertRaises(TypeError):
             self.auth.set_auto_login("yes")  # type: ignore[arg-type]
+
+    def test_auto_login_enabled_exposes_public_readonly_api(self) -> None:
+        """app/api 需要公开读取“启动时要求密码”设置。"""
+        self.assertTrue(callable(self.auth.auto_login_enabled))
+        self.assertTrue(self.auth.auto_login_enabled())  # 默认开启
+        self._register()
+        self._login()
+        self.auth.set_auto_login(False)
+        self.assertFalse(self.auth.auto_login_enabled())
+        # 与内部实现一致（api.py 可直接读取公开方法）
+        self.assertEqual(
+            self.auth.auto_login_enabled(), self.auth._auto_login_enabled()
+        )
+        self.auth.set_auto_login(True)
+        self.assertTrue(self.auth.auto_login_enabled())
+        # 只读：连续调用不会改动设置
+        self.assertTrue(self.auth.auto_login_enabled())
 
     def test_login_degrades_explicitly_when_dpapi_unavailable(self) -> None:
         self._register()
@@ -308,15 +526,30 @@ class LocalAuthTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_change_password_invalidates_old_password(self) -> None:
         self._register()
-        self._login()
+        old_token = b"\x3c" * auth_module.TOKEN_BYTES
+        with mock.patch.object(
+            auth_module.secrets, "token_bytes", return_value=old_token
+        ):
+            self._login()
+
         changed = self.auth.change_password(PASSWORD, NEW_PASSWORD)
         self.assertTrue(changed["ok"], msg=changed.get("error"))
         self.assertIn("user", changed)
 
-        # 当前会话保留，自动登录凭据仍有效
-        self.assertIsNotNone(LocalAuth(self.data_dir).auto_login())
+        # 改密后必须重新登录：内存会话清空、凭据文件删除、全部会话吊销
+        self.assertIsNone(self.auth.current_user())
+        self.assertFalse(os.path.exists(_session_path(self.data_dir)))
+        self.assertEqual(_scalar(self.data_dir, "SELECT COUNT(*) FROM sessions"), 0)
+        self.assertIsNone(LocalAuth(self.data_dir).auto_login())
 
-        self.auth.logout()
+        # 旧 token 的自动登录凭据即使被放回磁盘，也因 DB 会话吊销而失败
+        if DPAPI_AVAILABLE:
+            self.assertTrue(self.auth._write_session_file(old_token))
+            restored = LocalAuth(self.data_dir)
+            self.assertIsNone(restored.auto_login())
+            self.assertFalse(os.path.exists(_session_path(self.data_dir)))
+
+        # 旧密码失效，新密码可以重新登录
         self.assertFalse(self.auth.login(USERNAME, PASSWORD)["ok"])
         self.assertTrue(self.auth.login(USERNAME, NEW_PASSWORD)["ok"])
         self.assertEqual(self.auth.current_user()["username"], USERNAME)
@@ -328,6 +561,10 @@ class LocalAuthTests(unittest.TestCase):
         self.assertFalse(wrong["ok"])
         self.assertTrue(wrong["error"])
         self.assertNotIn("not-the-old-password", repr(wrong))
+        # 改密失败不能影响当前会话
+        self.assertIsNotNone(self.auth.current_user())
+        self.assertTrue(os.path.exists(_session_path(self.data_dir)))
+        self.assertEqual(_scalar(self.data_dir, "SELECT COUNT(*) FROM sessions"), 1)
         # 旧密码仍然有效，新密码还没有生效
         self.auth.logout()
         self.assertTrue(self.auth.login(USERNAME, PASSWORD)["ok"])

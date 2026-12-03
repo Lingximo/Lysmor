@@ -17,6 +17,8 @@ New-Item -ItemType Directory -Path "$Package\app" -Force | Out-Null
 Copy-Item (Join-Path $Built "*") "$Package\app" -Recurse -Force
 Copy-Item "$Root\release\Install-Lysmor.ps1" $Package -Force
 Copy-Item "$Root\release\Install-Lysmor.cmd" $Package -Force
+Copy-Item "$Root\release\Uninstall-Lysmor.ps1" $Package -Force
+Copy-Item "$Root\release\Uninstall-Lysmor.cmd" $Package -Force
 Copy-Item "$Root\release\README-INSTALL.txt" $Package -Force
 Copy-Item "$Root\THIRD_PARTY_NOTICES.md" $Package -Force
 

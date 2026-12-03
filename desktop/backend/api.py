@@ -104,6 +104,54 @@ def create_app(ctx) -> web.Application:
         ctx.user = None
         return _json({"ok": True})
 
+    async def settings_get(request):
+        user = ctx.auth.current_user()
+        if not user:
+            return _json({"ok": False, "error": "login_required"}, 401)
+        auto = True
+        try:
+            auto = bool(ctx.auth.auto_login_enabled())
+        except Exception:  # noqa: BLE001
+            auto = bool(getattr(ctx.auth, "_auto_login_enabled", lambda: True)())
+        return _json({
+            "ok": True,
+            "username": user.get("username", ""),
+            "auto_login": auto,
+            "data_dir": ctx.data_dir,
+            "version": "0.1.0",
+        })
+
+    async def settings_set(request):
+        user = ctx.auth.current_user()
+        if not user:
+            return _json({"ok": False, "error": "login_required"}, 401)
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = {}
+        if not isinstance(body.get("auto_login"), bool):
+            return _json({"ok": False, "error": "auto_login_required"}, 400)
+        try:
+            ctx.auth.set_auto_login(body["auto_login"])
+            return _json({"ok": True, "auto_login": body["auto_login"]})
+        except Exception as exc:  # noqa: BLE001
+            return _json({"ok": False, "error": str(exc)[:120]}, 500)
+
+    async def change_password(request):
+        user = ctx.auth.current_user()
+        if not user:
+            return _json({"ok": False, "error": "login_required"}, 401)
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = {}
+        res = ctx.auth.change_password(
+            str(body.get("old") or ""), str(body.get("new") or ""))
+        if res.get("ok"):
+            # 改密后当前会话应失效，回到登录页。
+            ctx.user = None
+        return _json(res, 200 if res.get("ok") else 400)
+
     async def consent(request):
         user = ctx.auth.current_user()
         if not user:
@@ -205,6 +253,9 @@ def create_app(ctx) -> web.Application:
     app.router.add_post("/api/auth/register", auth_register)
     app.router.add_post("/api/auth/login", auth_login)
     app.router.add_post("/api/auth/logout", auth_logout)
+    app.router.add_post("/api/auth/change-password", change_password)
+    app.router.add_get("/api/settings", settings_get)
+    app.router.add_post("/api/settings", settings_set)
     app.router.add_post("/api/consent", consent)
     app.router.add_post("/api/deepseek", deepseek)
     app.router.add_post("/api/component", component)

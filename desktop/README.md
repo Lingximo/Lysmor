@@ -28,10 +28,14 @@ desktop\dist\Lysmor\Lysmor.exe
 ## 当前阶段（MVP）
 
 - 本地账号：注册/登录，scrypt 哈希，DPAPI 自动登录令牌
+- 会话安全：30 天过期、改密/退出吊销
 - 版权/免责声明：同意记录按账号保存
 - 环境检查：DeepSeek、Watt Toolkit、AstrBot 等
 - DeepSeek Key：本机 DPAPI 加密，不上传
+- 设置页：自动登录开关、修改密码、重新配置入口、退出登录
 - WELCOME TO LYSMOR：必需项通过后进入
+- 安装器：安装到 `C:\ProgramData\Lysmor`（纯 ASCII，不依赖用户名）
+- 卸载器：默认保留账号/Key/数据，只有 `-RemoveData` 才删数据
 
 ## 边界
 

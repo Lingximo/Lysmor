@@ -1,7 +1,7 @@
 /* ==========================================================================
    Lysmor Desktop — UI controller
    - single-page app: login → consent → checks → deepseek → components →
-     welcome → placeholder shell
+     welcome → placeholder shell; settings reachable from topbar/sidebar
    - talks only to the local aiohttp server on 127.0.0.1
    - never stores the local token or API key in localStorage / sessionStorage
    ========================================================================== */
@@ -57,6 +57,8 @@
     password_too_short: '密码太短。',
     invalid_astrbot_url: 'AstrBot 地址格式不正确。',
     unknown_link: '官方链接不可用。',
+    auto_login_required: '启动设置格式不正确，请刷新后重试。',
+    invalid_origin: '本地请求来源校验失败，请重试。',
     internal_error: '本地服务发生错误，请稍后重试。'
   };
 
@@ -68,7 +70,18 @@
     links: {},
     checks: { ready: false, allRequiredOk: false, items: [] },
     screen: 'boot',
-    module: 'chat'
+    module: 'chat',
+    dsFrom: 'checks',
+    compFrom: 'checks',
+    settings: {
+      available: false,
+      loading: false,
+      loaded: false,
+      username: '',
+      autoLogin: true,
+      dataDir: '',
+      version: ''
+    }
   };
 
   var els = {};
@@ -76,6 +89,7 @@
   var modalState = null;
   var previousFocus = null;
   var componentsBusy = false;
+  var settingsBusy = false;
 
   function $(id) { return document.getElementById(id); }
 
@@ -156,6 +170,30 @@
     els.moduleKicker = $('moduleKicker');
     els.moduleTitle = $('moduleTitle');
     els.moduleDesc = $('moduleDesc');
+
+    els.btnTopSettings = $('btnTopSettings');
+    els.btnSideSettings = $('btnSideSettings');
+    els.settingsAlert = $('settingsAlert');
+    els.settingsUsername = $('settingsUsername');
+    els.settingsDataDir = $('settingsDataDir');
+    els.settingsVersion = $('settingsVersion');
+    els.settingsVersionChip = $('settingsVersionChip');
+    els.autoLoginToggle = $('autoLoginToggle');
+    els.autoLoginHint = $('autoLoginHint');
+    els.autoLoginState = $('autoLoginState');
+    els.pwForm = $('pwForm');
+    els.oldPassword = $('oldPassword');
+    els.newPassword = $('newPassword');
+    els.confirmPassword = $('confirmPassword');
+    els.pwAlert = $('pwAlert');
+    els.btnChangePassword = $('btnChangePassword');
+    els.btnSettingsDeepseek = $('btnSettingsDeepseek');
+    els.btnSettingsWatt = $('btnSettingsWatt');
+    els.btnSettingsAstrbot = $('btnSettingsAstrbot');
+    els.deepseekStatusChip = $('deepseekStatusChip');
+    els.astrbotStatusChip = $('astrbotStatusChip');
+    els.btnSettingsBack = $('btnSettingsBack');
+    els.btnSettingsLogout = $('btnSettingsLogout');
 
     els.modal = $('modal');
     els.modalKicker = $('modalKicker');
@@ -482,6 +520,7 @@
     var current = document.querySelector('.screen[data-screen="' + name + '"]');
     if (!current) return;
     updateSteps(name);
+    syncAccountChrome();
     if (els.viewport) els.viewport.scrollTop = 0;
     void current.offsetWidth;
     current.classList.add('is-in');
@@ -498,9 +537,15 @@
       document.title = 'Lysmor';
     } else if (name === 'main') {
       document.title = 'Lysmor · ' + MODULES[state.module].title;
+    } else if (name === 'settings') {
+      document.title = 'Lysmor · 设置';
     } else {
       document.title = 'Lysmor';
     }
+  }
+
+  function syncAccountChrome() {
+    if (els.btnTopSettings) els.btnTopSettings.hidden = !state.user;
   }
 
   function updateSteps(name) {
@@ -620,6 +665,7 @@
     state.config = data.config || {};
     state.links = Object.assign({}, DEFAULT_LINKS, data.links || {});
     state.checks = normalizeChecks(data.checks);
+    resetSettingsCache();
 
     if (data.needs_consent) {
       showScreen('consent');
@@ -982,7 +1028,8 @@
    * DeepSeek
    * ------------------------------------------------------------------ */
 
-  function openDeepSeekScreen() {
+  function openDeepSeekScreen(from) {
+    state.dsFrom = from === 'settings' ? 'settings' : 'checks';
     clearAlert(els.dsAlert);
     var base = state.config.api_base || DEFAULT_BASE;
     if (!els.dsBase.value || els.dsBase.dataset.auto === '1') {
@@ -1052,6 +1099,11 @@
       toast('DeepSeek 连接成功。', 'ok');
       window.setTimeout(function () {
         if (state.screen === 'deepseek') {
+          if (state.dsFrom === 'settings') {
+            state.dsFrom = 'checks';
+            openSettingsScreen();
+            return;
+          }
           showScreen('checks');
           renderChecks();
         }
@@ -1068,7 +1120,8 @@
    * Optional components
    * ------------------------------------------------------------------ */
 
-  function openComponentsScreen() {
+  function openComponentsScreen(from) {
+    state.compFrom = from === 'settings' ? 'settings' : 'checks';
     clearAlert(els.astrbotAlert);
     if (els.astrbotStatus) els.astrbotStatus.hidden = true;
     els.astrbotUrl.value = state.config.astrbot_url || DEFAULT_ASTRBOT;
@@ -1183,12 +1236,300 @@
     }
     renderChecks();
     if (state.checks.ready) {
+      if (state.compFrom === 'settings') {
+        state.compFrom = 'checks';
+        openSettingsScreen();
+        toast('可选组件设置已保存。', 'ok');
+        return;
+      }
       showWelcomeScreen();
     } else {
+      state.compFrom = 'checks';
       showScreen('checks');
       renderChecks();
       toast('还有必需项未通过，请先完成配置。', 'warn', 5000);
     }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Settings
+   * ------------------------------------------------------------------ */
+
+  function resetSettingsCache() {
+    state.settings.available = false;
+    state.settings.loading = false;
+    state.settings.loaded = false;
+    state.settings.username = '';
+    state.settings.autoLogin = true;
+    state.settings.dataDir = '';
+    state.settings.version = '';
+  }
+
+  function openSettingsScreen() {
+    if (!state.user) {
+      showScreen('login');
+      return;
+    }
+    clearAlert(els.settingsAlert);
+    clearAlert(els.pwAlert);
+    if (els.pwForm) els.pwForm.reset();
+    if (!state.settings.username) state.settings.username = displayName();
+    if (els.autoLoginToggle) els.autoLoginToggle.disabled = true;
+    renderSettingsUI();
+    showScreen('settings');
+    loadSettings();
+  }
+
+  function renderSettingsUI() {
+    var s = state.settings;
+    var username = s.username || displayName();
+    if (els.settingsUsername) els.settingsUsername.textContent = username || '—';
+    if (els.settingsDataDir) els.settingsDataDir.textContent = s.dataDir || '仅保存在本机';
+    if (els.settingsVersion) els.settingsVersion.textContent = s.version ? 'v' + s.version : '—';
+    if (els.settingsVersionChip) {
+      els.settingsVersionChip.textContent = s.version ? 'Lysmor v' + s.version : 'Lysmor Desktop';
+    }
+    if (els.autoLoginToggle) {
+      els.autoLoginToggle.checked = s.autoLogin !== false;
+      els.autoLoginToggle.disabled = !s.available || !!s.loading;
+    }
+    if (els.autoLoginState) {
+      els.autoLoginState.classList.remove('is-ok', 'is-warn');
+      if (s.loading) {
+        els.autoLoginState.textContent = '正在读取本机设置…';
+      } else if (!s.available) {
+        els.autoLoginState.textContent = '本机设置接口暂不可用；当前显示的是页面内可用的信息。';
+        els.autoLoginState.classList.add('is-warn');
+      } else {
+        els.autoLoginState.textContent = s.autoLogin
+          ? '当前：自动登录（启动后不再询问密码）'
+          : '当前：启动时要求密码';
+        els.autoLoginState.classList.add('is-ok');
+      }
+    }
+    if (els.sideUser) els.sideUser.textContent = displayName();
+    updateSettingsStatuses();
+  }
+
+  function updateSettingsStatuses() {
+    var configured = !!(state.config && state.config.deepseek_configured);
+    var dsItem = findCheck(/deepseek|api.?key|模型/i);
+    if (els.deepseekStatusChip) {
+      els.deepseekStatusChip.classList.remove('is-ok', 'is-warn');
+      if (dsItem && dsItem.ok) {
+        els.deepseekStatusChip.textContent = '已配置 · 正常';
+        els.deepseekStatusChip.classList.add('is-ok');
+      } else if (configured) {
+        els.deepseekStatusChip.textContent = '已保存 · 待验证';
+        els.deepseekStatusChip.classList.add('is-warn');
+      } else {
+        els.deepseekStatusChip.textContent = '未配置';
+      }
+    }
+    var abItem = findCheck(/astrbot/i);
+    if (els.astrbotStatusChip) {
+      els.astrbotStatusChip.classList.remove('is-ok', 'is-warn');
+      if (abItem && abItem.ok) {
+        els.astrbotStatusChip.textContent = '已连接';
+        els.astrbotStatusChip.classList.add('is-ok');
+      } else {
+        els.astrbotStatusChip.textContent = '可选 · 可跳过';
+      }
+    }
+  }
+
+  async function loadSettings() {
+    if (!state.user) {
+      showScreen('login');
+      return;
+    }
+    var s = state.settings;
+    s.loading = true;
+    if (els.autoLoginToggle) els.autoLoginToggle.disabled = true;
+    renderSettingsUI();
+    var res = await api('/api/settings', { timeout: 12000 });
+    s.loading = false;
+    if (state.screen !== 'settings') return;
+    if (res.ok && res.data && res.data.ok !== false) {
+      s.available = true;
+      s.loaded = true;
+      if (typeof res.data.username === 'string' && res.data.username) {
+        s.username = res.data.username;
+        if (state.user) state.user.username = res.data.username;
+      }
+      s.autoLogin = res.data.auto_login !== false;
+      s.dataDir = typeof res.data.data_dir === 'string' ? res.data.data_dir : '';
+      s.version = typeof res.data.version === 'string' ? res.data.version : '';
+      renderSettingsUI();
+      return;
+    }
+    s.available = false;
+    renderSettingsUI();
+    if (res.status === 401) {
+      showAlert(els.settingsAlert, '登录状态已失效，请重新登录。', 'is-warn');
+      return;
+    }
+    showAlert(
+      els.settingsAlert,
+      '暂时读不到本机设置（设置接口未响应）。已显示页面内可用的信息，修改密码与组件入口仍可尝试。',
+      'is-warn'
+    );
+  }
+
+  async function toggleAutoLogin() {
+    if (!els.autoLoginToggle || settingsBusy) return;
+    var next = !!els.autoLoginToggle.checked;
+    var previous = state.settings.autoLogin;
+    if (!state.settings.available) {
+      els.autoLoginToggle.checked = previous;
+      showAlert(els.settingsAlert, '本机设置接口暂不可用，无法修改自动登录。', 'is-warn');
+      return;
+    }
+    settingsBusy = true;
+    els.autoLoginToggle.disabled = true;
+    clearAlert(els.settingsAlert);
+    var res = await api('/api/settings', {
+      method: 'POST',
+      body: { auto_login: next },
+      timeout: 12000
+    });
+    settingsBusy = false;
+    if (state.screen !== 'settings') return;
+    if (res.ok) {
+      state.settings.autoLogin = next;
+      showAlert(els.settingsAlert, next
+        ? '已开启自动登录：下次启动直接进入应用。'
+        : '已关闭自动登录：下次启动需要输入密码。', 'is-ok');
+      toast(next ? '已开启自动登录。' : '已改为启动时要求密码。', 'ok');
+    } else {
+      els.autoLoginToggle.checked = previous;
+      showAlert(els.settingsAlert, friendlyError(res.data, '保存启动设置失败，请重试。'));
+    }
+    renderSettingsUI();
+  }
+
+  async function submitChangePassword() {
+    if (settingsBusy) return;
+    clearAlert(els.pwAlert);
+    var oldPw = els.oldPassword.value || '';
+    var newPw = els.newPassword.value || '';
+    var confirmPw = els.confirmPassword.value || '';
+
+    if (!oldPw) {
+      showAlert(els.pwAlert, '请输入旧密码。');
+      els.oldPassword.focus();
+      return;
+    }
+    if (!newPw) {
+      showAlert(els.pwAlert, '请输入新密码。');
+      els.newPassword.focus();
+      return;
+    }
+    if (newPw.length < 8) {
+      showAlert(els.pwAlert, '为了安全，新密码请至少 8 位。');
+      els.newPassword.focus();
+      return;
+    }
+    if (newPw.length > 256) {
+      showAlert(els.pwAlert, '新密码不能超过 256 个字符。');
+      els.newPassword.focus();
+      return;
+    }
+    if (newPw === oldPw) {
+      showAlert(els.pwAlert, '新密码不能和旧密码相同。');
+      els.newPassword.focus();
+      return;
+    }
+    if (newPw !== confirmPw) {
+      showAlert(els.pwAlert, '两次输入的新密码不一致。');
+      els.confirmPassword.focus();
+      return;
+    }
+
+    settingsBusy = true;
+    setLoading(els.btnChangePassword, true);
+    var res = await api('/api/auth/change-password', {
+      method: 'POST',
+      body: { old: oldPw, new: newPw },
+      timeout: 30000
+    });
+    setLoading(els.btnChangePassword, false);
+    settingsBusy = false;
+    els.oldPassword.value = '';
+    els.newPassword.value = '';
+    els.confirmPassword.value = '';
+
+    if (!res.ok) {
+      showAlert(els.pwAlert, friendlyError(res.data, '修改密码失败，请重试。'));
+      return;
+    }
+
+    showAlert(els.pwAlert, '已改密，需要重新登录。', 'is-ok');
+    toast('密码已修改，请用新密码重新登录。', 'ok', 5000);
+    try {
+      await api('/api/auth/logout', { method: 'POST', body: {}, timeout: 8000 });
+    } catch (err) {
+      /* 容错：即使本机服务没有登出接口，也回到登录页。 */
+    }
+    window.setTimeout(function () {
+      if (state.screen !== 'settings') return;
+      resetSettingsCache();
+      state.user = null;
+      state.data = null;
+      state.checks = normalizeChecks(null);
+      updateLoginHints({ has_account: true });
+      showScreen('login');
+      if (els.password) els.password.value = '';
+      showAlert(els.authAlert, '密码已修改，请用新密码重新登录。', 'is-ok');
+    }, 1300);
+  }
+
+  function askLogout() {
+    openModal({
+      kicker: 'ACCOUNT',
+      title: '退出登录？',
+      body: '退出后需要重新输入密码；本机账号、配置与数据不会被删除。',
+      confirmLabel: '退出登录',
+      danger: true,
+      onConfirm: confirmLogout
+    });
+  }
+
+  async function confirmLogout(button) {
+    setLoading(button, true);
+    var res = await api('/api/auth/logout', { method: 'POST', body: {}, timeout: 8000 });
+    setLoading(button, false);
+    closeModal();
+    resetToLogin(
+      res.ok ? '已退出登录。' : '本机服务未响应，已清除当前界面登录状态。',
+      res.ok ? 'info' : 'warn'
+    );
+  }
+
+  function resetToLogin(message, kind) {
+    resetSettingsCache();
+    state.user = null;
+    state.data = null;
+    state.checks = normalizeChecks(null);
+    if (els.oldPassword) els.oldPassword.value = '';
+    if (els.newPassword) els.newPassword.value = '';
+    if (els.confirmPassword) els.confirmPassword.value = '';
+    updateLoginHints({ has_account: true });
+    showScreen('login');
+    if (message) toast(message, kind || 'info');
+  }
+
+  function leaveSettings() {
+    if (!state.user) {
+      showScreen('login');
+      return;
+    }
+    if (state.checks.ready) {
+      showMainScreen();
+      return;
+    }
+    showScreen('checks');
+    renderChecks();
   }
 
   /* ------------------------------------------------------------------ *
@@ -1392,6 +1733,11 @@
     });
 
     els.btnDsBack.addEventListener('click', function () {
+      if (state.dsFrom === 'settings') {
+        state.dsFrom = 'checks';
+        openSettingsScreen();
+        return;
+      }
       showScreen('checks');
       renderChecks();
     });
@@ -1408,6 +1754,11 @@
     });
 
     els.btnComponentsBack.addEventListener('click', function () {
+      if (state.compFrom === 'settings') {
+        state.compFrom = 'checks';
+        openSettingsScreen();
+        return;
+      }
       showScreen('checks');
       renderChecks();
     });
@@ -1420,6 +1771,25 @@
       var button = event.target.closest ? event.target.closest('.nav-item') : null;
       if (button) setModule(button.getAttribute('data-module'));
     });
+
+    if (els.btnTopSettings) els.btnTopSettings.addEventListener('click', openSettingsScreen);
+    if (els.btnSideSettings) els.btnSideSettings.addEventListener('click', openSettingsScreen);
+    if (els.autoLoginToggle) els.autoLoginToggle.addEventListener('change', toggleAutoLogin);
+    if (els.pwForm) els.pwForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      submitChangePassword();
+    });
+    if (els.btnSettingsDeepseek) els.btnSettingsDeepseek.addEventListener('click', function () {
+      openDeepSeekScreen('settings');
+    });
+    if (els.btnSettingsWatt) els.btnSettingsWatt.addEventListener('click', function () {
+      openComponentsScreen('settings');
+    });
+    if (els.btnSettingsAstrbot) els.btnSettingsAstrbot.addEventListener('click', function () {
+      openComponentsScreen('settings');
+    });
+    if (els.btnSettingsBack) els.btnSettingsBack.addEventListener('click', leaveSettings);
+    if (els.btnSettingsLogout) els.btnSettingsLogout.addEventListener('click', askLogout);
 
     document.addEventListener('click', function (event) {
       var trigger = event.target.closest ? event.target.closest('[data-link]') : null;
