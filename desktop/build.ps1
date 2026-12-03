@@ -1,0 +1,44 @@
+param(
+    [string]$Python = "",
+    [switch]$Clean,
+    [switch]$SkipInstall
+)
+$ErrorActionPreference = "Stop"
+$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location $Root
+
+if (-not $Python) {
+    if (Get-Command python -ErrorAction SilentlyContinue) { $Python = "python" }
+    elseif (Get-Command py -ErrorAction SilentlyContinue) { $Python = "py" }
+    else { throw "Python 3.12 not found. Pass -Python <path-to-python.exe>." }
+}
+
+# Optional local dependency directory (used when pip is installed with --target).
+$Deps = Join-Path $Root ".deps"
+$Paths = @()
+if (Test-Path $Deps) {
+    $env:PYTHONPATH = $Deps + $(if ($env:PYTHONPATH) { ";" + $env:PYTHONPATH } else { "" })
+    $Paths += @("--paths", $Deps)
+}
+
+if (-not $SkipInstall -and -not (Test-Path $Deps)) {
+    & $Python -m pip install -r "$Root\requirements-desktop.txt"
+}
+
+if ($Clean) {
+    Remove-Item "$Root\build" -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item "$Root\dist" -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+& $Python -m PyInstaller `
+    --noconfirm --clean --windowed `
+    --name Lysmor `
+    --icon "$Root\assets\icon.ico" `
+    --add-data "$Root\ui;ui" `
+    --add-data "$Root\backend;backend" `
+    --collect-all webview `
+    @Paths `
+    "$Root\app.py"
+
+Write-Host ""
+Write-Host "Build output: $Root\dist\Lysmor\Lysmor.exe" -ForegroundColor Green
