@@ -1,5 +1,5 @@
 /* 只缓存图标和 manifest，不缓存带口令的页面 */
-const CACHE = 'companion-hub-v1';
+const CACHE = 'xiaoyu-hub-v1';
 const SHELL = ['/icon.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

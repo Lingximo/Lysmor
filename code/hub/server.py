@@ -389,6 +389,15 @@ async def index(request):
     return web.Response(text=html, content_type="text/html")
 
 
+async def api_ui_command(request):
+    # v5 桌面 UI 兼容：开源包没有自主 UI 指令文件时返回空指令，不伪造动作。
+    return web.json_response({"command": None})
+
+
+async def manifest_file(request):
+    return web.FileResponse(os.path.join(STATIC, "manifest.webmanifest"))
+
+
 async def static_file(request):
     name = os.path.basename(request.path)
     full = os.path.join(STATIC, name)
@@ -518,6 +527,8 @@ async def api_bsearch(request):
 def build_app():
     app = web.Application(middlewares=[gate_middleware])
     app.router.add_get("/", index)
+    app.router.add_get("/api/ui/command", api_ui_command)
+    app.router.add_get("/manifest.webmanifest", manifest_file)
     app.router.add_get("/she", she_page)
     app.router.add_get("/brain/", brain_page)
     app.router.add_get("/lvb/{name}", lvb_static)

@@ -1,0 +1,41 @@
+﻿param(
+    [string]$Version = "0.1.0"
+)
+$ErrorActionPreference = "Stop"
+$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Built = Join-Path $Root "dist\Lysmor"
+if (-not (Test-Path (Join-Path $Built "Lysmor.exe"))) {
+    throw "找不到构建产物 $Built\Lysmor.exe，请先运行 build.ps1。"
+}
+
+$Package = Join-Path $Root "dist\Lysmor-Desktop-$Version"
+$Zip = "$Package.zip"
+Remove-Item $Package -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item $Zip -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Path "$Package\app" -Force | Out-Null
+
+Copy-Item (Join-Path $Built "*") "$Package\app" -Recurse -Force
+Copy-Item "$Root\release\Install-Lysmor.ps1" $Package -Force
+Copy-Item "$Root\release\Install-Lysmor.cmd" $Package -Force
+Copy-Item "$Root\release\Uninstall-Lysmor.ps1" $Package -Force
+Copy-Item "$Root\release\Uninstall-Lysmor.cmd" $Package -Force
+Copy-Item "$Root\release\README-INSTALL.txt" $Package -Force
+Copy-Item "$Root\THIRD_PARTY_NOTICES.md" $Package -Force
+
+$ExeHash = (Get-FileHash (Join-Path $Built "Lysmor.exe") -Algorithm SHA256).Hash
+$Commit = "unknown"
+try { $Commit = (git -C $Root rev-parse --short HEAD 2>$null) } catch {}
+$Manifest = @"
+Lysmor Desktop $Version
+Build commit: $Commit
+Built at: $(Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz")
+Lysmor.exe SHA256: $ExeHash
+Runtime: bundled Python 3.12 / pywebview / WebView2
+Installer: Install-Lysmor.cmd (en-US ASCII install path required)
+Data: local only, not included
+"@
+[IO.File]::WriteAllText((Join-Path $Package "RELEASE-MANIFEST.txt"), $Manifest, (New-Object System.Text.UTF8Encoding($false)))
+
+Compress-Archive -Path "$Package\*" -DestinationPath $Zip -CompressionLevel Optimal
+Write-Host "Package: $Zip" -ForegroundColor Green
+Write-Host "解压后双击 Install-Lysmor.cmd；安装器会弹出目录选择框，默认 C:\ProgramData\Lysmor"

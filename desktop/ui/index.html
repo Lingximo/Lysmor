@@ -1,0 +1,1132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; img-src 'self' data: http://127.0.0.1:* http://localhost:*; frame-src 'self' http://127.0.0.1:* http://localhost:*; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:*" />
+  <title>Lysmor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d13'/%3E%3Ccircle cx='16' cy='16' r='9.5' fill='none' stroke='%23d8bd8f' stroke-width='1.2'/%3E%3Cpath d='M19.6 9.4a8 8 0 1 0 0 13.2 9 9 0 0 1 0-13.2Z' fill='%23d8bd8f'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body data-screen="boot">
+
+  <!-- 无外链图标库：全部几何 SVG 内联在本文件 -->
+  <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <symbol id="i-mark" viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="13.4" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/>
+        <path d="M20.7 8.6a9 9 0 1 0 0 14.8 11.2 11.2 0 0 1 0-14.8Z" fill="currentColor" opacity=".9"/>
+        <path d="M24.2 4.2l.75 2.35 2.35.75-2.35.75-.75 2.35-.75-2.35L21.1 7.3l2.35-.75.75-2.35Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="4.5" y="10" width="15" height="10.5" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M8 10V7.6a4 4 0 0 1 8 0V10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="12" cy="15.2" r="1.3" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-key" viewBox="0 0 24 24">
+        <circle cx="8.2" cy="8.2" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M11.3 11.3L20 20M16.2 16.2l2-2M18.4 18.4l1.6-1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24">
+        <path d="M12 3l7 2.6v5.6c0 4.3-2.8 7.4-7 9.2-4.2-1.8-7-4.9-7-9.2V5.6L12 3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M8.9 12.1l2 2 4.2-4.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-offline" viewBox="0 0 24 24">
+        <path d="M7 18.5h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M3.5 3.5l17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-user" viewBox="0 0 24 24">
+        <circle cx="12" cy="8.2" r="3.7" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24">
+        <path d="M2.8 12s3.3-5.6 9.2-5.6S21.2 12 21.2 12s-3.3 5.6-9.2 5.6S2.8 12 2.8 12Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      </symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24">
+        <path d="M4.5 8.6C3.4 9.8 2.8 12 2.8 12s3.3 5.6 9.2 5.6c1.5 0 2.8-.4 4-1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M9.2 6.8A9.6 9.6 0 0 1 12 6.4c5.9 0 9.2 5.6 9.2 5.6s-1.2 2-3.3 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M3.5 3.5l17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="M5 12.6l4.4 4.4L19 7.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24">
+        <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-dash" viewBox="0 0 24 24">
+        <path d="M7 12h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M19.2 4.5v3.9h-3.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path d="M4.8 12h14.4M13.4 6.2l5.8 5.8-5.8 5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-chevron-left" viewBox="0 0 24 24">
+        <path d="M14.5 6.5L9 12l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-external" viewBox="0 0 24 24">
+        <path d="M13.5 5H19v5.5M19 5l-7.6 7.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M18.5 14.5v3.1a1.9 1.9 0 0 1-1.9 1.9H6.4a1.9 1.9 0 0 1-1.9-1.9V7.4a1.9 1.9 0 0 1 1.9-1.9h3.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24">
+        <rect x="8.6" y="8.6" width="10.4" height="10.4" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M15.4 5.2H7.1a1.9 1.9 0 0 0-1.9 1.9v8.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24">
+        <path d="M4.5 6.6A2.6 2.6 0 0 1 7.1 4h9.8a2.6 2.6 0 0 1 2.6 2.6v6.1a2.6 2.6 0 0 1-2.6 2.6H9.9L5.5 19v-3.7a2.6 2.6 0 0 1-1-2.1V6.6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M8.6 8.8h6.8M8.6 12h4.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-video" viewBox="0 0 24 24">
+        <rect x="3.2" y="6.4" width="12.4" height="11.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M15.6 10.4l4-2.3a.9.9 0 0 1 1.4.8v6.2a.9.9 0 0 1-1.4.8l-4-2.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-life" viewBox="0 0 24 24">
+        <path d="M3.2 12.6h3.4l1.9-5.2 3.4 10.2 2.2-6.4 1.6 3.4h5.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".35"/>
+      </symbol>
+      <symbol id="i-house" viewBox="0 0 24 24">
+        <path d="M3.8 10.4L12 3.8l8.2 6.6V20a1 1 0 0 1-1 1h-4.8v-5.6H9.6V21H4.8a1 1 0 0 1-1-1v-9.6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-gallery" viewBox="0 0 24 24">
+        <rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="8.6" cy="9.4" r="1.6" fill="currentColor"/>
+        <path d="M4.6 17.2l4.9-5.1 3.5 3.6 2.5-2.5 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-warn" viewBox="0 0 24 24">
+        <path d="M12 4.2l8.4 15.2H3.6L12 4.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M12 9.4v4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        <circle cx="12" cy="16.6" r=".95" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-plug" viewBox="0 0 24 24">
+        <path d="M9.2 3.2v4M14.8 3.2v4M6.6 7.2h10.8v2.2a5.4 5.4 0 0 1-5.4 5.4 5.4 5.4 0 0 1-5.4-5.4V7.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 14.8v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24">
+        <path d="M13.4 2.8L5.2 13.4h5.3l-1 7.8 8.3-10.7h-5.4l1-7.7Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24">
+        <path d="M12 3.2l1.7 5.1 5.1 1.7-5.1 1.7L12 16.8l-1.7-5.1-5.1-1.7 5.1-1.7L12 3.2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M18.6 15.4l.8 2.4 2.4.8-2.4.8-.8 2.4-.8-2.4-2.4-.8 2.4-.8.8-2.4Z" fill="currentColor" opacity=".8"/>
+      </symbol>
+      <symbol id="i-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M12 10.6v5.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        <circle cx="12" cy="7.9" r=".95" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24">
+        <path d="M4 7.4h8.1M16.2 7.4h3.8M4 12h2.3M10.4 12h9.6M4 16.6h10M18.2 16.6h1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="14.1" cy="7.4" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="8.4" cy="12" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="16.2" cy="16.6" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      </symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24">
+        <path d="M14.4 4.4H6a1.8 1.8 0 0 0-1.8 1.8v11.6A1.8 1.8 0 0 0 6 19.6h8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M11 12h9.4M16.5 8.2l3.8 3.8-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-db" viewBox="0 0 24 24">
+        <ellipse cx="12" cy="6" rx="7.2" ry="2.7" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M4.8 6v12c0 1.5 3.2 2.7 7.2 2.7s7.2-1.2 7.2-2.7V6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M4.8 12c0 1.5 3.2 2.7 7.2 2.7s7.2-1.2 7.2-2.7" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- 背景：全部由 CSS 渐变 / 几何图形组成，无外链图片 -->
+  <div class="backdrop" aria-hidden="true">
+    <div class="bd-glow bd-glow--a"></div>
+    <div class="bd-glow bd-glow--b"></div>
+    <div class="bd-glow bd-glow--c"></div>
+    <div class="bd-grid"></div>
+    <div class="bd-scan"></div>
+    <div class="bd-vignette"></div>
+  </div>
+
+  <div class="app" id="app">
+
+    <header class="topbar" id="topbar">
+      <div class="brand">
+        <span class="brand-mark"><svg class="icon icon--mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-mark"></use></svg></span>
+        <span class="brand-text">
+          <span class="brand-name">LYSMOR</span>
+          <span class="brand-sub">DESKTOP</span>
+        </span>
+      </div>
+      <div class="topbar-right">
+        <ol class="steps" id="steps" aria-label="引导进度">
+          <li class="step" data-step="login" aria-label="第 1 步，账户"><i class="step-dot"></i><span class="step-label">账户</span></li>
+          <li class="step" data-step="consent" aria-label="第 2 步，声明"><i class="step-dot"></i><span class="step-label">声明</span></li>
+          <li class="step" data-step="checks" aria-label="第 3 步，环境"><i class="step-dot"></i><span class="step-label">环境</span></li>
+          <li class="step" data-step="deepseek" aria-label="第 4 步，模型"><i class="step-dot"></i><span class="step-label">模型</span></li>
+          <li class="step" data-step="components" aria-label="第 5 步，组件"><i class="step-dot"></i><span class="step-label">组件</span></li>
+          <li class="step" data-step="welcome" aria-label="第 6 步，就绪"><i class="step-dot"></i><span class="step-label">就绪</span></li>
+        </ol>
+        <button type="button" class="topbar-btn" id="btnTopSettings" title="打开设置" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"></use></svg>
+          <span>设置</span>
+        </button>
+        <span class="lock-badge" title="本机应用锁 · 不连接 Lysmor 云端">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <span>本机应用锁</span>
+        </span>
+      </div>
+    </header>
+
+    <main class="viewport" id="viewport" tabindex="-1">
+
+      <!-- 1 · 登录 / 注册 -->
+      <section class="screen screen--login" data-screen="login" hidden aria-labelledby="login-title">
+        <div class="login-grid">
+          <div class="login-compact-brand" aria-hidden="true">
+            <svg class="icon icon--mark" viewBox="0 0 32 32"><use href="#i-mark"></use></svg>
+            <span>LYSMOR</span>
+          </div>
+          <div class="login-intro">
+            <p class="eyebrow">LOCAL-FIRST COMPANION DESKTOP</p>
+            <h1 class="login-wordmark">LYSMOR</h1>
+            <p class="login-tagline">你的桌面，你的数据，你的世界。</p>
+            <p class="login-lede">一个完全运行在本机的桌面应用。账号、密钥与数据都留在你的电脑里，不经过任何 Lysmor 云端服务器。</p>
+            <ul class="feature-list">
+              <li>
+                <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"></use></svg></span>
+                <span class="feature-copy"><strong>本机应用锁</strong><em>不是云账号，密码不上传。</em></span>
+              </li>
+              <li>
+                <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"></use></svg></span>
+                <span class="feature-copy"><strong>密钥自持</strong><em>DeepSeek Key 加密保存在本机。</em></span>
+              </li>
+              <li>
+                <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-offline"></use></svg></span>
+                <span class="feature-copy"><strong>离线可用</strong><em>没有 Lysmor 云端，也不依赖浏览器标签页。</em></span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="auth-card panel">
+            <div class="auth-head">
+              <p class="eyebrow">ACCOUNT</p>
+              <h2 id="login-title">登录本机账号</h2>
+              <p class="subtext" id="authHint">账号只保存在这台电脑。</p>
+            </div>
+
+            <form id="authForm" class="form" novalidate autocomplete="off">
+              <label class="field" for="username">
+                <span class="field-label">账号</span>
+                <span class="input-wrap">
+                  <svg class="icon input-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"></use></svg>
+                  <input id="username" name="username" type="text" maxlength="64" spellcheck="false"
+                         autocomplete="username" placeholder="本机账号名" aria-describedby="authHint" />
+                </span>
+              </label>
+
+              <label class="field" for="password">
+                <span class="field-label">密码</span>
+                <span class="input-wrap">
+                  <svg class="icon input-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"></use></svg>
+                  <input id="password" name="password" type="password" maxlength="128"
+                         autocomplete="current-password" placeholder="输入本机密码" />
+                  <button type="button" class="input-action" id="togglePw" aria-label="显示密码" aria-pressed="false" tabindex="0">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye"></use></svg>
+                  </button>
+                </span>
+              </label>
+
+              <div class="alert" id="authAlert" role="alert" aria-live="assertive" hidden>
+                <svg class="icon alert-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"></use></svg>
+                <p class="alert-text"></p>
+              </div>
+
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary" id="btnLogin">
+                  <span class="btn-label">登录</span><span class="spinner" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="btn btn-ghost" id="btnRegister">
+                  <span class="btn-label">注册</span><span class="spinner" aria-hidden="true"></span>
+                </button>
+              </div>
+              <p class="form-hint" id="accountHint" hidden></p>
+            </form>
+
+            <div class="notice notice--lock">
+              <svg class="icon notice-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"></use></svg>
+              <div class="notice-body">
+                <p class="notice-strong">这是本机应用锁，不是云账号。<br />密码不上传，忘记无法找回。</p>
+                <p>密码加盐哈希后保存在本机；无法防御木马、管理员权限或物理接触。请自行备份，妥善保管密码。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 · 版权 / 免责声明 -->
+      <section class="screen screen--doc" data-screen="consent" hidden aria-labelledby="consent-title">
+        <div class="doc-shell">
+          <header class="screen-head">
+            <div>
+              <p class="eyebrow">STEP 01 · LEGAL &amp; ATTRIBUTION</p>
+              <h2 class="screen-title" id="consent-title">版权与免责声明</h2>
+              <p class="screen-sub">开始使用前请阅读并确认。你只能选择「同意」或「拒绝」；拒绝将退出应用。</p>
+            </div>
+            <div class="license-chips" aria-label="许可证一览">
+              <span class="chip chip--gold">Lysmor · AGPL-3.0</span>
+              <span class="chip">AstrBot · 第三方 AGPL</span>
+              <span class="chip">DeepSeek · 第三方服务</span>
+              <span class="chip">Watt Toolkit · 第三方工具</span>
+              <span class="chip">Live2D · 第三方版权</span>
+            </div>
+          </header>
+
+          <article class="doc panel" tabindex="0" aria-label="版权与免责声明全文">
+            <div class="doc-sec">
+              <span class="doc-index">01</span>
+              <div>
+                <h3>Lysmor 本体</h3>
+                <p>Lysmor 以 <strong>GNU AGPL-3.0</strong> 协议开源。你可以自由使用、研究、修改与再分发；基于 Lysmor 的修改版本若作为网络服务提供，也须按 AGPL-3.0 公开相应源代码。软件按「现状」提供，不附带任何明示或暗示的担保。</p>
+              </div>
+            </div>
+            <div class="doc-sec">
+              <span class="doc-index">02</span>
+              <div>
+                <h3>AstrBot 是独立第三方项目</h3>
+                <p>AstrBot 是独立的第三方 AGPL 项目，与 Lysmor 没有隶属关系。本项目<strong>不包含、不复制、不修改 AstrBot 的源码</strong>，只提供其官方仓库入口与本地连接配置。使用前请阅读 AstrBot 自身的许可证与文档。</p>
+                <p class="doc-links">
+                  <button type="button" class="linklike" data-link="astrbot">官方仓库：github.com/AstrBotDevs/AstrBot<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg></button>
+                </p>
+              </div>
+            </div>
+            <div class="doc-sec">
+              <span class="doc-index">03</span>
+              <div>
+                <h3>模型、工具与素材归属</h3>
+                <p><strong>DeepSeek</strong> 及相关模型服务由 DeepSeek 提供；<strong>Watt Toolkit</strong> 由其作者独立维护；<strong>Live2D Cubism</strong> 及相关技术归 Live2D Inc. 所有；用户自备的模型、字体、角色形象与其他素材归各自作者。Lysmor 不主张对上述任何第三方内容的版权。</p>
+              </div>
+            </div>
+            <div class="doc-sec">
+              <span class="doc-index">04</span>
+              <div>
+                <h3>本机数据与你的责任</h3>
+                <p>账号、密码与 API Key 只保存在这台电脑：密码加盐哈希，Key 使用 Windows DPAPI 加密，均不会上传到 Lysmor。调用 DeepSeek 时，请求由本机直接发往你配置的 API 地址，并适用该服务的条款与隐私政策。请遵守当地法律法规及第三方服务条款，不要将本应用用于违法或侵害他人权益的用途。</p>
+              </div>
+            </div>
+            <div class="doc-sec">
+              <span class="doc-index">05</span>
+              <div>
+                <h3>责任限制</h3>
+                <p>因第三方服务变更或中断、账号或密钥泄露、数据丢失、模型输出内容等造成的损失，由使用者自行承担。请自行做好备份。Lysmor 作者与贡献者不对上述风险作出任何承诺或补偿。</p>
+              </div>
+            </div>
+            <p class="doc-foot">你的决定将记录在本机 <code>consent.json</code>（账号、声明版本、时间、同意/拒绝），不会上传。许可证全文见 <button type="button" class="linklike" data-link="license">AGPL-3.0<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg></button>。</p>
+          </article>
+
+          <div class="alert alert--inline" id="consentAlert" role="alert" aria-live="assertive" hidden>
+            <svg class="icon alert-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"></use></svg>
+            <p class="alert-text"></p>
+          </div>
+
+          <div class="doc-actions">
+            <button type="button" class="btn btn-ghost btn-danger" id="btnRefuse">拒绝并退出</button>
+            <div class="doc-actions-right">
+              <span class="subtext subtext--tiny">决定仅保存在本机</span>
+              <button type="button" class="btn btn-primary" id="btnAgree">
+                <span class="btn-label">同意并继续</span><span class="spinner" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 · 环境检查 -->
+      <section class="screen screen--flow" data-screen="checks" hidden aria-labelledby="checks-title">
+        <div class="flow-shell flow-shell--wide">
+          <header class="screen-head">
+            <div>
+              <p class="eyebrow">STEP 02 · ENVIRONMENT</p>
+              <h2 class="screen-title" id="checks-title">环境检查</h2>
+              <p class="screen-sub">以下结果来自本机真实探测，不会伪造绿灯。必需项全部通过后才能继续。</p>
+            </div>
+            <div class="summary" aria-live="polite">
+              <span class="summary-count" id="checksSummary">必需项 0 / 0</span>
+              <span class="summary-bar"><i id="checksBar"></i></span>
+            </div>
+          </header>
+
+          <div class="checks-panel panel">
+            <div class="alert alert--inline" id="checksAlert" role="alert" aria-live="assertive" hidden>
+              <svg class="icon alert-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"></use></svg>
+              <p class="alert-text"></p>
+            </div>
+            <div class="group-label">
+              <span>必需项</span>
+              <span class="group-note">未全部通过时无法进入下一步</span>
+            </div>
+            <div class="check-list" id="requiredList"></div>
+            <div class="group-label group-label--optional" id="optionalGroup">
+              <span>可选组件</span>
+              <span class="group-note">可以跳过，不影响进入应用</span>
+            </div>
+            <div class="check-list" id="optionalList"></div>
+          </div>
+
+          <footer class="flow-foot">
+            <p class="flow-note" id="checksNote" role="status" aria-live="polite">正在读取环境检查结果…</p>
+            <div class="flow-btns">
+              <button type="button" class="btn btn-ghost" id="btnRecheck">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                <span class="btn-label">重新检查</span><span class="spinner" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="btn btn-primary" id="btnChecksNext" disabled>
+                <span class="btn-label">下一步</span>
+                <svg class="icon btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"></use></svg>
+              </button>
+            </div>
+          </footer>
+        </div>
+      </section>
+
+      <!-- 4 · DeepSeek 配置 -->
+      <section class="screen screen--flow" data-screen="deepseek" hidden aria-labelledby="deepseek-title">
+        <div class="flow-shell flow-shell--narrow">
+          <header class="screen-head">
+            <div>
+              <p class="eyebrow">STEP 03 · MODEL PROVIDER</p>
+              <h2 class="screen-title" id="deepseek-title">配置 DeepSeek</h2>
+              <p class="screen-sub">Lysmor 使用你自己的 API Key 调用 DeepSeek。密钥只保存在本机，不经过 Lysmor 服务器。</p>
+            </div>
+            <span class="status-strip" id="dsStatus" hidden>
+              <i class="status-dot"></i><span id="dsStatusText">未配置</span>
+            </span>
+          </header>
+
+          <div class="panel form-panel">
+            <div class="field-head">
+              <label class="field-label" for="dsBase">API Base</label>
+              <span class="subtext subtext--tiny">默认 <code>https://api.deepseek.com</code></span>
+            </div>
+            <span class="input-wrap">
+              <svg class="icon input-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plug"></use></svg>
+              <input id="dsBase" type="url" inputmode="url" spellcheck="false" autocomplete="off"
+                     placeholder="https://api.deepseek.com" />
+            </span>
+
+            <div class="field-head field-head--spaced">
+              <label class="field-label" for="dsKey">API Key</label>
+              <button type="button" class="linklike linklike--sm" id="btnGetKey">
+                获取 API Key<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg>
+              </button>
+            </div>
+            <span class="input-wrap">
+              <svg class="icon input-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"></use></svg>
+              <input id="dsKey" type="password" spellcheck="false" autocomplete="off"
+                     placeholder="sk-…" />
+              <button type="button" class="input-action" id="toggleDsKey" aria-label="显示 Key" aria-pressed="false">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye"></use></svg>
+              </button>
+            </span>
+            <p class="field-help" id="dsKeyHint">保存后会立即发起一次最小请求验证 Key，只用于本机。</p>
+
+            <div class="alert" id="dsAlert" role="alert" aria-live="assertive" hidden>
+              <svg class="icon alert-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"></use></svg>
+              <p class="alert-text"></p>
+            </div>
+
+            <div class="notice">
+              <svg class="icon notice-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"></use></svg>
+              <div class="notice-body">
+                <p class="notice-strong">Key 只存本机，不上传。</p>
+                <p>使用 Windows DPAPI 加密保存，不写日志、不进入备份；测试请求由本机直接发往 DeepSeek 官方接口，不会附带你的聊天或记忆内容。</p>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" id="btnDsBack">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-left"></use></svg>
+                返回检查
+              </button>
+              <button type="button" class="btn btn-primary" id="btnDsSave">
+                <span class="btn-label">保存并测试</span><span class="spinner" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+
+          <p class="flow-tip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"></use></svg>没有 Key？在 DeepSeek 开放平台创建后填入即可。Lysmor 不代管、不转售任何 API 额度。</p>
+        </div>
+      </section>
+
+      <!-- 5 · 可选组件 -->
+      <section class="screen screen--flow" data-screen="components" hidden aria-labelledby="components-title">
+        <div class="flow-shell flow-shell--wide">
+          <header class="screen-head">
+            <div>
+              <p class="eyebrow">STEP 04 · OPTIONAL COMPONENTS</p>
+              <h2 class="screen-title" id="components-title">可选组件</h2>
+              <p class="screen-sub">这些组件不是必需项，可以全部跳过。Lysmor 只提供官方入口与本地连接配置。</p>
+            </div>
+            <span class="chip chip--ghost">可跳过</span>
+          </header>
+
+          <div class="component-grid">
+            <article class="component-card panel">
+              <div class="component-head">
+                <span class="feature-icon feature-icon--lg"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bolt"></use></svg></span>
+                <div>
+                  <h3>Watt Toolkit</h3>
+                  <p class="component-sub">GitHub 访问加速 · 第三方工具</p>
+                </div>
+                <span class="chip chip--ghost chip--sm">可选</span>
+              </div>
+              <p class="component-desc">GitHub 访问不稳定时，可用 Watt Toolkit 的「网络加速」功能改善连接。它由第三方独立维护，Lysmor 不打包、不修改、不代下载；已经能正常访问 GitHub 的用户可直接跳过。</p>
+              <p class="component-note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"></use></svg>安装与加速说明请以其官方文档为准。</p>
+              <div class="component-links">
+                <code class="url-text" id="wattLinkText">https://steampp.net/</code>
+              </div>
+              <div class="component-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="btnWattCopy">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"></use></svg>
+                  复制链接
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnWattOpen">
+                  打开下载页
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg>
+                </button>
+              </div>
+            </article>
+
+            <article class="component-card panel">
+              <div class="component-head">
+                <span class="feature-icon feature-icon--lg"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plug"></use></svg></span>
+                <div>
+                  <h3>AstrBot</h3>
+                  <p class="component-sub">聊天 / 陪伴后端 · 第三方 AGPL</p>
+                </div>
+                <span class="chip chip--ghost chip--sm">可选</span>
+              </div>
+              <p class="component-desc">AstrBot 是独立的第三方 AGPL 项目。Lysmor 只提供官方仓库入口，不复制其源码、不打包安装。若你已自行安装，可填写本地 WebUI 地址测试连接；没有安装也可以跳过。</p>
+              <p class="component-note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"></use></svg>只支持本机 / 内网地址，不经过 Lysmor 服务器。</p>
+              <div class="component-links">
+                <code class="url-text" id="astrbotLinkText">github.com/AstrBotDevs/AstrBot</code>
+                <button type="button" class="linklike linklike--sm" id="btnAstrbotOpen">官方仓库<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg></button>
+              </div>
+              <form class="inline-form" id="astrbotForm" novalidate>
+                <label class="subtext subtext--tiny" for="astrbotUrl">AstrBot 本地地址</label>
+                <div class="inline-row">
+                  <input id="astrbotUrl" type="url" inputmode="url" spellcheck="false" autocomplete="off"
+                         placeholder="http://127.0.0.1:15769" />
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnAstrbotTest">
+                    <span class="btn-label">测试连接</span><span class="spinner" aria-hidden="true"></span>
+                  </button>
+                </div>
+              </form>
+              <p class="test-result" id="astrbotStatus" role="status" aria-live="polite" hidden></p>
+              <div class="alert alert--compact" id="astrbotAlert" role="alert" aria-live="assertive" hidden>
+                <svg class="icon alert-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"></use></svg>
+                <p class="alert-text"></p>
+              </div>
+            </article>
+          </div>
+
+          <footer class="flow-foot">
+            <button type="button" class="linklike" id="btnComponentsSkip">跳过可选组件</button>
+            <div class="flow-btns">
+              <button type="button" class="btn btn-ghost" id="btnComponentsBack">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-left"></use></svg>
+                上一步
+              </button>
+              <button type="button" class="btn btn-primary" id="btnComponentsDone">
+                <span class="btn-label">重新检查并继续</span><span class="spinner" aria-hidden="true"></span>
+              </button>
+            </div>
+          </footer>
+        </div>
+      </section>
+
+      <!-- 6 · WELCOME -->
+      <section class="screen screen--welcome" data-screen="welcome" hidden aria-labelledby="welcome-title">
+        <div class="welcome-stage">
+          <div class="welcome-scape" aria-hidden="true">
+            <div class="welcome-orbit welcome-orbit--1"></div>
+            <div class="welcome-orbit welcome-orbit--2"></div>
+            <div class="welcome-orbit welcome-orbit--3"></div>
+            <div class="welcome-moon"></div>
+            <div class="welcome-stars"></div>
+            <div class="welcome-horizon"></div>
+          </div>
+
+          <div class="welcome-inner">
+            <p class="welcome-kicker"><span class="welcome-rule"></span>ENVIRONMENT READY<span class="welcome-rule"></span></p>
+            <h2 class="welcome-title" id="welcome-title">WELCOME TO LYSMOR</h2>
+            <p class="welcome-sub">欢迎，<strong id="welcomeUser">你</strong>。一切就绪，你的本机世界已经打开。</p>
+
+            <ul class="welcome-checks" id="welcomeChecks" aria-label="已通过的必需项"></ul>
+
+            <button type="button" class="btn welcome-enter welcome-enter--quiet" id="btnEnter">
+              <span class="welcome-enter-moon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15.2 3.6a8.6 8.6 0 1 0 5.2 15.1 8.9 8.9 0 0 1-5.2-15.1Z" fill="currentColor"/></svg></span>
+              <span class="btn-label">回家</span><span class="spinner" aria-hidden="true"></span>
+            </button>
+            <p class="welcome-foot">所有数据保存在本机 · 无云端账号 · 可随时关闭窗口</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 · 设置 -->
+      <section class="screen screen--settings" data-screen="settings" hidden aria-labelledby="settings-title">
+        <div class="settings-shell">
+          <header class="screen-head">
+            <div>
+              <p class="eyebrow">SETTINGS · LOCAL ONLY</p>
+              <h2 class="screen-title" id="settings-title">设置</h2>
+              <p class="screen-sub">账号、启动方式与组件入口都只作用于这台电脑，不会上传到 Lysmor 云端。</p>
+            </div>
+            <div class="settings-head-meta">
+              <span class="chip chip--ghost" id="settingsVersionChip">Lysmor Desktop</span>
+              <span class="chip chip--gold"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"></use></svg>本机应用锁</span>
+            </div>
+          </header>
+
+          <div class="alert alert--inline" id="settingsAlert" role="alert" aria-live="assertive" hidden>
+            <svg class="icon alert-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"></use></svg>
+            <p class="alert-text"></p>
+          </div>
+
+          <div class="settings-grid">
+            <!-- 账号 / 启动方式 / 本机数据 -->
+            <article class="settings-card panel" aria-labelledby="settingsAccountTitle">
+              <header class="settings-card-head">
+                <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"></use></svg></span>
+                <div>
+                  <h3 id="settingsAccountTitle">本机账号</h3>
+                  <p class="settings-sub">应用锁，不是云账号</p>
+                </div>
+              </header>
+
+              <dl class="settings-facts">
+                <div class="settings-fact">
+                  <dt>当前账号</dt>
+                  <dd id="settingsUsername">—</dd>
+                </div>
+                <div class="settings-fact">
+                  <dt>本机数据目录</dt>
+                  <dd id="settingsDataDir" class="settings-path">仅保存在本机</dd>
+                </div>
+                <div class="settings-fact">
+                  <dt>应用版本</dt>
+                  <dd id="settingsVersion">—</dd>
+                </div>
+              </dl>
+
+              <div class="settings-switch-row">
+                <div class="settings-switch-copy">
+                  <span class="settings-switch-title">自动登录</span>
+                  <p class="settings-switch-desc" id="autoLoginHint">开启后启动应用直接进入；关闭后每次启动要求输入密码。这是本机应用锁，不能防木马、管理员权限或物理接触。</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="autoLoginToggle" role="switch" aria-label="自动登录" aria-describedby="autoLoginHint" disabled />
+                  <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                </label>
+              </div>
+              <p class="settings-state" id="autoLoginState" role="status" aria-live="polite">正在读取本机设置…</p>
+            </article>
+
+            <!-- 修改密码 -->
+            <article class="settings-card panel" aria-labelledby="settingsPasswordTitle">
+              <header class="settings-card-head">
+                <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"></use></svg></span>
+                <div>
+                  <h3 id="settingsPasswordTitle">修改密码</h3>
+                  <p class="settings-sub">改密成功后当前会话失效</p>
+                </div>
+              </header>
+
+              <form id="pwForm" class="settings-form" novalidate autocomplete="off">
+                <label class="field" for="oldPassword">
+                  <span class="field-label">旧密码</span>
+                  <span class="input-wrap">
+                    <svg class="icon input-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"></use></svg>
+                    <input id="oldPassword" name="old" type="password" maxlength="256"
+                           autocomplete="current-password" placeholder="当前密码" />
+                  </span>
+                </label>
+                <label class="field" for="newPassword">
+                  <span class="field-label">新密码</span>
+                  <span class="input-wrap">
+                    <svg class="icon input-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"></use></svg>
+                    <input id="newPassword" name="new" type="password" maxlength="256"
+                           autocomplete="new-password" placeholder="至少 8 位" />
+                  </span>
+                </label>
+                <label class="field" for="confirmPassword">
+                  <span class="field-label">确认新密码</span>
+                  <span class="input-wrap">
+                    <svg class="icon input-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"></use></svg>
+                    <input id="confirmPassword" name="confirm" type="password" maxlength="256"
+                           autocomplete="new-password" placeholder="再输入一次新密码" />
+                  </span>
+                </label>
+
+                <div class="alert alert--compact" id="pwAlert" role="alert" aria-live="assertive" hidden>
+                  <svg class="icon alert-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"></use></svg>
+                  <p class="alert-text"></p>
+                </div>
+
+                <div class="settings-form-foot">
+                  <p class="field-help">改密成功后会退出登录，需要用新密码重新登录。</p>
+                  <button type="submit" class="btn btn-primary btn-sm" id="btnChangePassword">
+                    <span class="btn-label">修改密码</span><span class="spinner" aria-hidden="true"></span>
+                  </button>
+                </div>
+              </form>
+            </article>
+
+            <!-- 配置入口 -->
+            <article class="settings-card settings-card--wide panel" aria-labelledby="settingsLinksTitle">
+              <header class="settings-card-head">
+                <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plug"></use></svg></span>
+                <div>
+                  <h3 id="settingsLinksTitle">配置入口</h3>
+                  <p class="settings-sub">随时回来修改，不需要重新走一遍引导</p>
+                </div>
+              </header>
+
+              <div class="settings-links">
+                <button type="button" class="settings-link" id="btnSettingsDeepseek">
+                  <span class="feature-icon feature-icon--sm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"></use></svg></span>
+                  <span class="settings-link-copy">
+                    <strong>DeepSeek 模型配置</strong>
+                    <em>API Key 加密保存在本机，不经过 Lysmor 服务器</em>
+                  </span>
+                  <span class="settings-link-status" id="deepseekStatusChip">未配置</span>
+                  <svg class="icon settings-link-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                </button>
+
+                <button type="button" class="settings-link" id="btnSettingsWatt">
+                  <span class="feature-icon feature-icon--sm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bolt"></use></svg></span>
+                  <span class="settings-link-copy">
+                    <strong>Watt Toolkit（可选）</strong>
+                    <em>GitHub 访问加速 · 第三方工具，可跳过</em>
+                  </span>
+                  <span class="settings-link-status">可选 · 第三方</span>
+                  <svg class="icon settings-link-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                </button>
+
+                <button type="button" class="settings-link" id="btnSettingsAstrbot">
+                  <span class="feature-icon feature-icon--sm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plug"></use></svg></span>
+                  <span class="settings-link-copy">
+                    <strong>AstrBot 聊天后端（可选）</strong>
+                    <em>第三方 AGPL 项目，只提供本地连接配置</em>
+                  </span>
+                  <span class="settings-link-status" id="astrbotStatusChip">可选</span>
+                  <svg class="icon settings-link-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                </button>
+              </div>
+            </article>
+
+            <!-- 数据与隐私 -->
+            <article class="settings-card settings-card--wide panel" aria-labelledby="settingsPrivacyTitle">
+              <header class="settings-card-head">
+                <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"></use></svg></span>
+                <div>
+                  <h3 id="settingsPrivacyTitle">数据与隐私</h3>
+                  <p class="settings-sub">本机优先</p>
+                </div>
+              </header>
+              <p class="settings-privacy">账号、密码哈希、会话凭据与 DeepSeek Key 都保存在本机数据目录，Key 使用 Windows DPAPI 加密。Lysmor 不上传密码、Key 或聊天内容，也没有云端账号；删除本机数据后无法找回。设置页不会把令牌或密钥写入浏览器存储。</p>
+            </article>
+          </div>
+
+          <footer class="settings-foot">
+            <button type="button" class="btn btn-ghost" id="btnSettingsBack">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-left"></use></svg>
+              返回主界面
+            </button>
+            <button type="button" class="btn btn-ghost btn-danger" id="btnSettingsLogout">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-logout"></use></svg>
+              退出登录
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- 8 · 应用主界面：真实只读模块 + 统一转场 -->
+      <section class="screen screen--main" data-screen="main" hidden aria-labelledby="moduleTitle">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-brand">
+              <span class="brand-mark brand-mark--sm"><svg class="icon icon--mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-mark"></use></svg></span>
+              <span class="brand-text">
+                <span class="brand-name">LYSMOR</span>
+                <span class="brand-sub">DESKTOP</span>
+              </span>
+            </div>
+
+            <nav class="side-nav" id="sideNav" aria-label="主导航">
+              <button type="button" class="nav-item is-active" data-module="chat" aria-current="page">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"></use></svg>
+                <span>聊天</span>
+              </button>
+              <button type="button" class="nav-item" data-module="video">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-video"></use></svg>
+                <span>视频</span>
+              </button>
+              <button type="button" class="nav-item" data-module="life">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-life"></use></svg>
+                <span>生命</span>
+              </button>
+              <button type="button" class="nav-item" data-module="house">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-house"></use></svg>
+                <span>大平层</span>
+              </button>
+              <button type="button" class="nav-item" data-module="gallery">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gallery"></use></svg>
+                <span>画廊</span>
+              </button>
+              <button type="button" class="nav-item" data-module="services">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"></use></svg>
+                <span>服务</span>
+              </button>
+            </nav>
+
+            <div class="side-foot">
+              <button type="button" class="nav-item side-settings" id="btnSideSettings" title="打开设置">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"></use></svg>
+                <span>设置</span>
+                <svg class="icon side-settings-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+              </button>
+              <div class="user-chip">
+                <span class="avatar" id="userAvatar">L</span>
+                <span class="user-copy">
+                  <strong id="sideUser">本机账号</strong>
+                  <em>已认证 · 仅本机</em>
+                </span>
+              </div>
+              <p class="side-license">AGPL-3.0 · 本机数据</p>
+            </div>
+          </aside>
+
+          <div class="workspace">
+            <header class="ws-head" id="wsHead">
+              <div class="ws-head-copy">
+                <p class="eyebrow">LYSMOR / <span id="moduleKicker">CHAT</span></p>
+                <h2 class="ws-title" id="moduleTitle">聊天</h2>
+              </div>
+              <span class="ws-status" id="wsStatus"><i class="status-dot"></i><span id="wsStatusText">正在读取本机状态…</span></span>
+            </header>
+
+            <div class="ws-body" id="wsBody">
+              <div class="ws-stage" id="wsStage">
+
+                <!-- 聊天：真实接通本机 webchat / AstrBot -->
+                <section class="module-view" data-view="chat" hidden>
+                  <div class="chat-layout">
+                    <article class="chat-panel panel" aria-labelledby="chatTitle">
+                      <header class="chat-head">
+                        <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-chat"></use></svg></span>
+                        <div class="chat-head-copy">
+                          <p class="eyebrow">CHAT · LOCAL</p>
+                          <h3 id="chatTitle">与她说话</h3>
+                        </div>
+                        <span class="chip chip--sm chip--ghost" id="chatAstrbotChip">读取中</span>
+                      </header>
+
+                      <div class="chat-log" id="chatLog" aria-live="polite">
+                        <div class="chat-empty" id="chatEmpty">
+                          <span class="chat-empty-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-chat"></use></svg></span>
+                          <strong>还没有对话</strong>
+                          <p>发送第一条消息后，回复会通过本机 AstrBot 流式返回。</p>
+                        </div>
+                      </div>
+
+                      <form class="chat-composer" id="chatForm">
+                        <textarea id="chatInput" rows="1" maxlength="4000" placeholder="输入想对她说的话…" aria-label="对话输入"></textarea>
+                        <button type="submit" class="btn btn-primary chat-send" id="btnChatSend">
+                          <span class="btn-label">发送</span>
+                          <span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </form>
+                      <p class="chat-note">发送内容会进入本机 AstrBot 对话，可能写入她的记忆；不会经过 Lysmor 云端。Enter 发送，Shift+Enter 换行。</p>
+                    </article>
+
+                    <aside class="chat-side">
+                      <article class="mv-card panel" aria-labelledby="chatBackendTitle">
+                        <header class="mv-card-head">
+                          <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-plug"></use></svg></span>
+                          <div>
+                            <p class="eyebrow">CHAT BACKEND</p>
+                            <h3 id="chatBackendTitle">AstrBot 状态</h3>
+                          </div>
+                        </header>
+                        <p class="mv-note">检测结果来自本机只读探测，不启动、不修改 AstrBot。</p>
+                        <div class="mv-status-list" id="chatAstrbotList"></div>
+                        <div class="mv-state" id="chatAstrbotState" hidden></div>
+                      </article>
+
+                      <article class="mv-card panel" aria-labelledby="chatServicesTitle">
+                        <header class="mv-card-head">
+                          <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-db"></use></svg></span>
+                          <div>
+                            <p class="eyebrow">LOCAL SERVICES</p>
+                            <h3 id="chatServicesTitle">本机服务</h3>
+                          </div>
+                          <button type="button" class="btn btn-ghost btn-sm" id="btnChatRefresh">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                            <span class="btn-label">刷新</span><span class="spinner" aria-hidden="true"></span>
+                          </button>
+                        </header>
+                        <div class="mv-status-list" id="chatServiceList"></div>
+                        <div class="mv-state" id="chatServiceState" hidden></div>
+                      </article>
+                    </aside>
+                  </div>
+                </section>
+
+                <!-- 生命：真实数值条，只读 -->
+                <section class="module-view" data-view="life" hidden>
+                  <article class="mv-card panel" aria-labelledby="lifeTitle">
+                    <header class="mv-card-head">
+                      <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-life"></use></svg></span>
+                      <div>
+                        <p class="eyebrow">LIFE · READ ONLY</p>
+                        <h3 id="lifeTitle">她的生命体征</h3>
+                      </div>
+                      <div class="mv-head-actions">
+                        <span class="chip chip--sm chip--ghost" id="lifeChip">只读</span>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnLifeRefresh">
+                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                          <span class="btn-label">刷新</span><span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </div>
+                    </header>
+                    <p class="mv-note">只读面板：数值直接来自本机生命服务。这里不提供修改、喂养或重置入口。</p>
+                    <div class="mv-state" id="lifeState" hidden></div>
+                    <div class="life-values" id="lifeValues"></div>
+                    <div class="life-texts" id="lifeTexts" hidden></div>
+                  </article>
+                </section>
+
+                <!-- 视频：真实状态卡，不伪造画面 -->
+                <section class="module-view" data-view="video" hidden>
+                  <article class="mv-card panel" aria-labelledby="videoTitle">
+                    <header class="mv-card-head">
+                      <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-video"></use></svg></span>
+                      <div>
+                        <p class="eyebrow">VIDEO · COMPANION</p>
+                        <h3 id="videoTitle">视频与陪伴</h3>
+                      </div>
+                      <div class="mv-head-actions">
+                        <span class="chip chip--sm chip--ghost" id="videoChip">读取中</span>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnVideoRefresh">
+                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                          <span class="btn-label">刷新</span><span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </div>
+                    </header>
+                    <p class="mv-note">只显示本机视频服务的真实状态；桌面壳不内嵌视频画面，也不会伪造画面。</p>
+                    <div class="mv-state" id="videoState" hidden></div>
+                    <div class="video-body" id="videoBody">
+                      <div class="video-hero">
+                        <span class="video-orb" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-video"></use></svg></span>
+                        <div class="video-hero-copy">
+                          <p class="video-status-line" id="videoStatusLine">正在读取视频服务状态…</p>
+                          <p class="video-activity" id="videoActivity">只读探测本机视频端口</p>
+                        </div>
+                      </div>
+                      <div class="video-stats">
+                        <div class="video-stat">
+                          <span class="video-stat-label">通话</span>
+                          <strong class="video-stat-value" id="videoOn">—</strong>
+                        </div>
+                        <div class="video-stat">
+                          <span class="video-stat-label">播放</span>
+                          <strong class="video-stat-value" id="videoPlay">—</strong>
+                        </div>
+                        <div class="video-stat">
+                          <span class="video-stat-label">画面客户端</span>
+                          <strong class="video-stat-value" id="videoClients">—</strong>
+                        </div>
+                        <div class="video-stat">
+                          <span class="video-stat-label">输入状态</span>
+                          <strong class="video-stat-value" id="videoInput">—</strong>
+                        </div>
+                      </div>
+                      <p class="video-footnote">实时画面与摄像头内容不会显示在桌面壳中；如需画面，请使用本机视频服务界面。</p>
+                    </div>
+                  </article>
+                </section>
+
+                <!-- 大平层：诚实占位 + 本机只读数据 -->
+                <section class="module-view" data-view="house" hidden>
+                  <div class="mv-hero panel">
+                    <span class="mv-hero-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-house"></use></svg></span>
+                    <div class="mv-hero-copy">
+                      <p class="eyebrow">PHASE 01 · SHELL</p>
+                      <h3>大平层将在下一阶段接入</h3>
+                      <p class="mv-desc">可漫游的居住空间与家具布局尚未接入。这里只显示本机真实存在的只读数据，不渲染虚构房间或伪造场景。</p>
+                      <div class="mv-chips">
+                        <span class="chip chip--sm">本机只读</span>
+                        <span class="chip chip--sm">下一阶段接入</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mv-grid mv-grid--2">
+                    <article class="mv-card panel" aria-labelledby="houseFactsTitle">
+                      <header class="mv-card-head">
+                        <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-db"></use></svg></span>
+                        <div>
+                          <p class="eyebrow">LOCAL WORLD</p>
+                          <h3 id="houseFactsTitle">本机世界</h3>
+                        </div>
+                      </header>
+                      <p class="mv-note">数据来自本机 Hub 的只读状态接口，仅统计数量，不读取记忆或日记内容。</p>
+                      <dl class="house-facts" id="houseFacts">
+                        <div class="house-fact"><dt>记忆文档</dt><dd id="houseMemory">—</dd></div>
+                        <div class="house-fact"><dt>画作</dt><dd id="houseArt">—</dd></div>
+                        <div class="house-fact"><dt>本机时间</dt><dd id="houseNow">—</dd></div>
+                      </dl>
+                      <div class="mv-state" id="houseState" hidden></div>
+                    </article>
+
+                    <article class="mv-card panel" aria-labelledby="houseServicesTitle">
+                      <header class="mv-card-head">
+                        <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-plug"></use></svg></span>
+                        <div>
+                          <p class="eyebrow">HUB STATUS</p>
+                          <h3 id="houseServicesTitle">本机服务</h3>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnHouseRefresh">
+                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                          <span class="btn-label">刷新</span><span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </header>
+                      <div class="mv-status-list" id="houseServiceList"></div>
+                    </article>
+                  </div>
+                </section>
+
+                <!-- 画廊：真实画作网格 -->
+                <section class="module-view" data-view="gallery" hidden>
+                  <article class="mv-card panel" aria-labelledby="galleryTitle">
+                    <header class="mv-card-head">
+                      <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-gallery"></use></svg></span>
+                      <div>
+                        <p class="eyebrow">GALLERY · LOCAL ART</p>
+                        <h3 id="galleryTitle">画廊</h3>
+                      </div>
+                      <div class="mv-head-actions">
+                        <span class="gallery-meta" id="galleryMeta">读取中…</span>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnGalleryRefresh">
+                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                          <span class="btn-label">刷新</span><span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </div>
+                    </header>
+                    <p class="mv-note">真实画作直接读取本机画廊地址；只读，不提供生成、删除或上传入口。</p>
+                    <div class="mv-state" id="galleryState" hidden></div>
+                    <div class="gallery-grid" id="galleryGrid"></div>
+                  </article>
+                </section>
+
+                <!-- 服务：/api/services 真实状态 -->
+                <section class="module-view" data-view="services" hidden>
+                  <article class="mv-card panel" aria-labelledby="servicesTitle">
+                    <header class="mv-card-head">
+                      <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-db"></use></svg></span>
+                      <div>
+                        <p class="eyebrow">LOCAL SERVICES</p>
+                        <h3 id="servicesTitle">本机服务状态</h3>
+                      </div>
+                      <div class="mv-head-actions">
+                        <span class="service-summary" id="servicesSummary">读取中…</span>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnServicesRefresh">
+                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                          <span class="btn-label">检测</span><span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </div>
+                    </header>
+                    <p class="mv-note">只读探测本机端口：只发送 GET，不启动、不重启、不修改任何服务。</p>
+                    <div class="mv-state" id="servicesState" hidden></div>
+                    <div class="service-list" id="serviceList"></div>
+                  </article>
+                </section>
+
+              </div>
+            </div>
+
+            <footer class="ws-foot">
+              <span>Lysmor Desktop · 本地只读视图</span>
+              <span>本机通信 · 不上传数据</span>
+            </footer>
+          </div>
+        </div>
+      </section>
+
+      <!-- 旧版 Lysmor Hub：保留原有暖滩 UI，只加一个很小的桌面控制 -->
+      <section class="screen screen--hub" data-screen="hub" hidden aria-label="Lysmor Hub">
+        <iframe class="hub-frame" id="hubFrame" title="Lysmor Hub" src="about:blank" loading="eager"></iframe>
+        <div class="hub-desktop-bar">
+          <button type="button" class="hub-desktop-btn" id="btnHubDesktop" title="桌面设置">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"></use></svg>
+            <span>桌面</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="appfoot" id="appfoot">
+      <span>Lysmor · AGPL-3.0</span>
+      <span>数据仅保存在本机 · 无云端账号</span>
+    </footer>
+  </div>
+
+  <!-- WELCOME → 暖滩 Hub：日出色温溶解，无运镜 -->
+  <div class="warm-transition" id="enterTransition" hidden aria-hidden="true">
+    <div class="warm-bloom"></div>
+    <div class="warm-veil"></div>
+  </div>
+
+  <!-- 启动 / 连接本地服务 -->
+  <div class="boot" id="boot" role="status" aria-live="polite">
+    <div class="boot-mark">
+      <svg class="icon icon--mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-mark"></use></svg>
+      <i class="boot-ring"></i>
+    </div>
+    <p class="boot-text" id="bootText">正在连接本地服务…</p>
+    <p class="boot-sub">Lysmor 只与本机通信</p>
+  </div>
+
+  <!-- 致命错误 -->
+  <div class="fatal" id="fatal" hidden role="alertdialog" aria-modal="true" aria-labelledby="fatalTitle">
+    <div class="fatal-card panel">
+      <p class="eyebrow">CONNECTION</p>
+      <h2 id="fatalTitle">无法连接本地服务</h2>
+      <p class="fatal-text" id="fatalText">请关闭窗口后从 Lysmor 应用重新打开。</p>
+      <button type="button" class="btn btn-primary" id="btnRetry">重试</button>
+    </div>
+  </div>
+
+  <!-- 拒绝声明确认 -->
+  <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody">
+    <div class="modal-card panel" role="document">
+      <p class="eyebrow" id="modalKicker">CONFIRM</p>
+      <h2 id="modalTitle">拒绝并退出？</h2>
+      <p class="modal-body" id="modalBody">拒绝后无法继续使用 Lysmor，应用将退出。你之后仍可重新启动并再次选择。</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="modalCancel">返回</button>
+        <button type="button" class="btn btn-danger-solid" id="modalConfirm">
+          <span class="btn-label">确认拒绝</span><span class="spinner" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <div class="noscript">Lysmor 需要启用 JavaScript 才能运行。请从 Lysmor 应用重新打开。</div>
+  </noscript>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

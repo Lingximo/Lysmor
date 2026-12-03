@@ -224,3 +224,32 @@ Hub 里的「控制台」卡片只是 AstrBot 管理面板，其他卡片需要�
 - 使用者在本地养成的角色、产生的数据与账号，完全属于使用者自己；
 - 本项目按"现状"提供，维护者不对使用后果承担责任。
 
+
+## 桌面 Lysmor（实验性）
+
+`desktop/` 是新的桌面壳：带图标、独立窗口、本机账号、DPAPI 自动登录、版权声明、环境检查、设置和安装器。
+
+重要边界：
+
+- 桌面壳**不启动** Hub/AstrBot/webchat；请先按下方“三步启动”启动本机服务。
+- 桌面壳会自动探测 Hub `9440`（现役栈）或 `8009`（开源包默认），webchat `8788` 或 `8001`，AstrBot `15769` 或 `8011`。
+- 聊天仍由本机 AstrBot 处理；AstrBot 按它自己的 AGPL 许可证由使用者自行安装。
+- 桌面壳不会读取或复制你的 Key；本机后端模式直接复用已配置的 AstrBot。
+
+开发运行：
+
+```powershell
+cd desktop
+python -m pip install -r requirements-desktop.txt
+python app.py
+```
+
+打包：
+
+```powershell
+cd desktop
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+安装路径必须是纯 ASCII；不要直接从中文目录运行 PyInstaller 产物。

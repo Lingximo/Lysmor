@@ -1,0 +1,15 @@
+﻿{
+  "name": "Lysmor",
+  "short_name": "Lysmor",
+  "description": "本机 AI 伴侣系统",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "zh-CN",
+  "background_color": "#efe7da",
+  "theme_color": "#f6e7d6",
+  "icons": [
+    {"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
