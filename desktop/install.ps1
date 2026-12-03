@@ -1,5 +1,6 @@
 ﻿param(
-    [string]$Version = "0.1.0",
+    [string]$Destination = "",
+    [switch]$NoPrompt,
     [switch]$NoLaunch
 )
 $ErrorActionPreference = "Stop"
@@ -9,9 +10,12 @@ if (-not (Test-Path (Join-Path $Built "Lysmor.exe"))) {
     throw "找不到构建产物 $Built\Lysmor.exe，请先运行 build.ps1。"
 }
 
-# 开发时也复用 release 安装器，避免维护两套“先删后拷”的逻辑。
-& (Join-Path $Root "release\Install-Lysmor.ps1") `
-    -Source $Built `
-    -Destination (Join-Path $env:ProgramData "Lysmor") `
-    -NoLaunch:$NoLaunch
+$installArgs = @{
+    Source = $Built
+}
+if ($Destination) { $installArgs.Destination = $Destination }
+if ($NoPrompt) { $installArgs.NoPrompt = $true }
+if ($NoLaunch) { $installArgs.NoLaunch = $true }
+
+& (Join-Path $Root "release\Install-Lysmor.ps1") @installArgs
 exit $LASTEXITCODE

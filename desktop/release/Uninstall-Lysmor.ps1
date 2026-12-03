@@ -4,7 +4,14 @@
 )
 $ErrorActionPreference = "Stop"
 
-$Install = Join-Path $env:ProgramData "Lysmor"
+$Reg = "HKCU:\Software\Lysmor"
+$Install = $null
+try {
+    $Install = (Get-ItemProperty -Path $Reg -Name "InstallPath" -ErrorAction Stop).InstallPath
+} catch {
+    $Install = $null
+}
+if (-not $Install) { $Install = Join-Path $env:ProgramData "Lysmor" }
 $Data = Join-Path $env:LOCALAPPDATA "Lysmor"
 $Lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Lysmor.lnk"
 
@@ -37,6 +44,7 @@ if (Test-Path $Install) {
 if ($RemoveData -and (Test-Path $Data)) {
     Remove-Item $Data -Recurse -Force
 }
+Remove-Item $Reg -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host "Lysmor 已卸载。" -ForegroundColor Green
 if (-not $RemoveData) {

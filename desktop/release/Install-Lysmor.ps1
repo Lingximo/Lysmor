@@ -1,9 +1,37 @@
 ﻿param(
     [string]$Source = "",
     [string]$Destination = "",
+    [switch]$NoPrompt,
     [switch]$NoLaunch
 )
 $ErrorActionPreference = "Stop"
+
+function Test-AsciiPath([string]$Path) {
+    return ($Path -notmatch '[^\x00-\x7F]')
+}
+
+function Select-InstallPath([string]$Default) {
+    Add-Type -AssemblyName System.Windows.Forms | Out-Null
+    while ($true) {
+        $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
+        $dlg.Description = "选择 Lysmor 安装目录（路径必须为纯英文/ASCII）"
+        $dlg.SelectedPath = $Default
+        $dlg.ShowNewFolderButton = $true
+        $result = $dlg.ShowDialog()
+        if ($result -ne [System.Windows.Forms.DialogResult]::OK) {
+            return $null
+        }
+        $picked = $dlg.SelectedPath
+        if (-not (Test-AsciiPath $picked)) {
+            [System.Windows.Forms.MessageBox]::Show(
+                "这个路径包含中文或非 ASCII 字符。" + [Environment]::NewLine +
+                "请换一个纯英文路径，例如 C:\ProgramData\Lysmor。",
+                "Lysmor 安装", "OK", "Warning") | Out-Null
+            continue
+        }
+        return $picked
+    }
+}
 
 if (-not $Source) { $Source = Join-Path $PSScriptRoot "app" }
 $Source = [IO.Path]::GetFullPath($Source)
@@ -12,14 +40,28 @@ if (-not (Test-Path (Join-Path $Source "Lysmor.exe"))) {
     exit 1
 }
 
-if (-not $Destination) { $Destination = Join-Path $env:ProgramData "Lysmor" }
+$DefaultDestination = Join-Path $env:ProgramData "Lysmor"
+if (-not $Destination) {
+    if ($NoPrompt) {
+        $Destination = $DefaultDestination
+    } else {
+        Write-Host "Lysmor 安装目录选择" -ForegroundColor Cyan
+        Write-Host "默认：$DefaultDestination"
+        Write-Host "会弹出文件夹选择框；也可以关闭对话框取消安装。"
+        $picked = Select-InstallPath $DefaultDestination
+        if (-not $picked) {
+            Write-Host "已取消安装。"
+            exit 0
+        }
+        $Destination = $picked
+    }
+}
 $Destination = [IO.Path]::GetFullPath($Destination)
 
-# 关键：程序启动目录必须是纯 ASCII。用户目录含中文时 %LOCALAPPDATA% 也会含中文，
-# 因此默认安装到 C:\ProgramData\Lysmor（ASCII，且不依赖用户名）。
-if ($Destination -match '[^\x00-\x7F]') {
+# 关键：exe 启动路径必须是纯 ASCII，否则创建本机数据目录会 WinError 5。
+if (-not (Test-AsciiPath $Destination)) {
     Write-Host "安装失败：安装目录不能含中文或非 ASCII 字符。" -ForegroundColor Red
-    Write-Host "请换一个纯英文路径，例如 C:\ProgramData\Lysmor。"
+    Write-Host "请重新运行安装器，选择一个纯英文路径。"
     exit 1
 }
 if ([IO.Path]::GetPathRoot($Destination) -eq $Destination) {
@@ -99,6 +141,12 @@ try {
     $s.IconLocation = "$Exe,0"
     $s.Description = "Lysmor Desktop"
     $s.Save()
+
+    # 记录安装路径，卸载器据此找到自定义目录；只写 HKCU。
+    $Reg = "HKCU:\Software\Lysmor"
+    New-Item -Path $Reg -Force | Out-Null
+    Set-ItemProperty -Path $Reg -Name "InstallPath" -Value $Destination
+    Set-ItemProperty -Path $Reg -Name "Version" -Value "0.1.0"
 
     Write-Host ""
     Write-Host "Lysmor 已安装：" -ForegroundColor Green
