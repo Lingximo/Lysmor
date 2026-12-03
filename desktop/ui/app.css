@@ -3964,3 +3964,124 @@ body.is-entering-hub .hub-frame {
 @media (prefers-reduced-motion: reduce) {
   .cine-grain { display: none !important; }
 }
+
+/* ==========================================================================
+   WELCOME -> Hub: simple warm dawn dissolve (no camera / no objects)
+   ========================================================================== */
+
+.warm-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  background: #07080c;
+  pointer-events: auto;
+  isolation: isolate;
+}
+
+.warm-bloom {
+  position: absolute;
+  inset: -10%;
+  opacity: 0;
+  background:
+    radial-gradient(110% 80% at 50% 112%,
+      #fffaf0 0%, #f7ead7 24%, #dfc7a6 49%, rgba(120, 91, 63, 0.62) 72%, rgba(7, 8, 12, 0) 100%);
+  will-change: opacity;
+}
+
+.warm-veil {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    radial-gradient(90% 70% at 50% 22%, rgba(255, 250, 240, 0.72), rgba(239, 231, 218, 0.28) 58%, transparent 78%),
+    #efe7da;
+}
+
+.warm-transition.is-running .warm-bloom {
+  animation: warm-bloom 2.75s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+
+.warm-transition.is-running .warm-veil {
+  animation: warm-veil 2.75s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+
+@keyframes warm-bloom {
+  0%   { opacity: 0; }
+  18%  { opacity: 0.12; }
+  52%  { opacity: 0.75; }
+  78%  { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+@keyframes warm-veil {
+  0%   { opacity: 0; }
+  24%  { opacity: 0; }
+  58%  { opacity: 0.55; }
+  82%  { opacity: 0.94; }
+  100% { opacity: 1; }
+}
+
+body.is-entering-hub .hub-frame {
+  opacity: 0;
+  transform: scale(1.006);
+  animation: warm-hub-in 1.55s cubic-bezier(0.2, 0.72, 0.2, 1) 1.05s both;
+}
+
+@keyframes warm-hub-in {
+  to { opacity: 1; transform: scale(1); }
+}
+
+.warm-transition.is-finishing {
+  opacity: 0;
+  transition: opacity 0.55s cubic-bezier(0.22, 0.7, 0.18, 1);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warm-transition { display: none !important; }
+  body.is-entering-hub .hub-frame { animation: none !important; opacity: 1; transform: none; }
+}
+
+/* 最终入场：不是运镜，只是暖色暗幕柔和退场，Hub 从幕下显现 */
+.warm-transition {
+  background: #07080c;
+}
+
+.warm-transition.is-running {
+  animation: warm-overlay-out 2.2s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+
+@keyframes warm-overlay-out {
+  0%   { opacity: 1; }
+  42%  { opacity: 0.94; }
+  68%  { opacity: 0.52; }
+  88%  { opacity: 0.14; }
+  100% { opacity: 0; }
+}
+
+.warm-transition.is-running .warm-bloom {
+  animation: warm-bloom-soft 2.2s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+
+@keyframes warm-bloom-soft {
+  0%   { opacity: 0; }
+  35%  { opacity: 0.35; }
+  70%  { opacity: 0.55; }
+  100% { opacity: 0.3; }
+}
+
+.warm-transition.is-running .warm-veil {
+  animation: warm-veil-soft 2.2s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+
+@keyframes warm-veil-soft {
+  0%   { opacity: 0; }
+  30%  { opacity: 0.18; }
+  60%  { opacity: 0.34; }
+  100% { opacity: 0.12; }
+}
+
+body.is-entering-hub .hub-frame {
+  animation: warm-hub-in 1.45s cubic-bezier(0.2, 0.72, 0.2, 1) 0.22s both;
+}
