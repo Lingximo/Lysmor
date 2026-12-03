@@ -41,6 +41,7 @@ if ($Clean) {
     "$Root\app.py"
 
 Write-Host ""
+Copy-Item (Join-Path $Root "assets\icon.ico") (Join-Path $Root "dist\Lysmor\icon.ico") -Force
 Write-Host "Build output: $Root\dist\Lysmor\Lysmor.exe" -ForegroundColor Green
 if ($Root -match '[^\x00-\x7F]') {
     Write-Warning "构建目录含非 ASCII 字符（例如中文）。不要直接从该目录运行 exe；请运行 install.ps1，把应用安装到纯 ASCII 路径后再启动。"

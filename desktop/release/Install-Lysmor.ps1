@@ -159,7 +159,7 @@ try {
     $s.TargetPath = $Exe
     $s.Arguments = ""
     $s.WorkingDirectory = $Destination
-    $s.IconLocation = "$Exe,0"
+    $s.IconLocation = (Join-Path $Destination "icon.ico") + ",0"
     $s.Description = "Lysmor Desktop"
     $s.Save()
 
