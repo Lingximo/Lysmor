@@ -18,6 +18,7 @@
     license: 'https://www.gnu.org/licenses/agpl-3.0.html'
   };
   var SCREEN_STEP = { login: 1, consent: 2, checks: 3, deepseek: 4, components: 5, welcome: 6 };
+  var HUB_URL = 'http://127.0.0.1:9440/';
   var MODULES = {
     chat: {
       kicker: 'CHAT', title: '聊天',
@@ -77,6 +78,7 @@
     checks: { ready: false, allRequiredOk: false, items: [] },
     live: {},
     chat: { messages: [], sending: false, assistantEl: null },
+    hubActive: false,
     screen: 'boot',
     module: 'chat',
     dsFrom: 'checks',
@@ -230,6 +232,8 @@
     els.wsHead = $('wsHead');
     els.wsBody = $('wsBody');
     els.wsStage = $('wsStage');
+    els.hubFrame = $('hubFrame');
+    els.btnHubDesktop = $('btnHubDesktop');
     els.wsStatus = $('wsStatus');
     els.wsStatusText = $('wsStatusText');
 
@@ -604,7 +608,7 @@
     }
 
     if (state.checks.ready) {
-      showMainScreen();
+      showHubScreen();
     } else {
       showScreen('checks');
       renderChecks();
@@ -788,7 +792,7 @@
       showAlert(els.checksAlert, friendlyError(checked.data, '自动检查未完成，请点击「重新检查」。'), 'is-warn');
       return;
     }
-    if (state.checks.ready) showMainScreen();
+    if (state.checks.ready) showHubScreen();
   }
 
   /* ------------------------------------------------------------------ *
@@ -1621,6 +1625,8 @@
     state.user = null;
     state.data = null;
     state.checks = normalizeChecks(null);
+    state.hubActive = false;
+    if (els.hubFrame) els.hubFrame.src = 'about:blank';
     resetLiveCache();
     if (els.oldPassword) els.oldPassword.value = '';
     if (els.newPassword) els.newPassword.value = '';
@@ -1636,7 +1642,8 @@
       return;
     }
     if (state.checks.ready) {
-      showMainScreen();
+      if (state.hubActive) showHubScreen();
+      else showMainScreen();
       return;
     }
     showScreen('checks');
@@ -1683,7 +1690,7 @@
     var res = await api('/api/enter', { method: 'POST', body: {}, timeout: 15000 });
     setLoading(els.btnEnter, false);
     if (res.ok) {
-      showMainScreen();
+      showHubScreen();
       return;
     }
     if (res.status === 409) {
@@ -1693,6 +1700,17 @@
       return;
     }
     toast(friendlyError(res.data, '进入应用失败，请重试。'), 'bad', 5000);
+  }
+
+  function showHubScreen() {
+    state.hubActive = true;
+    if (els.hubFrame) {
+      var current = els.hubFrame.getAttribute('src') || '';
+      if (current === 'about:blank' || current === '' || current === 'about:blank#') {
+        els.hubFrame.src = HUB_URL;
+      }
+    }
+    showScreen('hub');
   }
 
   function showMainScreen() {
@@ -2950,6 +2968,7 @@
     });
 
     if (els.btnTopSettings) els.btnTopSettings.addEventListener('click', openSettingsScreen);
+    if (els.btnHubDesktop) els.btnHubDesktop.addEventListener('click', openSettingsScreen);
     bindModuleRefresh('btnLifeRefresh', 'life');
     bindModuleRefresh('btnGalleryRefresh', 'gallery');
     bindModuleRefresh('btnVideoRefresh', 'video');

@@ -3096,3 +3096,64 @@ body[data-screen="main"] .toasts { bottom: 48px; }
   .chat-log { max-height: 44vh; }
   .chat-msg { max-width: 92%; }
 }
+
+/* ==========================================================================
+   Existing Lysmor Hub (v5 warm) embedded as the real application surface
+   ========================================================================== */
+
+body[data-screen="hub"] .topbar,
+body[data-screen="hub"] .appfoot {
+  display: none;
+}
+
+body[data-screen="hub"] .viewport {
+  overflow: hidden;
+}
+
+.screen--hub {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  min-height: 0;
+  background: #efe7da;
+  z-index: 20;
+}
+
+.hub-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #efe7da;
+}
+
+.hub-desktop-bar {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+}
+
+.hub-desktop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 1px solid rgba(84, 66, 49, 0.18);
+  border-radius: 99px;
+  background: rgba(255, 252, 246, 0.78);
+  color: #5b4a3b;
+  box-shadow: 0 6px 20px rgba(80, 60, 40, 0.12);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.hub-desktop-btn:hover {
+  background: rgba(255, 253, 249, 0.96);
+  transform: translateY(-1px);
+}
+
+.hub-desktop-btn .icon { width: 13px; height: 13px; }
