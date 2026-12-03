@@ -9,7 +9,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import checker
+from . import checker, services
 from .config import get_deepseek_key, load_config, save_config, set_deepseek_key
 
 UI_DIR = Path(__file__).resolve().parent.parent / "ui"
@@ -120,6 +120,10 @@ def create_app(ctx) -> web.Application:
             "data_dir": ctx.data_dir,
             "version": "0.1.0",
         })
+
+    async def services_get(request):
+        # 只读探测本机服务；不启动、不重启、不修改任何服务。
+        return _json(services.check_services())
 
     async def settings_set(request):
         user = ctx.auth.current_user()
@@ -256,6 +260,7 @@ def create_app(ctx) -> web.Application:
     app.router.add_post("/api/auth/change-password", change_password)
     app.router.add_get("/api/settings", settings_get)
     app.router.add_post("/api/settings", settings_set)
+    app.router.add_get("/api/services", services_get)
     app.router.add_post("/api/consent", consent)
     app.router.add_post("/api/deepseek", deepseek)
     app.router.add_post("/api/component", component)

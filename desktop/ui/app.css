@@ -2263,3 +2263,70 @@ body[data-screen="main"] .toasts { bottom: 48px; }
   .welcome-orbit { opacity: 1; }
   .welcome-inner > * { opacity: 1; }
 }
+
+/* ==========================================================================
+   Local services status (read-only)
+   ========================================================================== */
+
+.service-panel {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(255,255,255,0.025), rgba(255,255,255,0.008));
+}
+
+.service-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.service-panel-head h3 {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.service-panel-note {
+  margin: 8px 0 12px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.service-list { display: flex; flex-direction: column; gap: 2px; }
+
+.service-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.service-row:first-child { border-top: 0; }
+
+.service-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.service-row.is-ok .service-dot {
+  background: var(--green);
+  box-shadow: 0 0 8px rgba(118, 205, 158, 0.45);
+}
+
+.service-row.is-bad .service-dot { background: var(--red); }
+.service-name { color: var(--text); }
+.service-detail { color: var(--text-3); font-size: 11px; }
+.service-empty { color: var(--text-3); font-size: 12px; margin: 6px 0 0; }
+
+.ws-status .status-dot.is-ok { background: var(--green); }
+.ws-status .status-dot.is-bad { background: var(--red); }
+.ws-status .status-dot.is-loading { animation: breathe 1.2s ease-in-out infinite; }

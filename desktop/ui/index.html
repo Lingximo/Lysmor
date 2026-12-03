@@ -806,7 +806,7 @@
                 <p class="eyebrow">LYSMOR / <span id="moduleKicker">CHAT</span></p>
                 <h2 class="ws-title" id="moduleTitle">聊天</h2>
               </div>
-              <span class="ws-status"><i class="status-dot"></i>本机服务已连接</span>
+              <span class="ws-status" id="wsStatus"><i class="status-dot"></i>正在检查本机服务…</span>
             </header>
 
             <div class="ws-body">
@@ -825,6 +825,20 @@
                 <div class="placeholder-chips">
                   <span>本机优先</span><span>无云账号</span><span>AGPL-3.0</span>
                 </div>
+              </div>
+
+              <div class="service-panel" id="servicePanel" hidden>
+                <div class="service-panel-head">
+                  <div>
+                    <p class="eyebrow">LOCAL SERVICES</p>
+                    <h3>本机服务状态</h3>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshServices">
+                    <span class="btn-label">刷新</span>
+                  </button>
+                </div>
+                <p class="service-panel-note" id="serviceNote">只读取本机状态，不启动、不重启、不修改服务。</p>
+                <div class="service-list" id="serviceList"></div>
               </div>
             </div>
 

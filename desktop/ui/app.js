@@ -69,6 +69,7 @@
     config: {},
     links: {},
     checks: { ready: false, allRequiredOk: false, items: [] },
+    services: { loading: false, items: [], up: 0, total: 0 },
     screen: 'boot',
     module: 'chat',
     dsFrom: 'checks',
@@ -170,6 +171,11 @@
     els.moduleKicker = $('moduleKicker');
     els.moduleTitle = $('moduleTitle');
     els.moduleDesc = $('moduleDesc');
+    els.wsStatus = $('wsStatus');
+    els.servicePanel = $('servicePanel');
+    els.serviceNote = $('serviceNote');
+    els.serviceList = $('serviceList');
+    els.btnRefreshServices = $('btnRefreshServices');
 
     els.btnTopSettings = $('btnTopSettings');
     els.btnSideSettings = $('btnSideSettings');
@@ -1590,6 +1596,74 @@
     if (els.userAvatar) els.userAvatar.textContent = avatarLetter();
     setModule(state.module || 'chat', true);
     showScreen('main');
+    loadServices(true);
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderServices() {
+    if (!els.serviceList) return;
+    var data = state.services || {};
+    var items = data.items || [];
+    if (els.wsStatus) {
+      var dot = els.wsStatus.querySelector('.status-dot');
+      if (dot) {
+        dot.classList.remove('is-ok', 'is-bad', 'is-loading');
+        dot.classList.add(data.loading ? 'is-loading' : (data.up > 0 ? 'is-ok' : 'is-bad'));
+      }
+      var text = data.loading ? '正在检查本机服务…' :
+        ('本机服务 ' + (data.up || 0) + '/' + (data.total || 0) + ' 在线');
+      els.wsStatus.lastChild.textContent = text;
+    }
+    if (els.serviceNote) {
+      els.serviceNote.textContent = data.loading
+        ? '正在读取本机服务状态；只读，不启动、不重启、不修改服务。'
+        : '只读取本机状态，不启动、不重启、不修改服务。';
+    }
+    if (!items.length) {
+      els.serviceList.innerHTML = '<p class="service-empty">暂未读到服务状态。</p>';
+      return;
+    }
+    els.serviceList.innerHTML = items.map(function (item) {
+      return '<div class="service-row ' + (item.ok ? 'is-ok' : 'is-bad') + '">' +
+        '<span class="service-dot"></span>' +
+        '<span class="service-name">' + escapeHtml(item.name || item.id || '服务') + '</span>' +
+        '<span class="service-detail">' + escapeHtml(item.ok ? (item.detail || '在线') : (item.detail || '未连接')) + '</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  async function loadServices(silent) {
+    if (!els.serviceList) return;
+    state.services.loading = true;
+    if (!silent) renderServices();
+    else {
+      if (els.wsStatus) {
+        var dot = els.wsStatus.querySelector('.status-dot');
+        if (dot) { dot.classList.remove('is-ok', 'is-bad'); dot.classList.add('is-loading'); }
+        els.wsStatus.lastChild.textContent = '正在检查本机服务…';
+      }
+    }
+    var res = await api('/api/services', { timeout: 8000 });
+    state.services.loading = false;
+    if (res.ok && res.data && Array.isArray(res.data.items)) {
+      state.services.items = res.data.items;
+      state.services.up = res.data.up || 0;
+      state.services.total = res.data.total || res.data.items.length;
+    } else {
+      state.services.items = [];
+      state.services.up = 0;
+      state.services.total = 0;
+    }
+    if (els.servicePanel) els.servicePanel.hidden = false;
+    renderServices();
   }
 
   function setModule(id, silent) {
@@ -1773,6 +1847,7 @@
     });
 
     if (els.btnTopSettings) els.btnTopSettings.addEventListener('click', openSettingsScreen);
+    if (els.btnRefreshServices) els.btnRefreshServices.addEventListener('click', function () { loadServices(false); });
     if (els.btnSideSettings) els.btnSideSettings.addEventListener('click', openSettingsScreen);
     if (els.autoLoginToggle) els.autoLoginToggle.addEventListener('change', toggleAutoLogin);
     if (els.pwForm) els.pwForm.addEventListener('submit', function (event) {
