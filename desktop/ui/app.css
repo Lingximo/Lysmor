@@ -3731,3 +3731,31 @@ body.is-entering-hub .hub-frame {
   background: #07080c;
   z-index: -1;
 }
+
+/* 金色先亮起来，再化成日/月：暗金底 → 暖黄核心 */
+.cine-orb {
+  background:
+    radial-gradient(circle at 48% 44%, #efd4a3 0%, #d8bd8f 40%, rgba(216, 189, 143, 0.16) 66%, transparent 72%);
+}
+
+.cine-orb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 48% 44%, var(--orb-core) 0%, var(--orb-mid) 44%, rgba(255, 226, 177, 0.18) 68%, transparent 73%);
+  opacity: 0;
+  will-change: opacity;
+}
+
+.cine-transition.is-running .cine-orb::after {
+  animation: cine-orb-warm 4.6s cubic-bezier(0.18, 0.7, 0.18, 1) both;
+}
+
+@keyframes cine-orb-warm {
+  0%   { opacity: 0; }
+  22%  { opacity: 0; }
+  42%  { opacity: 1; }
+  100% { opacity: 1; }
+}
