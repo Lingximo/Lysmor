@@ -22,4 +22,4 @@ Copy-Item "$Root\THIRD_PARTY_NOTICES.md" $Package -Force
 
 Compress-Archive -Path "$Package\*" -DestinationPath $Zip -CompressionLevel Optimal
 Write-Host "Package: $Zip" -ForegroundColor Green
-Write-Host "解压后双击 Install-Lysmor.cmd 安装到：%LOCALAPPDATA%\Programs\Lysmor"
+Write-Host "解压后双击 Install-Lysmor.cmd 安装到：C:\ProgramData\Lysmor"

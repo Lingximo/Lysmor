@@ -6,31 +6,72 @@
 $ErrorActionPreference = "Stop"
 
 if (-not $Source) { $Source = Join-Path $PSScriptRoot "app" }
+$Source = [IO.Path]::GetFullPath($Source)
 if (-not (Test-Path (Join-Path $Source "Lysmor.exe"))) {
-    throw "安装包缺少 app\Lysmor.exe。请重新下载完整的 Lysmor 桌面包。"
+    Write-Host "安装失败：安装包缺少 app\Lysmor.exe。" -ForegroundColor Red
+    exit 1
 }
 
-# 必须安装到纯 ASCII 路径：中文启动目录会触发 PyInstaller/WinError 5。
-if (-not $Destination) {
-    $Destination = Join-Path $env:LOCALAPPDATA "Programs\Lysmor"
-}
+if (-not $Destination) { $Destination = Join-Path $env:ProgramData "Lysmor" }
+$Destination = [IO.Path]::GetFullPath($Destination)
+
+# 关键：程序启动目录必须是纯 ASCII。用户目录含中文时 %LOCALAPPDATA% 也会含中文，
+# 因此默认安装到 C:\ProgramData\Lysmor（ASCII，且不依赖用户名）。
 if ($Destination -match '[^\x00-\x7F]') {
-    throw "安装目录不能含中文或非 ASCII 字符：$Destination"
+    Write-Host "安装失败：安装目录不能含中文或非 ASCII 字符。" -ForegroundColor Red
+    Write-Host "请换一个纯英文路径，例如 C:\ProgramData\Lysmor。"
+    exit 1
+}
+if ([IO.Path]::GetPathRoot($Destination) -eq $Destination) {
+    Write-Host "安装失败：不能直接安装到驱动器根目录。" -ForegroundColor Red
+    exit 1
+}
+if ($Destination -eq $Source -or $Destination.StartsWith($Source + [IO.Path]::DirectorySeparatorChar)) {
+    Write-Host "安装失败：安装目录不能是安装包目录本身或其子目录。" -ForegroundColor Red
+    exit 1
 }
 
 $running = Get-Process -Name "Lysmor" -ErrorAction SilentlyContinue
 if ($running) {
     Write-Host "检测到 Lysmor 正在运行，请先关闭应用再安装。" -ForegroundColor Yellow
-    Write-Host "（安装器不会强制结束正在运行的应用，也不会动你的账号/记忆数据。）"
+    Write-Host "安装器不会强制结束应用，也不会动账号/记忆数据。"
     exit 2
+}
+
+if (Test-Path $Destination) {
+    $existing = Get-Item $Destination -Force
+    if (-not $existing.PSIsContainer) {
+        Write-Host "安装失败：目标路径已存在且不是目录：$Destination" -ForegroundColor Red
+        exit 1
+    }
+    if ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        Write-Host "安装失败：目标路径是符号链接/目录联接，拒绝覆盖。" -ForegroundColor Red
+        exit 1
+    }
+    if (-not (Test-Path (Join-Path $Destination "Lysmor.exe"))) {
+        Write-Host "安装失败：目标目录已存在，但它不是 Lysmor 安装目录。" -ForegroundColor Red
+        Write-Host "为安全起见，安装器不会覆盖陌生目录：$Destination"
+        exit 1
+    }
 }
 
 $Parent = Split-Path -Parent $Destination
 New-Item -ItemType Directory -Path $Parent -Force | Out-Null
+$Probe = Join-Path $Parent (".lysmor-write-test-" + [Guid]::NewGuid().ToString("N"))
+try {
+    New-Item -ItemType File -Path $Probe -Force | Out-Null
+    Remove-Item $Probe -Force
+} catch {
+    Write-Host "安装失败：没有权限写入 $Parent。" -ForegroundColor Red
+    Write-Host "请改用有写权限的目录，或以管理员身份重新安装。"
+    exit 1
+} finally {
+    Remove-Item $Probe -Force -ErrorAction SilentlyContinue
+}
 
 $Backup = $null
 if (Test-Path $Destination) {
-    $Backup = "$Destination.bak-" + (Get-Date -Format "yyyyMMdd-HHmmss")
+    $Backup = "$Destination.bak-" + (Get-Date -Format "yyyyMMdd-HHmmss") + "-" + [Guid]::NewGuid().ToString("N").Substring(0,6)
     Move-Item $Destination $Backup
     Write-Host "旧程序已备份到：$Backup" -ForegroundColor DarkGray
 }
@@ -38,31 +79,43 @@ if (Test-Path $Destination) {
 try {
     New-Item -ItemType Directory -Path $Destination -Force | Out-Null
     Copy-Item (Join-Path $Source "*") $Destination -Recurse -Force
+    $Exe = Join-Path $Destination "Lysmor.exe"
+    if (-not (Test-Path $Exe)) { throw "安装后找不到 Lysmor.exe" }
+
+    $Lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Lysmor.lnk"
+    if (Test-Path $Lnk) {
+        $old = (New-Object -ComObject WScript.Shell).CreateShortcut($Lnk)
+        if ($old.TargetPath -ne $Exe) {
+            $oldBackup = "$Lnk.bak-" + (Get-Date -Format "yyyyMMdd-HHmmss")
+            Move-Item $Lnk $oldBackup -Force
+            Write-Host "旧桌面快捷方式已备份到：$oldBackup" -ForegroundColor DarkGray
+        }
+    }
+    $ws = New-Object -ComObject WScript.Shell
+    $s = $ws.CreateShortcut($Lnk)
+    $s.TargetPath = $Exe
+    $s.Arguments = ""
+    $s.WorkingDirectory = $Destination
+    $s.IconLocation = "$Exe,0"
+    $s.Description = "Lysmor Desktop"
+    $s.Save()
+
+    Write-Host ""
+    Write-Host "Lysmor 已安装：" -ForegroundColor Green
+    Write-Host "  $Exe"
+    Write-Host "桌面快捷方式：$Lnk"
+    Write-Host ""
+    Write-Host "账号、密码、DeepSeek Key 和记忆数据仍保存在本机；安装器没有上传或删除它们。"
+    if ($Backup) { Write-Host "旧版本备份：$Backup（可手动删除）" -ForegroundColor DarkGray }
+    if (-not $NoLaunch) { Start-Process -FilePath $Lnk }
 } catch {
-    if (Test-Path $Destination) { Remove-Item $Destination -Recurse -Force -ErrorAction SilentlyContinue }
-    if ($Backup -and (Test-Path $Backup)) { Move-Item $Backup $Destination }
-    throw
+    Write-Host ""
+    Write-Host "安装失败：$($_.Exception.Message)" -ForegroundColor Red
+    $Failed = "$Destination.failed-" + (Get-Date -Format "yyyyMMdd-HHmmss")
+    if (Test-Path $Destination) { Move-Item $Destination $Failed -ErrorAction SilentlyContinue }
+    if ($Backup -and (Test-Path $Backup)) {
+        Move-Item $Backup $Destination -ErrorAction SilentlyContinue
+        Write-Host "已自动恢复旧版本。" -ForegroundColor Yellow
+    }
+    exit 1
 }
-
-$Exe = Join-Path $Destination "Lysmor.exe"
-if (-not (Test-Path $Exe)) { throw "安装失败：找不到 $Exe" }
-
-$Desktop = [Environment]::GetFolderPath("Desktop")
-$Lnk = Join-Path $Desktop "Lysmor.lnk"
-$ws = New-Object -ComObject WScript.Shell
-$s = $ws.CreateShortcut($Lnk)
-$s.TargetPath = $Exe
-$s.Arguments = ""
-$s.WorkingDirectory = $Destination
-$s.IconLocation = "$Exe,0"
-$s.Description = "Lysmor Desktop"
-$s.Save()
-
-Write-Host ""
-Write-Host "Lysmor 已安装：" -ForegroundColor Green
-Write-Host "  $Exe"
-Write-Host "桌面快捷方式：$Lnk"
-Write-Host ""
-Write-Host "账号、密码、DeepSeek Key 和记忆数据保存在本机；安装器不会上传或删除它们。"
-
-if (-not $NoLaunch) { Start-Process -FilePath $Lnk }
