@@ -9,7 +9,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import checker, live, services
+from . import chat, checker, live, services
 from .config import get_deepseek_key, load_config, save_config, set_deepseek_key
 
 UI_DIR = Path(__file__).resolve().parent.parent / "ui"
@@ -190,6 +190,40 @@ def create_app(ctx) -> web.Application:
         status = ctx.consent.set_accepted(user.get("username", ""), accepted)
         return _json({"ok": True, "accepted": accepted, "consent": status})
 
+    async def chat_send(request):
+        user = ctx.auth.current_user()
+        if not user:
+            return _json({"ok": False, "error": "login_required"}, 401)
+        if not ctx.consent.is_accepted(user.get("username", "")):
+            return _json({"ok": False, "error": "consent_required"}, 403)
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = {}
+        text = str(body.get("text") or "").strip()
+        if not text:
+            return _json({"ok": False, "error": "empty_message"}, 400)
+        if len(text) > 4000:
+            return _json({"ok": False, "error": "message_too_long"}, 400)
+
+        resp = web.StreamResponse(
+            status=200,
+            headers={
+                "Content-Type": "text/event-stream; charset=utf-8",
+                "Cache-Control": "no-store",
+                "X-Accel-Buffering": "no",
+            },
+        )
+        await resp.prepare(request)
+        try:
+            async for line in chat.stream_chat(text):
+                await resp.write(line)
+        except Exception as exc:  # noqa: BLE001
+            await resp.write((json.dumps({"error": str(exc)[:120]}, ensure_ascii=False) + "\n").encode("utf-8"))
+        finally:
+            await resp.write_eof()
+        return resp
+
     async def deepseek(request):
         user = ctx.auth.current_user()
         if not user:
@@ -284,6 +318,7 @@ def create_app(ctx) -> web.Application:
     app.router.add_post("/api/settings", settings_set)
     app.router.add_get("/api/services", services_get)
     app.router.add_get("/api/live/{kind}", live_get)
+    app.router.add_post("/api/chat/send", chat_send)
     app.router.add_post("/api/consent", consent)
     app.router.add_post("/api/deepseek", deepseek)
     app.router.add_post("/api/component", component)

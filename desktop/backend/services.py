@@ -16,6 +16,7 @@ TIMEOUT = 1.8
 SERVICES = (
     {"id": "hub", "name": "Hub 总入口", "url": "http://127.0.0.1:9440/"},
     {"id": "astrbot", "name": "AstrBot", "url": "http://127.0.0.1:15769/"},
+    {"id": "webchat", "name": "网页聊天", "url": "http://127.0.0.1:8788/"},
     {"id": "video", "name": "视频 / 陪伴", "url": "http://127.0.0.1:8770/"},
     {"id": "ollama", "name": "Ollama", "url": "http://127.0.0.1:11434/"},
 )

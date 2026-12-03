@@ -76,6 +76,7 @@
     links: {},
     checks: { ready: false, allRequiredOk: false, items: [] },
     live: {},
+    chat: { messages: [], sending: false, assistantEl: null },
     screen: 'boot',
     module: 'chat',
     dsFrom: 'checks',
@@ -265,6 +266,11 @@
     els.chatServiceList = $('chatServiceList');
     els.chatServiceState = $('chatServiceState');
     els.btnChatRefresh = $('btnChatRefresh');
+    els.chatForm = $('chatForm');
+    els.chatInput = $('chatInput');
+    els.btnChatSend = $('btnChatSend');
+    els.chatLog = $('chatLog');
+    els.chatEmpty = $('chatEmpty');
 
     els.houseMemory = $('houseMemory');
     els.houseArt = $('houseArt');
@@ -2416,6 +2422,7 @@
   /* ---- chat ---- */
 
   function renderChat() {
+    renderChatMessages();
     var entry = state.live.services;
     var data = entry.data;
     if (!els.chatAstrbotList) return;
@@ -2447,11 +2454,19 @@
       els.chatAstrbotList.appendChild(buildStatusRow(
         astrbot.name || 'AstrBot', serviceDetailText(astrbot) || String(astrbot.url || ''),
         astrbot.ok ? '在线' : '未连接', !!astrbot.ok));
-      setChip(els.chatAstrbotChip, astrbot.ok ? '在线' : '未连接', astrbot.ok ? 'ok' : 'warn');
     } else {
       els.chatAstrbotList.appendChild(buildStatusRow('AstrBot', '未出现在本机服务清单中', '未连接', false));
-      setChip(els.chatAstrbotChip, '未连接', 'warn');
     }
+    var webchat = findServiceItem('webchat');
+    if (webchat) {
+      els.chatAstrbotList.appendChild(buildStatusRow(
+        webchat.name || '网页聊天', serviceDetailText(webchat) || String(webchat.url || ''),
+        webchat.ok ? '在线' : '未连接', !!webchat.ok));
+    } else {
+      els.chatAstrbotList.appendChild(buildStatusRow('网页聊天', '未出现在本机服务清单中', '未连接', false));
+    }
+    var chatReady = !!(astrbot && astrbot.ok && webchat && webchat.ok);
+    setChip(els.chatAstrbotChip, chatReady ? '在线' : '未连接', chatReady ? 'ok' : 'warn');
     var items = Array.isArray(data.items) ? data.items : [];
     if (!items.length) {
       els.chatServiceList.appendChild(buildStatusRow('本机服务', '接口未返回服务项', '未连接', false));
@@ -2463,6 +2478,150 @@
       });
     }
   }
+
+  /* ---- chat messages ---- */
+
+  function chatScrollToEnd() {
+    if (!els.chatLog) return;
+    els.chatLog.scrollTop = els.chatLog.scrollHeight;
+  }
+
+  function renderChatMessages() {
+    if (!els.chatLog) return;
+    if (state.chat.messages.length === 0) {
+      if (els.chatEmpty) els.chatEmpty.hidden = false;
+    } else if (els.chatEmpty) {
+      els.chatEmpty.hidden = true;
+    }
+  }
+
+  function appendChatMessage(role, text, extraClass) {
+    if (!els.chatLog) return null;
+    if (els.chatEmpty) els.chatEmpty.hidden = true;
+    var wrap = document.createElement('div');
+    wrap.className = 'chat-msg chat-msg--' + role + (extraClass ? ' ' + extraClass : '');
+    var meta = document.createElement('span');
+    meta.className = 'chat-msg-meta';
+    meta.textContent = role === 'user' ? '你' : (role === 'error' ? '错误' : '她');
+    var body = document.createElement('div');
+    body.className = 'chat-msg-body';
+    body.textContent = text || '';
+    wrap.appendChild(meta);
+    wrap.appendChild(body);
+    els.chatLog.appendChild(wrap);
+    if (role !== 'error') state.chat.messages.push({ role: role, text: text || '' });
+    chatScrollToEnd();
+    return { wrap: wrap, body: body };
+  }
+
+  function finishAssistant(message, errorText) {
+    if (!message) return;
+    message.wrap.classList.remove('chat-cursor');
+    if (errorText) {
+      message.wrap.classList.add('chat-msg--error');
+      message.body.textContent = errorText;
+    }
+    if (!message.body.textContent) {
+      message.body.textContent = '（没有收到回复）';
+    }
+    chatScrollToEnd();
+  }
+
+  async function sendChat() {
+    if (!els.chatInput || state.chat.sending) return;
+    var text = String(els.chatInput.value || '').trim();
+    if (!text) return;
+    state.chat.sending = true;
+    els.btnChatSend.classList.add('is-loading');
+    els.btnChatSend.disabled = true;
+    els.chatInput.disabled = true;
+    appendChatMessage('user', text);
+    els.chatInput.value = '';
+    var assistant = appendChatMessage('assistant', '', 'chat-cursor');
+    state.chat.assistantEl = assistant;
+
+    var response = null;
+    try {
+      response = await fetch('/api/chat/send', {
+        method: 'POST',
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'text/event-stream',
+          'X-Requested-With': 'LysmorDesktop',
+          'X-Lysmor-Token': state.token
+        },
+        body: JSON.stringify({ text: text })
+      });
+      if (!response.ok) {
+        var details = {};
+        try { details = await response.json(); } catch (err) { details = {}; }
+        finishAssistant(assistant, friendlyError(details, '消息发送失败（HTTP ' + response.status + '）。'));
+        return;
+      }
+      if (!response.body || !response.body.getReader) {
+        finishAssistant(assistant, '当前桌面环境不支持流式回复。');
+        return;
+      }
+      var reader = response.body.getReader();
+      var decoder = new TextDecoder('utf-8');
+      var buffer = '';
+      var finished = false;
+      function handleLine(raw) {
+        var line = String(raw || '').trim();
+        if (!line) return;
+        if (line.indexOf('data:') === 0) line = line.slice(5).trim();
+        var ev = null;
+        try { ev = JSON.parse(line); } catch (err) { return; }
+        if (!ev || typeof ev !== 'object') return;
+        if (typeof ev.t === 'string') {
+          assistant.body.textContent += ev.t;
+          chatScrollToEnd();
+        }
+        if (typeof ev.img === 'string' && ev.img) {
+          assistant.body.textContent += (assistant.body.textContent ? '\n' : '') + '[图片] ' + ev.img;
+          chatScrollToEnd();
+        }
+        if (ev.done) {
+          finished = true;
+          if (typeof ev.text === 'string' && ev.text && !assistant.body.textContent) {
+            assistant.body.textContent = ev.text;
+          }
+          finishAssistant(assistant);
+        }
+        if (typeof ev.error === 'string' && ev.error) {
+          finished = true;
+          finishAssistant(assistant, ev.error);
+        }
+      }
+      while (true) {
+        var chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, { stream: true });
+        var lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (var i = 0; i < lines.length; i++) handleLine(lines[i]);
+        if (finished) break;
+      }
+      if (buffer.trim()) handleLine(buffer);
+      if (!finished) finishAssistant(assistant);
+    } catch (err) {
+      finishAssistant(assistant, '无法连接本机聊天服务，请确认 AstrBot 正在运行。');
+    } finally {
+      state.chat.sending = false;
+      state.chat.assistantEl = null;
+      if (els.btnChatSend) {
+        els.btnChatSend.classList.remove('is-loading');
+        els.btnChatSend.disabled = false;
+      }
+      if (els.chatInput) {
+        els.chatInput.disabled = false;
+        els.chatInput.focus();
+      }
+    }
+  }
+
 
   /* ---- house ---- */
 
@@ -2796,6 +2955,24 @@
     bindModuleRefresh('btnVideoRefresh', 'video');
     bindModuleRefresh('btnServicesRefresh', 'services');
     bindModuleRefresh('btnChatRefresh', 'services');
+    if (els.chatForm) {
+      els.chatForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        sendChat();
+      });
+    }
+    if (els.chatInput) {
+      els.chatInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          sendChat();
+        }
+      });
+      els.chatInput.addEventListener('input', function () {
+        els.chatInput.style.height = 'auto';
+        els.chatInput.style.height = Math.min(els.chatInput.scrollHeight, 120) + 'px';
+      });
+    }
     bindModuleRefresh('btnHouseRefresh', 'status');
     if (els.btnSideSettings) els.btnSideSettings.addEventListener('click', openSettingsScreen);
     if (els.autoLoginToggle) els.autoLoginToggle.addEventListener('change', toggleAutoLogin);

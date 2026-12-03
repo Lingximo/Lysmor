@@ -816,52 +816,67 @@
             <div class="ws-body" id="wsBody">
               <div class="ws-stage" id="wsStage">
 
-                <!-- 聊天：诚实占位 + 真实 AstrBot / 服务状态 -->
+                <!-- 聊天：真实接通本机 webchat / AstrBot -->
                 <section class="module-view" data-view="chat" hidden>
-                  <div class="mv-hero panel">
-                    <span class="mv-hero-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-chat"></use></svg></span>
-                    <div class="mv-hero-copy">
-                      <p class="eyebrow">PHASE 01 · SHELL</p>
-                      <h3>聊天将在下一阶段接入</h3>
-                      <p class="mv-desc">登录、版权声明、环境检查、DeepSeek 配置与桌面外壳已经就绪。聊天对话尚未接入，这里只显示本机真实探测到的后端状态，不显示伪造的对话或回复。</p>
-                      <div class="mv-chips">
-                        <span class="chip chip--gold chip--sm">本机优先</span>
-                        <span class="chip chip--sm">无云账号</span>
-                        <span class="chip chip--sm">AGPL-3.0</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="mv-grid mv-grid--2">
-                    <article class="mv-card panel" aria-labelledby="chatBackendTitle">
-                      <header class="mv-card-head">
-                        <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-plug"></use></svg></span>
-                        <div>
-                          <p class="eyebrow">CHAT BACKEND</p>
-                          <h3 id="chatBackendTitle">AstrBot 状态</h3>
+                  <div class="chat-layout">
+                    <article class="chat-panel panel" aria-labelledby="chatTitle">
+                      <header class="chat-head">
+                        <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-chat"></use></svg></span>
+                        <div class="chat-head-copy">
+                          <p class="eyebrow">CHAT · LOCAL</p>
+                          <h3 id="chatTitle">与她说话</h3>
                         </div>
                         <span class="chip chip--sm chip--ghost" id="chatAstrbotChip">读取中</span>
                       </header>
-                      <p class="mv-note">聊天后端是可选组件。检测结果来自本机只读探测，不启动、不修改 AstrBot。</p>
-                      <div class="mv-status-list" id="chatAstrbotList"></div>
-                      <div class="mv-state" id="chatAstrbotState" hidden></div>
+
+                      <div class="chat-log" id="chatLog" aria-live="polite">
+                        <div class="chat-empty" id="chatEmpty">
+                          <span class="chat-empty-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-chat"></use></svg></span>
+                          <strong>还没有对话</strong>
+                          <p>发送第一条消息后，回复会通过本机 AstrBot 流式返回。</p>
+                        </div>
+                      </div>
+
+                      <form class="chat-composer" id="chatForm">
+                        <textarea id="chatInput" rows="1" maxlength="4000" placeholder="输入想对她说的话…" aria-label="对话输入"></textarea>
+                        <button type="submit" class="btn btn-primary chat-send" id="btnChatSend">
+                          <span class="btn-label">发送</span>
+                          <span class="spinner" aria-hidden="true"></span>
+                        </button>
+                      </form>
+                      <p class="chat-note">发送内容会进入本机 AstrBot 对话，可能写入她的记忆；不会经过 Lysmor 云端。Enter 发送，Shift+Enter 换行。</p>
                     </article>
 
-                    <article class="mv-card panel" aria-labelledby="chatServicesTitle">
-                      <header class="mv-card-head">
-                        <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-db"></use></svg></span>
-                        <div>
-                          <p class="eyebrow">LOCAL SERVICES</p>
-                          <h3 id="chatServicesTitle">本机服务</h3>
-                        </div>
-                        <button type="button" class="btn btn-ghost btn-sm" id="btnChatRefresh">
-                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
-                          <span class="btn-label">刷新</span><span class="spinner" aria-hidden="true"></span>
-                        </button>
-                      </header>
-                      <div class="mv-status-list" id="chatServiceList"></div>
-                      <div class="mv-state" id="chatServiceState" hidden></div>
-                    </article>
+                    <aside class="chat-side">
+                      <article class="mv-card panel" aria-labelledby="chatBackendTitle">
+                        <header class="mv-card-head">
+                          <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-plug"></use></svg></span>
+                          <div>
+                            <p class="eyebrow">CHAT BACKEND</p>
+                            <h3 id="chatBackendTitle">AstrBot 状态</h3>
+                          </div>
+                        </header>
+                        <p class="mv-note">检测结果来自本机只读探测，不启动、不修改 AstrBot。</p>
+                        <div class="mv-status-list" id="chatAstrbotList"></div>
+                        <div class="mv-state" id="chatAstrbotState" hidden></div>
+                      </article>
+
+                      <article class="mv-card panel" aria-labelledby="chatServicesTitle">
+                        <header class="mv-card-head">
+                          <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-db"></use></svg></span>
+                          <div>
+                            <p class="eyebrow">LOCAL SERVICES</p>
+                            <h3 id="chatServicesTitle">本机服务</h3>
+                          </div>
+                          <button type="button" class="btn btn-ghost btn-sm" id="btnChatRefresh">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                            <span class="btn-label">刷新</span><span class="spinner" aria-hidden="true"></span>
+                          </button>
+                        </header>
+                        <div class="mv-status-list" id="chatServiceList"></div>
+                        <div class="mv-state" id="chatServiceState" hidden></div>
+                      </article>
+                    </aside>
                   </div>
                 </section>
 
