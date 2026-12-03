@@ -48,6 +48,7 @@ DEEPSEEK_TIMEOUT = 8.0
 LOCAL_PROBE_TIMEOUT = 2.0
 MIN_PYTHON = (3, 10)
 ASTRBOT_DEFAULT_BASE = "http://127.0.0.1:15769"
+WEBCHAT_DEFAULT_BASE = "http://127.0.0.1:8788"
 OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags"
 USER_AGENT = "LysmorDesktop/0.1 (+local)"
 
@@ -320,6 +321,36 @@ def _check_astrbot(base_url: str | None = None) -> tuple[bool, str]:
         )
 
 
+def _check_webchat(base_url: str | None = None) -> tuple[bool, str]:
+    base = _with_scheme(base_url or WEBCHAT_DEFAULT_BASE, "http")
+    if not _is_http_url(base):
+        return False, f"webchat 地址无效：{base}"
+    probe = base + "/api/health"
+    request = urllib.request.Request(
+        probe,
+        method="GET",
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+    )
+    try:
+        with _local_opener().open(request, timeout=LOCAL_PROBE_TIMEOUT) as response:
+            status = getattr(response, "status", None) or response.getcode()
+            body = response.read(64 * 1024)
+        ok = bool(200 <= int(status) < 500 and b'"ok"' in body)
+        return ok, f"本机 webchat 已响应（{probe}，HTTP {status}）"
+    except (urllib.error.URLError, socket.timeout, TimeoutError, OSError) as exc:
+        return False, f"未连接本机 webchat（{probe}）：{_readable_error(exc)}"
+
+
+def _local_backend() -> tuple[bool, str]:
+    astrbot_ok, astrbot_detail = _check_astrbot(ASTRBOT_DEFAULT_BASE)
+    webchat_ok, webchat_detail = _check_webchat(WEBCHAT_DEFAULT_BASE)
+    if astrbot_ok and webchat_ok:
+        return True, "使用本机 AstrBot / webchat 现有后端，无需单独填 DeepSeek Key"
+    if not astrbot_ok:
+        return False, astrbot_detail
+    return False, webchat_detail
+
+
 def _check_python() -> tuple[bool, str]:
     info = sys.version_info
     version = f"{info.major}.{info.minor}.{info.micro}"
@@ -432,15 +463,35 @@ def _optional_item(
     return item
 
 
-def _deepseek_item(api_base: str) -> dict[str, Any]:
+def _deepseek_item(
+    api_base: str,
+    backend_mode: str = "auto",
+    local_ok: bool = False,
+    local_detail: str = "",
+) -> dict[str, Any]:
     item: dict[str, Any] = {
         "id": "deepseek",
-        "label": "DeepSeek API 已配置且可用",
+        "label": "聊天/陪伴后端可用",
         "required": True,
         "ok": False,
         "detail": "",
         "action": "deepseek",
     }
+
+    # 使用本机鱼鱼现有的 AstrBot/webchat：不读取、不复制她的 API Key。
+    if backend_mode in ("auto", "local") and local_ok:
+        item["label"] = "本机鱼鱼后端（AstrBot）已连接"
+        item["ok"] = True
+        item["detail"] = local_detail
+        item["action"] = ""
+        return item
+    if backend_mode == "local" and not local_ok:
+        item["label"] = "本机鱼鱼后端（AstrBot）"
+        item["detail"] = local_detail or "本机 AstrBot / webchat 未运行"
+        item["action"] = "components"
+        return item
+
+    item["label"] = "DeepSeek API 已配置且可用"
     try:
         key = app_config.get_deepseek_key()
     except Exception as exc:  # noqa: BLE001 - 安全存储/解密失败转可读 detail
@@ -475,6 +526,7 @@ def _check_all(
     consent_ok: bool | None,
     config_data: dict[str, Any] | None,
     astrbot_url: str | None = None,
+    backend_mode: str | None = None,
 ) -> dict[str, Any]:
     account_state = _ACCOUNT_OK if account_ok is None else bool(account_ok)
     consent_state = _CONSENT_OK if consent_ok is None else bool(consent_ok)
@@ -494,6 +546,12 @@ def _check_all(
         or cfg.get("astrbot_base_url")
         or ASTRBOT_DEFAULT_BASE
     )
+    mode = str(backend_mode or cfg.get("backend_mode") or "auto").lower()
+    if mode not in ("auto", "own", "local"):
+        mode = "auto"
+    local_ok, local_detail = (False, "")
+    if mode in ("auto", "local"):
+        local_ok, local_detail = _local_backend()
 
     items: list[dict[str, Any]] = [
         _required_item(
@@ -512,7 +570,7 @@ def _check_all(
             detail_missing="尚未同意版权/免责声明",
             action="consent",
         ),
-        _deepseek_item(api_base),
+        _deepseek_item(api_base, mode, local_ok, local_detail),
         _optional_item(
             "watt",
             "Watt Toolkit（GitHub 加速，可选）",
@@ -543,6 +601,7 @@ def check_all(
     consent_ok: bool | None = None,
     config_data: dict[str, Any] | None = None,
     astrbot_url: str | None = None,
+    backend_mode: str | None = None,
 ) -> dict[str, Any]:
     """执行全部检查并返回 ``{"ready": bool, "items": [...]}``。
 
@@ -554,7 +613,7 @@ def check_all(
     极端情况下内部错误也会被兜底为一份可展示的失败清单，不向 UI 抛异常。
     """
     try:
-        return _check_all(account_ok, consent_ok, config_data, astrbot_url)
+        return _check_all(account_ok, consent_ok, config_data, astrbot_url, backend_mode)
     except Exception as exc:  # noqa: BLE001
         return {
             "ready": False,

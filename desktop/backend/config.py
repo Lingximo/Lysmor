@@ -37,6 +37,9 @@ DEFAULT_API_BASE = "https://api.deepseek.com"
 DEFAULT_CONFIG: dict[str, Any] = {
     "api_base": DEFAULT_API_BASE,
     "deepseek_key_enc": "",
+    # auto: 有本机 AstrBot/webchat 时直接复用鱼鱼现有后端；没有才要求自己的 Key。
+    # own: 强制使用用户自己的 DeepSeek Key；local: 强制使用本机 AstrBot。
+    "backend_mode": "auto",
 }
 
 SECURE_STORE_TEXT_FUNCS = ("protect_text", "unprotect_text")
@@ -306,7 +309,7 @@ def set_deepseek_key(key: str) -> None:
     store = _secure_store()
     blob = _protect_text(store, cleaned)
     encoded = base64.b64encode(blob).decode("ascii")
-    save_config({"deepseek_key_enc": encoded})
+    save_config({"deepseek_key_enc": encoded, "backend_mode": "own"})
 
 
 def has_deepseek_key() -> bool:

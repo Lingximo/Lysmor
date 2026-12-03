@@ -243,8 +243,9 @@ def create_app(ctx) -> web.Application:
         save_config(c)
         set_deepseek_key(key)
         result = checker.test_deepseek(key, base)
+        c = load_config()  # set_deepseek_key() 会把 backend_mode 切到 own
         ctx.checks = checker.check_all(
-            account_ok=True, consent_ok=True, astrbot_url=c.get("astrbot_url"))
+            account_ok=True, consent_ok=True, astrbot_url=c.get("astrbot_url"), backend_mode=c.get("backend_mode"))
         return _json({"ok": bool(result.get("ok")), "detail": result.get("detail") or "",
                       "checks": ctx.checks})
 
@@ -261,7 +262,7 @@ def create_app(ctx) -> web.Application:
             c["astrbot_url"] = str(body.get("astrbot_url")).strip()[:300]
         save_config(c)
         ctx.checks = checker.check_all(
-            account_ok=True, consent_ok=True, astrbot_url=c.get("astrbot_url"))
+            account_ok=True, consent_ok=True, astrbot_url=c.get("astrbot_url"), backend_mode=c.get("backend_mode"))
         return _json({"ok": True, "checks": ctx.checks})
 
     async def check(request):
@@ -271,7 +272,7 @@ def create_app(ctx) -> web.Application:
         c = load_config()
         ctx.checks = checker.check_all(
             account_ok=ok, consent_ok=consent_ok,
-            astrbot_url=c.get("astrbot_url"))
+            astrbot_url=c.get("astrbot_url"), backend_mode=c.get("backend_mode"))
         return _json({"ok": True, "checks": ctx.checks})
 
     async def enter(request):
