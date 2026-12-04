@@ -1,5 +1,9 @@
 # 版本历史
 
+## v0.5.4
+
+- 聊天离线提示改为 iframe 内渲染，避免和加载动画叠加
+
 ## v0.5.3
 
 - 修复 Windows 安装器 `Install-Lysmor.cmd` 的 UTF-8 BOM 导致命令行解析错误
