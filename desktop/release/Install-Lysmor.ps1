@@ -111,9 +111,17 @@ if (Test-Path $Destination) {
         Write-Host "安装失败：目标路径是符号链接/目录联接，拒绝覆盖。" -ForegroundColor Red
         exit 1
     }
-    if (-not (Test-Path (Join-Path $Destination "Lysmor.exe"))) {
-        Write-Host "安装失败：目标目录已存在，但它不是 Lysmor 安装目录。" -ForegroundColor Red
-        Write-Host "为安全起见，安装器不会覆盖陌生目录：$Destination"
+    $existingItems = @(Get-ChildItem $Destination -Force -ErrorAction SilentlyContinue)
+    $isLysmorInstall = Test-Path (Join-Path $Destination "Lysmor.exe")
+    $knownNames = @("Lysmor.exe", "icon.ico", "portable.txt", "data", "_internal")
+    $isRecoverable = $true
+    foreach ($item in $existingItems) {
+        if ($knownNames -notcontains $item.Name) { $isRecoverable = $false; break }
+    }
+    if (-not $isLysmorInstall -and $existingItems.Count -gt 0 -and -not $isRecoverable) {
+        Write-Host "安装失败：目标目录已存在，且里面有其他文件。" -ForegroundColor Red
+        Write-Host "为安全起见，安装器不会覆盖陌生目录：$Destination" -ForegroundColor Yellow
+        Write-Host "请选择一个新的、空的文件夹（或已有 Lysmor 的文件夹）。"
         exit 1
     }
 }
@@ -184,7 +192,7 @@ try {
     $Reg = "HKCU:\Software\Lysmor"
     New-Item -Path $Reg -Force | Out-Null
     Set-ItemProperty -Path $Reg -Name "InstallPath" -Value $Destination
-    Set-ItemProperty -Path $Reg -Name "Version" -Value "0.4.6"
+    Set-ItemProperty -Path $Reg -Name "Version" -Value "0.4.7"
 
     Write-Host ""
     Write-Host "Lysmor 已安装：" -ForegroundColor Green
