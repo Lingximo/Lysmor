@@ -27,6 +27,7 @@ MODULES = [
     ("视频通话", "video/server.py", "video"),
     ("生命面板", "lifeviz/server.py", "life"),
     ("记忆星图", "brainviz/server.py", "brain"),
+    ("她的手", "../services/hands/server.py", "hands"),
 ]
 
 
@@ -129,7 +130,7 @@ def main():
         script = os.path.join(CODE, rel)
         if not os.path.exists(script):
             continue
-        port = int(ports.get(key) or 8000)
+        port = int(ports.get(key) or {"hands": 8010}.get(key, 8000))
         if start(script, port):
             started.append(name)
             time.sleep(0.8)

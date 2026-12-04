@@ -396,6 +396,13 @@ html[data-sky="night"] .chrome.is-solid::before{background:linear-gradient(180de
 .frame-inner{position:absolute;inset:10px clamp(8px,1.2vw,14px) 14px;border-radius:12px;overflow:hidden;
   background:#0a0e13;border:1px solid rgba(231,191,139,.14);box-shadow:0 20px 50px rgba(0,0,0,.34)}
 .frame-inner iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0a0e13}
+.frame-offline{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:linear-gradient(180deg,rgba(10,14,19,.96),rgba(7,10,14,.98));color:var(--ink,#e9e2d6)}
+.frame-offline[hidden]{display:none!important}
+.frame-offline .fo-core{max-width:460px;padding:28px 30px;text-align:center;border:1px solid rgba(233,200,138,.22);border-radius:12px;background:rgba(255,255,255,.025)}
+.frame-offline .fo-title{display:block;font:600 18px/1.4 var(--serif,serif);letter-spacing:.05em;color:#f0dcb0}
+.frame-offline .fo-text{margin:12px 0 20px;font:13px/1.9 var(--sans,sans-serif);color:rgba(233,226,214,.68)}
+.frame-offline .fo-btn{border:1px solid rgba(233,200,138,.5);border-radius:999px;background:transparent;color:#f0dcb0;padding:8px 20px;font:12px/1 var(--sans,sans-serif);letter-spacing:.1em;cursor:pointer}
+.frame-offline .fo-btn:hover{border-color:#e9c88a;background:rgba(233,200,138,.08)}
 .frame-load{position:absolute;inset:10px clamp(8px,1.2vw,14px) 14px;z-index:3;display:grid;place-items:center;
   background:#0b0f14;border-radius:12px;opacity:0;visibility:hidden;
   transition:opacity .36s var(--ease),visibility .36s;pointer-events:none}
@@ -939,7 +946,15 @@ body.has-module .toast{bottom:auto;top:70px}
   </header>
   <div class="frame-wrap">
     <div class="frame-load" id="load-chat"><div class="fl-core"><span class="fl-moon"></span><span class="fl-text" data-i18n="frame.loading">正在铺开…</span></div></div>
-    <div class="frame-inner"><iframe id="fr-chat" title="Lysmor · 聊天" allow="camera; microphone; display-capture"></iframe></div>
+    <div class="frame-inner"><iframe id="fr-chat" title="Lysmor · 聊天" allow="camera; microphone; display-capture"></iframe>
+            <div class="frame-offline" id="chatOffline" hidden>
+              <div class="fo-core">
+                <span class="fo-title">聊天服务没有启动</span>
+                <p class="fo-text">网页聊天默认在 8001 端口。请先用「打开入口.cmd / scripts\start-all」启动完整服务，再回来重试。</p>
+                <button class="fo-btn" id="chatRetry" type="button">重新检测</button>
+              </div>
+            </div>
+          </div>
   </div>
 </section>
 
@@ -1162,18 +1177,18 @@ var VIDEO_TOK = '__VIDEO_TOK__';
 var CHAT_TOK = '__CHAT_TOK__';
 var VIEWS = ['home','chat','call','she','gallery','apps','ops'];
 var APPS = [
-{t:'她 · 此刻',  d:'她现在怎么样',   p:9440,  path:'/she'},
-{t:'大平层 3D',  d:'她的立体小屋',   p:8786,  path:'/3d'},
-{t:'大平层 2D',  d:'俯瞰她的家',     p:8786,  path:'/2d'},
-{t:'生命状态',   d:'身体与节律',     p:8781,  path:'/'},
-{t:'脑内',       d:'她在想什么',     p:8765,  path:'/'},
-{t:'简笔画',     d:'她画的小画',     p:8789,  path:'/'},
-{t:'网页聊天',   d:'打字慢慢聊',     p:8788,  path:'/'},
-{t:'她的日记',   d:'写给你的话',     p:8770,  path:'/her-notes', tok:VIDEO_TOK},
-{t:'陪玩',       d:'陪她打发时间',   p:8770,  path:'/playalong', tok:VIDEO_TOK},
-{t:'视频通话',   d:'面对面的时刻',   p:8770,  path:'/', tok:VIDEO_TOK},
-{t:'QQ 扫码',    d:'用 QQ 找到她',   p:8783,  path:'/'},
-{t:'控制台',     d:'仪表与开关',     p:15769, path:'/'}
+{t:'她 · 此刻',  d:'她现在怎么样',   p:8009,  path:'/she'},
+{t:'大平层 3D',  d:'她的立体小屋',   p:8007,  path:'/3d'},
+{t:'大平层 2D',  d:'俯瞰她的家',     p:8007,  path:'/2d'},
+{t:'生命状态',   d:'身体与节律',     p:8005,  path:'/'},
+{t:'脑内',       d:'她在想什么',     p:8006,  path:'/'},
+{t:'简笔画',     d:'她画的小画',     p:8002,  path:'/'},
+{t:'网页聊天',   d:'打字慢慢聊',     p:8001,  path:'/'},
+{t:'她的日记',   d:'写给你的话',     p:8003,  path:'/her-notes', tok:VIDEO_TOK},
+{t:'陪玩',       d:'陪她打发时间',   p:8003,  path:'/playalong', tok:VIDEO_TOK},
+{t:'视频通话',   d:'面对面的时刻',   p:8003,  path:'/', tok:VIDEO_TOK},
+{t:'QQ 扫码',    d:'用 QQ 找到她',   p:8008,  path:'/'},
+{t:'控制台',     d:'仪表与开关',     p:8011, path:'/'}
 ];
 var APP_ICONS = ['heart','cube','map','pulse','constellation','pen','chat','book','gamepad','video','qr','terminal'];
 var APPS_T = { en: [
@@ -1184,18 +1199,19 @@ var APPS_T = { en: [
 ]};
 /* 13 项 canonical 服务（与 hub/server.py 对齐） */
 var SVC = [
-{port:15769, zh:'AstrBot 控制台', en:'AstrBot Console'},
-{port:6199,  zh:'OneBot',        en:'OneBot'},
-{port:6099,  zh:'NapCat',        en:'NapCat'},
-{port:8765,  zh:'记忆星图',      en:'Memory Star Map'},
-{port:8770,  zh:'视频通话',      en:'Video Call'},
-{port:8771,  zh:'视频 HTTPS',    en:'Video HTTPS'},
-{port:8781,  zh:'生命状态',      en:'Vitals'},
-{port:8783,  zh:'扫码页',        en:'QQ Scan'},
-{port:8786,  zh:'大平层',        en:'The Flat'},
-{port:8788,  zh:'网页聊天',      en:'Web Chat'},
-{port:8789,  zh:'简笔画画廊',    en:'Sketch Gallery'},
-{port:9440,  zh:'Hub',           en:'Hub'},
+{port:8011, zh:'AstrBot 控制台', en:'AstrBot Console'},
+{port:8013,  zh:'OneBot',        en:'OneBot'},
+{port:8013,  zh:'NapCat',        en:'NapCat'},
+{port:8006,  zh:'记忆星图',      en:'Memory Star Map'},
+{port:8003,  zh:'视频通话',      en:'Video Call'},
+{port:8004,  zh:'视频 HTTPS',    en:'Video HTTPS'},
+{port:8005,  zh:'生命状态',      en:'Vitals'},
+{port:8008,  zh:'扫码页',        en:'QQ Scan'},
+{port:8007,  zh:'大平层',        en:'The Flat'},
+{port:8001,  zh:'网页聊天',      en:'Web Chat'},
+{port:8002,  zh:'简笔画画廊',    en:'Sketch Gallery'},
+{port:8009,  zh:'Hub',           en:'Hub'},
+{port:8010,  zh:'她的手',        en:'Her Hands'},
 {port:11434, zh:'Ollama',        en:'Ollama'}
 ];
 var EMOTIONS = {
@@ -1356,8 +1372,8 @@ function appUrl(a){
   return url;
 }
 function appMeta(a){ return ':' + a.p + (a.path && a.path !== '/' ? a.path : '/'); }
-function baseCallUrl(){ return 'http://' + host + ':8770/?t=' + encodeURIComponent(VIDEO_TOK); }
-function chatUrl(){ return 'http://' + host + ':8788/'; }
+function baseCallUrl(){ return 'http://' + host + ':8003/?t=' + encodeURIComponent(VIDEO_TOK); }
+function chatUrl(){ return 'http://' + host + ':8001/'; }
 
 /* ---------------- 动效等级 / 语言 ---------------- */
 var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1875,8 +1891,39 @@ function ensureFrame(fid, url, force){
   markFrame(fid);
   f.src = url;
 }
+
+/* 聊天是独立端口服务：先检测再挂 iframe，避免直接显示浏览器“127.0.0.1 拒绝连接”。 */
+var chatProbeBusy = false;
+function ensureChatFrame(force){
+  var f = document.getElementById('fr-chat');
+  var off = document.getElementById('chatOffline');
+  if (!f) return;
+  if (!off) { ensureFrame('fr-chat', chatUrl(), !!force); return; }
+  if (chatProbeBusy) return;
+  chatProbeBusy = true;
+  off.hidden = false;
+  var retry = document.getElementById('chatRetry');
+  if (retry && !retry.__wired) {
+    retry.__wired = true;
+    retry.addEventListener('click', function(){ ensureChatFrame(true); });
+  }
+  var ctrl = null, timer = null;
+  try { ctrl = new AbortController(); timer = setTimeout(function(){ try { ctrl.abort(); } catch (e) {} }, 2500); } catch (e) {}
+  fetch(chatUrl(), {mode:'no-cors', cache:'no-store', signal:ctrl ? ctrl.signal : undefined})
+    .then(function(){
+      if (timer) clearTimeout(timer);
+      off.hidden = true;
+      ensureFrame('fr-chat', chatUrl(), true);
+    })
+    .catch(function(){
+      if (timer) clearTimeout(timer);
+      off.hidden = false;
+      try { f.removeAttribute('src'); } catch (e) {}
+    })
+    .then(function(){ chatProbeBusy = false; });
+}
 function ensureModFrame(id){
-  if (id === 'chat') ensureFrame('fr-chat', chatUrl());
+  if (id === 'chat') ensureChatFrame();
   else if (id === 'call') ensureFrame('fr-call', baseCallUrl());
   else if (id === 'she') ensureFrame('fr-she', '/she');
   else if (id === 'permissions') ensureFrame('fr-perms', '/permissions' + (lang === 'en' ? '?lang=en' : ''));
@@ -1884,7 +1931,8 @@ function ensureModFrame(id){
 function reloadFrame(key){
   if (key === 'gallery') { refreshArt(); toast(t('toast.refresh')); return; }
   if (key === 'ops') { refreshOps(); refreshStatus(); refreshCameraSource(); toast(t('toast.refresh')); return; }
-  var url = key === 'fr-chat' ? chatUrl() : key === 'fr-call' ? baseCallUrl()
+  if (key === 'fr-chat') { ensureChatFrame(true); toast(t('toast.reload')); return; }
+  var url = key === 'fr-call' ? baseCallUrl()
     : key === 'fr-she' ? '/she' : key === 'fr-perms' ? ('/permissions' + (lang === 'en' ? '?lang=en' : '')) : '';
   if (!url) return;
   ensureFrame(key, url, true);

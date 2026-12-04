@@ -192,7 +192,7 @@ try {
     $Reg = "HKCU:\Software\Lysmor"
     New-Item -Path $Reg -Force | Out-Null
     Set-ItemProperty -Path $Reg -Name "InstallPath" -Value $Destination
-    Set-ItemProperty -Path $Reg -Name "Version" -Value "0.5.2"
+    Set-ItemProperty -Path $Reg -Name "Version" -Value "0.5.3"
 
     Write-Host ""
     Write-Host "Lysmor 已安装：" -ForegroundColor Green
@@ -201,7 +201,6 @@ try {
     Write-Host ""
     Write-Host "账号、密码、DeepSeek Key 和记忆数据仍保存在本机；安装器没有上传或删除它们。"
     if ($Backup) { Write-Host "旧版本备份：$Backup（可手动删除）" -ForegroundColor DarkGray }
-    if (-not $NoLaunch) { Start-Process -FilePath $Lnk }
 } catch {
     Write-Host ""
     Write-Host "安装失败：$($_.Exception.Message)" -ForegroundColor Red
@@ -212,4 +211,14 @@ try {
         Write-Host "已自动恢复旧版本。" -ForegroundColor Yellow
     }
     exit 1
+}
+
+# 自动启动是安装后的附加动作：用户取消/系统拦截不应回滚已经完成的安装。
+if (-not $NoLaunch) {
+    try {
+        Start-Process -FilePath $Lnk -ErrorAction Stop
+    } catch {
+        Write-Host "安装已完成，但自动启动失败：$($_.Exception.Message)" -ForegroundColor Yellow
+        Write-Host "请手动双击桌面 Lysmor 快捷方式启动。" -ForegroundColor Yellow
+    }
 }

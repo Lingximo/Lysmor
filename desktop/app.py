@@ -36,7 +36,7 @@ from backend.consent import ConsentStore
 from backend import services as local_services
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.5.2"
+APP_VERSION = "0.5.3"
 def _default_data_dir() -> str:
     # 便携安装：安装目录里有 portable.txt 时，账号/日志/窗口状态/内置 Hub
     # 全部收在同一个 data 子目录，不再分散到 %LOCALAPPDATA%。
@@ -551,6 +551,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
