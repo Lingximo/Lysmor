@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """Local HTTP API for the Lysmor desktop shell."""
 from __future__ import annotations
 
@@ -119,7 +119,7 @@ def create_app(ctx) -> web.Application:
             "username": user.get("username", ""),
             "auto_login": auto,
             "data_dir": ctx.data_dir,
-            "version": "0.4.3",
+            "version": "0.4.4",
         })
 
     async def services_get(request):
@@ -328,4 +328,5 @@ def create_app(ctx) -> web.Application:
     app.router.add_post("/api/enter", enter)
     app.router.add_post("/api/open", open_link)
     return app
+
 

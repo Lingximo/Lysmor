@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """Lysmor Desktop local server + native desktop window.
 
 Run:
@@ -34,13 +34,15 @@ from backend.config import load_config
 from backend.consent import ConsentStore
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.4.3"
+APP_VERSION = "0.4.4"
 DEFAULT_DATA_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Lysmor")
 DATA_DIR = os.environ.get("LYSMOR_DATA_DIR", DEFAULT_DATA_DIR)
 os.environ.setdefault("LYSMOR_DATA_DIR", DATA_DIR)
 
 _MUTEX_NAME = "Local\\LysmorDesktop.SingleInstance.v1"
 _mutex_handle = None
+_tray_icon = None
+_force_exit = False
 _log = logging.getLogger("lysmor.desktop")
 
 
@@ -215,6 +217,78 @@ def _save_window_state(data_dir: str, state: dict) -> None:
         _log.exception("save window state failed")
 
 
+def _asset_path(*parts: str) -> str:
+    base = Path(getattr(sys, "_MEIPASS", HERE))
+    return str(base.joinpath(*parts))
+
+
+def _show_window(window) -> None:
+    try:
+        window.show()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        window.restore()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        window.on_top = True
+        window.on_top = False
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _start_tray(window):
+    """Native notification-area icon. Returns None when tray support is unavailable."""
+    global _tray_icon
+    try:
+        import pystray  # type: ignore
+        from PIL import Image  # type: ignore
+
+        image = Image.open(_asset_path("ui", "icon.png"))
+        menu = pystray.Menu(
+            pystray.MenuItem("打开 Lysmor", lambda icon, item: _show_window(window), default=True),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("退出 Lysmor", lambda icon, item: _tray_quit(icon, item, window)),
+        )
+        icon = pystray.Icon("Lysmor", image, "Lysmor", menu)
+        threading.Thread(target=icon.run, name="lysmor-tray", daemon=True).start()
+        _tray_icon = icon
+        _log.info("tray started")
+        return icon
+    except Exception:
+        _log.exception("tray unavailable; close will exit")
+        return None
+
+
+def _tray_quit(icon=None, item=None, window=None) -> None:
+    global _force_exit, _tray_icon
+    _force_exit = True
+    _log.info("tray quit requested")
+    try:
+        if icon is not None:
+            icon.stop()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        if window is not None:
+            window.destroy()
+    except Exception:  # noqa: BLE001
+        _log.exception("tray destroy window failed")
+    try:
+        _tray_icon = None
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _tray_notify(text: str) -> None:
+    try:
+        if _tray_icon is not None:
+            _tray_icon.notify(text, "Lysmor")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _run_desktop(ctx: DesktopContext, url: str):
     import webview  # type: ignore
 
@@ -272,10 +346,23 @@ def _run_desktop(ctx: DesktopContext, url: str):
         snapshot()
 
     def on_closing(*_args):
+        global _force_exit
         geometry["maximized"] = bool(getattr(window, "state", {}).get("maximized") if isinstance(getattr(window, "state", None), dict) else geometry.get("maximized"))
         snapshot()
+        if not _force_exit and _tray_icon is not None:
+            try:
+                window.hide()
+                _tray_notify("Lysmor 已收进托盘，双击托盘图标可以回来。")
+                _log.info("window hidden to tray")
+            except Exception:  # noqa: BLE001
+                _log.exception("hide to tray failed")
+            return False
         _log.info("window closing")
+        return True
 
+    tray = _start_tray(window)
+    if tray is not None:
+        _log.info("close-to-tray enabled")
     for name, handler in (
         ("moved", snapshot),
         ("resized", snapshot),
@@ -347,4 +434,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 

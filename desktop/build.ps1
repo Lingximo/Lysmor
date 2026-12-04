@@ -37,6 +37,8 @@ if ($Clean) {
     --add-data "$Root\ui;ui" `
     --add-data "$Root\backend;backend" `
     --collect-all webview `
+    --collect-all pystray `
+    --collect-all PIL `
     @Paths `
     "$Root\app.py"
 
