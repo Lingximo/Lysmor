@@ -1,4 +1,4 @@
-Lysmor Desktop 安装说明
+﻿Lysmor Desktop 安装说明
 =======================
 
 重要：不要直接双击压缩包里的 Lysmor.exe。
@@ -8,7 +8,7 @@ Lysmor Desktop 安装说明
 1. 解压压缩包（解压到中文目录也可以，安装器会处理）。
 2. 双击 Install-Lysmor.cmd。
 3. 安装器会弹出文件夹选择框，默认：
-   C:\ProgramData\Lysmor
+   D:\Lysmor
    你可以改选其他目录，但必须是纯英文/ASCII 路径。
 4. 安装完成后会创建桌面快捷方式 Lysmor。
 5. 双击桌面 Lysmor 启动。
@@ -17,7 +17,7 @@ Lysmor Desktop 安装说明
 实测 PyInstaller 产物从含中文的启动目录运行时，
 创建 %LOCALAPPDATA%\Lysmor 会报 WinError 5。
 安装器会把程序放到纯 ASCII 路径，避开这个问题。
-默认安装路径 C:\ProgramData\Lysmor 不依赖用户名，中文用户名也可用。
+默认安装路径 D:\Lysmor；程序、账号、日志、内置 Hub 都在同一个文件夹，账号数据在 D:\Lysmor\data。
 
 安装器不会：
 - 上传账号、密码、DeepSeek Key

@@ -1,4 +1,4 @@
-﻿param(
+param(
     [switch]$RemoveData,
     [switch]$Yes
 )
@@ -11,8 +11,8 @@ try {
 } catch {
     $Install = $null
 }
-if (-not $Install) { $Install = Join-Path $env:ProgramData "Lysmor" }
-$Data = Join-Path $env:LOCALAPPDATA "Lysmor"
+if (-not $Install) { $Install = if (Test-Path "D:\") { "D:\Lysmor" } else { Join-Path $env:ProgramData "Lysmor" } }
+$Data = if (Test-Path (Join-Path $Install "portable.txt")) { Join-Path $Install "data" } else { Join-Path $env:LOCALAPPDATA "Lysmor" }
 $Lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Lysmor.lnk"
 
 $running = Get-Process -Name "Lysmor" -ErrorAction SilentlyContinue
@@ -39,7 +39,12 @@ if (Test-Path $Install) {
         Write-Host "拒绝删除陌生目录（未找到 Lysmor.exe）：$Install" -ForegroundColor Red
         exit 1
     }
+    if ($RemoveData -or -not (Test-Path (Join-Path $Install "portable.txt")) -or -not (Test-Path $Data)) {
     Remove-Item $Install -Recurse -Force
+} else {
+    # 便携版不删 data；只移除程序文件，账号/日志/内置 Hub 数据保留。
+    Get-ChildItem $Install -Force | Where-Object { $_.Name -ne "data" } | Remove-Item -Recurse -Force
+}
 }
 if ($RemoveData -and (Test-Path $Data)) {
     Remove-Item $Data -Recurse -Force

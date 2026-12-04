@@ -34,7 +34,7 @@ desktop\dist\Lysmor\Lysmor.exe
 - DeepSeek Key：本机 DPAPI 加密，不上传
 - 设置页：自动登录开关、修改密码、重新配置入口、退出登录
 - WELCOME TO LYSMOR：必需项通过后进入
-- 安装器：安装到 `C:\ProgramData\Lysmor`（纯 ASCII，不依赖用户名）
+- 安装器：默认安装到 `D:\Lysmor`（纯 ASCII，不依赖用户名）；程序、数据、内置 Hub 同目录
 - 卸载器：默认保留账号/Key/数据，只有 `-RemoveData` 才删数据
 
 ## 收尾清理
@@ -89,7 +89,7 @@ cd desktop
 
 ```text
 最终安装目录必须是纯 ASCII 路径
-推荐：C:\Users\<用户>\AppData\Local\Programs\Lysmor
+推荐：D:\Lysmor（安装目录内 data 子目录保存账号/日志）
 不要装到桌面上的 "AI伴侣开源版" 中文目录
 ```
 

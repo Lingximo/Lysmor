@@ -61,7 +61,7 @@ if (-not $WebView2) {
     }
 }
 
-$DefaultDestination = Join-Path $env:ProgramData "Lysmor"
+$DefaultDestination = if (Test-Path "D:\") { "D:\Lysmor" } else { Join-Path $env:ProgramData "Lysmor" }
 if (-not $Destination) {
     if ($NoPrompt) {
         $Destination = $DefaultDestination
@@ -119,7 +119,7 @@ if (Test-Path $Destination) {
 }
 
 $Parent = Split-Path -Parent $Destination
-New-Item -ItemType Directory -Path $Parent -Force | Out-Null
+if (-not (Test-Path $Parent)) { New-Item -ItemType Directory -Path $Parent -Force | Out-Null }
 $Probe = Join-Path $Parent (".lysmor-write-test-" + [Guid]::NewGuid().ToString("N"))
 try {
     New-Item -ItemType File -Path $Probe -Force | Out-Null
@@ -133,7 +133,14 @@ try {
 }
 
 $Backup = $null
+$DataStaging = $null
 if (Test-Path $Destination) {
+    # 便携版数据在安装目录的 data 下；升级时先移出，再随新程序放回。
+    if (Test-Path (Join-Path $Destination "data")) {
+        $DataStaging = "$Destination.data-" + (Get-Date -Format "yyyyMMdd-HHmmss") + "-" + [Guid]::NewGuid().ToString("N").Substring(0,6)
+        Move-Item (Join-Path $Destination "data") $DataStaging
+        Write-Host "旧数据暂存到：$DataStaging" -ForegroundColor DarkGray
+    }
     $Backup = "$Destination.bak-" + (Get-Date -Format "yyyyMMdd-HHmmss") + "-" + [Guid]::NewGuid().ToString("N").Substring(0,6)
     Move-Item $Destination $Backup
     Write-Host "旧程序已备份到：$Backup" -ForegroundColor DarkGray
@@ -144,6 +151,16 @@ try {
     Copy-Item (Join-Path $Source "*") $Destination -Recurse -Force
     $Exe = Join-Path $Destination "Lysmor.exe"
     if (-not (Test-Path $Exe)) { throw "安装后找不到 Lysmor.exe" }
+
+    # 便携布局：程序、账号、日志、窗口状态、内置 Hub 都在同一个文件夹。
+    Set-Content -Path (Join-Path $Destination "portable.txt") -Value "Lysmor portable layout" -Encoding ASCII
+    $DataDir = Join-Path $Destination "data"
+    New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
+    if ($DataStaging -and (Test-Path $DataStaging)) {
+        Copy-Item (Join-Path $DataStaging "*") $DataDir -Recurse -Force
+        Remove-Item $DataStaging -Recurse -Force
+        Write-Host "账号/日志/数据已放回：$DataDir" -ForegroundColor DarkGray
+    }
 
     $Lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Lysmor.lnk"
     if (Test-Path $Lnk) {
@@ -167,7 +184,7 @@ try {
     $Reg = "HKCU:\Software\Lysmor"
     New-Item -Path $Reg -Force | Out-Null
     Set-ItemProperty -Path $Reg -Name "InstallPath" -Value $Destination
-    Set-ItemProperty -Path $Reg -Name "Version" -Value "0.1.0"
+    Set-ItemProperty -Path $Reg -Name "Version" -Value "0.4.6"
 
     Write-Host ""
     Write-Host "Lysmor 已安装：" -ForegroundColor Green
