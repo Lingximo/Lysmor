@@ -119,7 +119,7 @@ def create_app(ctx) -> web.Application:
             "username": user.get("username", ""),
             "auto_login": auto,
             "data_dir": ctx.data_dir,
-            "version": "0.5.1",
+            "version": "0.5.2",
         })
 
     async def services_get(request):
@@ -304,13 +304,15 @@ def create_app(ctx) -> web.Application:
 
     async def static_file(request):
         name = os.path.basename(request.path)
-        if name not in ("app.css", "app.js", "icon.png"):
+        if name not in ("app.css", "app.js", "icon.png", "boot.mp4"):
             raise web.HTTPNotFound()
         return web.FileResponse(UI_DIR / name)
 
     app.router.add_get("/", index)
     app.router.add_get("/app.css", static_file)
     app.router.add_get("/app.js", static_file)
+    app.router.add_get("/icon.png", static_file)
+    app.router.add_get("/boot.mp4", static_file)
     app.router.add_get("/api/state", state)
     app.router.add_post("/api/auth/register", auth_register)
     app.router.add_post("/api/auth/login", auth_login)
@@ -328,6 +330,7 @@ def create_app(ctx) -> web.Application:
     app.router.add_post("/api/enter", enter)
     app.router.add_post("/api/open", open_link)
     return app
+
 
 
 

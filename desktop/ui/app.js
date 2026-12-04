@@ -3112,7 +3112,46 @@
    * Start
    * ------------------------------------------------------------------ */
 
+  function finishIntro() {
+    var intro = $('intro');
+    if (!intro || intro.classList.contains('is-out')) return;
+    var video = $('introVideo');
+    try { if (video) video.pause(); } catch (e) {}
+    intro.classList.add('is-out');
+    setTimeout(function () {
+      if (intro && intro.parentNode) intro.parentNode.removeChild(intro);
+    }, 700);
+  }
+
+  function playIntro() {
+    var intro = $('intro');
+    var video = $('introVideo');
+    if (!intro || !video) return;
+    var done = false;
+    var finish = function () {
+      if (done) return;
+      done = true;
+      finishIntro();
+    };
+    video.addEventListener('ended', finish, { once: true });
+    video.addEventListener('error', function () { setTimeout(finish, 350); }, { once: true });
+    var skip = $('introSkip');
+    if (skip) skip.addEventListener('click', finish);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') finish();
+    }, { once: true });
+    /* 视频异常/自动播放被拦截时不能让开机画面卡住 */
+    setTimeout(finish, 6500);
+    try {
+      var p = video.play();
+      if (p && p.catch) p.catch(function () { setTimeout(finish, 900); });
+    } catch (e) {
+      setTimeout(finish, 900);
+    }
+  }
+
   function init() {
+    playIntro();
     initEls();
     state.token = readToken();
     state.links = Object.assign({}, DEFAULT_LINKS);

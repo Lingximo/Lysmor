@@ -192,7 +192,7 @@ try {
     $Reg = "HKCU:\Software\Lysmor"
     New-Item -Path $Reg -Force | Out-Null
     Set-ItemProperty -Path $Reg -Name "InstallPath" -Value $Destination
-    Set-ItemProperty -Path $Reg -Name "Version" -Value "0.5.1"
+    Set-ItemProperty -Path $Reg -Name "Version" -Value "0.5.2"
 
     Write-Host ""
     Write-Host "Lysmor 已安装：" -ForegroundColor Green

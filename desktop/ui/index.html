@@ -11,6 +11,12 @@
 </head>
 <body data-screen="boot">
 
+  <!-- 开机动画：官方月牙海浪短片，播完/跳过/失败才显示主界面 -->
+  <div class="intro" id="intro" aria-hidden="true">
+    <video id="introVideo" src="/boot.mp4" muted playsinline preload="auto"></video>
+    <button class="intro-skip" id="introSkip" type="button">跳过</button>
+  </div>
+
   <!-- 无外链图标库：全部几何 SVG 内联在本文件 -->
   <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
     <defs>
