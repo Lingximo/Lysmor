@@ -119,7 +119,7 @@ def create_app(ctx) -> web.Application:
             "username": user.get("username", ""),
             "auto_login": auto,
             "data_dir": ctx.data_dir,
-            "version": "0.1.0",
+            "version": "0.4.3",
         })
 
     async def services_get(request):
@@ -328,3 +328,4 @@ def create_app(ctx) -> web.Application:
     app.router.add_post("/api/enter", enter)
     app.router.add_post("/api/open", open_link)
     return app
+

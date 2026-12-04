@@ -3079,6 +3079,17 @@
     });
 
     document.addEventListener('keydown', function (event) {
+      var mod = event.ctrlKey || event.metaKey;
+      if (mod && event.key === ',') {
+        event.preventDefault();
+        openSettingsScreen();
+        return;
+      }
+      if (event.key === 'F5') {
+        event.preventDefault();
+        location.reload();
+        return;
+      }
       if (event.key === 'Escape') {
         if (!els.modal.hidden) {
           event.preventDefault();

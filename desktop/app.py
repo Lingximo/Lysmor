@@ -1,16 +1,20 @@
 # -*- coding: utf-8 -*-
-"""Lysmor Desktop local server + pywebview shell.
+"""Lysmor Desktop local server + native desktop window.
 
 Run:
     python desktop/app.py
 
-The HTTP server binds 127.0.0.1 only. The UI is served from desktop/ui.
-The account/API-key data stays in %LOCALAPPDATA%\\Lysmor by default.
+The HTTP server binds 127.0.0.1 only. Account data stays under
+%LOCALAPPDATA%\\Lysmor by default. This module also provides the desktop
+lifecycle pieces real desktop apps need: one instance, remembered window
+geometry, local logs, and a readable fatal-error path.
 """
 from __future__ import annotations
 
 import asyncio
-import json
+import ctypes
+import logging
+import logging.handlers
 import os
 import secrets
 import sys
@@ -23,15 +27,21 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from aiohttp import web
+
 from backend.api import create_app
 from backend.auth import LocalAuth
 from backend.config import load_config
 from backend.consent import ConsentStore
 
 APP_NAME = "Lysmor"
+APP_VERSION = "0.4.3"
 DEFAULT_DATA_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Lysmor")
 DATA_DIR = os.environ.get("LYSMOR_DATA_DIR", DEFAULT_DATA_DIR)
 os.environ.setdefault("LYSMOR_DATA_DIR", DATA_DIR)
+
+_MUTEX_NAME = "Local\\LysmorDesktop.SingleInstance.v1"
+_mutex_handle = None
+_log = logging.getLogger("lysmor.desktop")
 
 
 class DesktopContext:
@@ -94,17 +104,221 @@ def _make_loopback_server(app: web.Application):
     return state["port"], runner, loop
 
 
+def _setup_logging(data_dir: str) -> None:
+    log_dir = os.path.join(data_dir, "logs")
+    os.makedirs(log_dir, exist_ok=True)
+    handler = logging.handlers.RotatingFileHandler(
+        os.path.join(log_dir, "desktop.log"),
+        maxBytes=1_048_576,
+        backupCount=3,
+        encoding="utf-8",
+    )
+    handler.setFormatter(logging.Formatter(
+        "%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    root = logging.getLogger()
+    root.setLevel(logging.INFO)
+    root.addHandler(handler)
+    # 不要把带 ?t= 的本地 API 令牌写进日志
+    logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
+
+
+def _message_box(text: str, title: str = APP_NAME) -> None:
+    try:
+        ctypes.windll.user32.MessageBoxW(None, text[:4000], title, 0x00000010)
+    except Exception:  # noqa: BLE001
+        print(text, file=sys.stderr)
+
+
+def _uncaught(exc_type, exc, tb) -> None:  # noqa: ANN001
+    _log.exception("uncaught exception", exc_info=(exc_type, exc, tb))
+    _message_box(
+        "Lysmor 遇到未处理的错误。\n\n"
+        "错误已经写入本机日志：\n%s\n\n"
+        "你可以关闭窗口后重新打开应用。" % os.path.join(DATA_DIR, "logs", "desktop.log"),
+        "Lysmor 错误",
+    )
+
+
+def _single_instance() -> bool:
+    """Windows named mutex. If already running, bring the existing window up."""
+    global _mutex_handle
+    if os.name != "nt":
+        return True
+    try:
+        kernel32 = ctypes.windll.kernel32
+        _mutex_handle = kernel32.CreateMutexW(None, False, _MUTEX_NAME)
+        if kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+            user32 = ctypes.windll.user32
+            hwnd = user32.FindWindowW(None, APP_NAME)
+            if hwnd:
+                user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                user32.SetForegroundWindow(hwnd)
+            return False
+        return True
+    except Exception:  # noqa: BLE001
+        _log.exception("single instance check failed; continuing")
+        return True
+
+
+def _window_state_path(data_dir: str) -> str:
+    return os.path.join(data_dir, "window.json")
+
+
+def _load_window_state(data_dir: str) -> dict:
+    try:
+        import json
+        with open(_window_state_path(data_dir), encoding="utf-8") as f:
+            d = json.load(f)
+        if not isinstance(d, dict):
+            return {}
+        out = {
+            "width": max(900, min(3000, int(d.get("width") or 1280))),
+            "height": max(700, min(2200, int(d.get("height") or 860))),
+            "maximized": bool(d.get("maximized")),
+        }
+        for key in ("x", "y"):
+            if isinstance(d.get(key), int):
+                out[key] = d[key]
+        return out
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _clamp_window_state(state: dict) -> dict:
+    if os.name != "nt" or "x" not in state or "y" not in state:
+        return state
+    try:
+        user32 = ctypes.windll.user32
+        sw = int(user32.GetSystemMetrics(0))
+        sh = int(user32.GetSystemMetrics(1))
+        x, y = int(state["x"]), int(state["y"])
+        w, h = int(state.get("width", 1280)), int(state.get("height", 860))
+        if x < -w + 160 or y < -40 or x > sw - 160 or y > sh - 80:
+            state.pop("x", None)
+            state.pop("y", None)
+    except Exception:  # noqa: BLE001
+        state.pop("x", None)
+        state.pop("y", None)
+    return state
+
+
+def _save_window_state(data_dir: str, state: dict) -> None:
+    import json
+    try:
+        os.makedirs(data_dir, exist_ok=True)
+        path = _window_state_path(data_dir)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
+    except Exception:  # noqa: BLE001
+        _log.exception("save window state failed")
+
+
+def _run_desktop(ctx: DesktopContext, url: str):
+    import webview  # type: ignore
+
+    saved = _clamp_window_state(_load_window_state(ctx.data_dir))
+    create_kwargs = {
+        "title": APP_NAME,
+        "url": url,
+        "width": saved.get("width", 1280),
+        "height": saved.get("height", 860),
+        "min_size": (900, 700),
+        "background_color": "#08090d",
+        "text_select": False,
+        "maximized": bool(saved.get("maximized")),
+    }
+    if "x" in saved and "y" in saved:
+        create_kwargs["x"] = saved["x"]
+        create_kwargs["y"] = saved["y"]
+
+    window = webview.create_window(**create_kwargs)
+    geometry = {
+        "width": int(create_kwargs["width"]),
+        "height": int(create_kwargs["height"]),
+        "maximized": bool(create_kwargs["maximized"]),
+    }
+    if "x" in create_kwargs:
+        geometry["x"] = int(create_kwargs["x"])
+        geometry["y"] = int(create_kwargs["y"])
+    state_lock = threading.Lock()
+    last_save = [0.0]
+
+    def snapshot(*_args):
+        if window is None:
+            return
+        now = time.time()
+        if now - last_save[0] < 0.35:
+            return
+        with state_lock:
+            try:
+                if not geometry.get("maximized"):
+                    w, h = int(window.width), int(window.height)
+                    x, y = int(window.x), int(window.y)
+                    if w >= 900 and h >= 700:
+                        geometry.update({"width": w, "height": h, "x": x, "y": y})
+                _save_window_state(ctx.data_dir, dict(geometry))
+                last_save[0] = now
+            except Exception:  # noqa: BLE001
+                _log.exception("snapshot window state failed")
+
+    def on_maximized(*_args):
+        geometry["maximized"] = True
+        snapshot()
+
+    def on_restored(*_args):
+        geometry["maximized"] = False
+        snapshot()
+
+    def on_closing(*_args):
+        geometry["maximized"] = bool(getattr(window, "state", {}).get("maximized") if isinstance(getattr(window, "state", None), dict) else geometry.get("maximized"))
+        snapshot()
+        _log.info("window closing")
+
+    for name, handler in (
+        ("moved", snapshot),
+        ("resized", snapshot),
+        ("maximized", on_maximized),
+        ("restored", on_restored),
+        ("closing", on_closing),
+    ):
+        try:
+            getattr(window.events, name).__iadd__(handler)
+        except Exception:  # noqa: BLE001
+            pass
+
+    _log.info("desktop window created version=%s", APP_VERSION)
+    try:
+        webview.start()
+    finally:
+        snapshot()
+        _log.info("desktop window closed")
+
+
 def main():
+    global _mutex_handle
+    os.makedirs(DATA_DIR, exist_ok=True)
+    _setup_logging(DATA_DIR)
+    sys.excepthook = _uncaught
+    _log.info("starting %s %s data=%s", APP_NAME, APP_VERSION, DATA_DIR)
+
+    if not _single_instance():
+        _log.info("second instance detected; focus requested")
+        return
+
     ctx = DesktopContext(DATA_DIR)
     app = create_app(ctx)
     port, runner, loop = _make_loopback_server(app)
     url = "http://127.0.0.1:%d/?t=%s" % (port, ctx.api_token)
     print("[Lysmor] UI:", url, flush=True)
+    _log.info("local API ready on 127.0.0.1:%d", port)
 
     try:
         import webview  # type: ignore
     except Exception:
-        print("[Lysmor] pywebview 未安装；开发模式用浏览器打开（正式包会带桌面壳）。", flush=True)
+        _log.exception("pywebview missing")
+        print("[Lysmor] pywebview 未安装；开发模式用浏览器打开。", flush=True)
         print("[Lysmor] 安装: python -m pip install pywebview", flush=True)
         if os.environ.get("LYSMOR_NO_BROWSER") != "1":
             webbrowser.open(url)
@@ -115,17 +329,15 @@ def main():
             pass
         return
 
-    window = webview.create_window(
-        "Lysmor",
-        url=url,
-        width=1280,
-        height=860,
-        min_size=(900, 700),
-        background_color="#08090d",
-        text_select=False,
-    )
     try:
-        webview.start()
+        _run_desktop(ctx, url)
+    except Exception:
+        _log.exception("desktop run failed")
+        _message_box(
+            "Lysmor 无法启动桌面窗口。\n\n"
+            "日志：%s" % os.path.join(DATA_DIR, "logs", "desktop.log"),
+            "Lysmor 启动失败",
+        )
     finally:
         try:
             loop.call_soon_threadsafe(loop.stop)
@@ -135,3 +347,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
