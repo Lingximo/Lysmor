@@ -68,6 +68,10 @@ def pick_hub_url() -> str:
     return _pick(HUB_CANDIDATES, HUB_CANDIDATES[0])
 
 
+def has_hub() -> bool:
+    return any(_probe(url)["ok"] for url in HUB_CANDIDATES)
+
+
 def pick_webchat_url() -> str:
     return _pick(WEBCHAT_CANDIDATES, WEBCHAT_CANDIDATES[0])
 

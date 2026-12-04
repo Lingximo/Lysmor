@@ -35,6 +35,7 @@ if ($Clean) {
     --name Lysmor `
     --icon "$Root\assets\icon.ico" `
     --add-data "$Root\ui;ui" `
+    --add-data "$Root\..\code\hub;hub" `
     --add-data "$Root\backend;backend" `
     --collect-all webview `
     --collect-all pystray `

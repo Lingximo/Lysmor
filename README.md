@@ -1,4 +1,4 @@
-﻿# Lysmor
+# Lysmor
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
@@ -231,7 +231,7 @@ Hub 里的「控制台」卡片只是 AstrBot 管理面板，其他卡片需要�
 
 重要边界：
 
-- 桌面壳**不启动** Hub/AstrBot/webchat；请先按下方“三步启动”启动本机服务。
+- 桌面壳检测不到 Hub 时会自动启动**内置 Hub**（127.0.0.1:8009）；已有 Hub 时优先复用。AstrBot/webchat 仍需本机服务栈。
 - 桌面壳会自动探测 Hub `9440`（现役栈）或 `8009`（开源包默认），webchat `8788` 或 `8001`，AstrBot `15769` 或 `8011`。
 - 聊天仍由本机 AstrBot 处理；AstrBot 按它自己的 AGPL 许可证由使用者自行安装。
 - 桌面壳不会读取或复制你的 Key；本机后端模式直接复用已配置的 AstrBot。

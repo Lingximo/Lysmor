@@ -17,6 +17,7 @@ import logging
 import logging.handlers
 import os
 import secrets
+import shutil
 import sys
 import threading
 import time
@@ -32,9 +33,10 @@ from backend.api import create_app
 from backend.auth import LocalAuth
 from backend.config import load_config
 from backend.consent import ConsentStore
+from backend import services as local_services
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.4.4"
+APP_VERSION = "0.4.5"
 DEFAULT_DATA_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Lysmor")
 DATA_DIR = os.environ.get("LYSMOR_DATA_DIR", DEFAULT_DATA_DIR)
 os.environ.setdefault("LYSMOR_DATA_DIR", DATA_DIR)
@@ -43,6 +45,7 @@ _MUTEX_NAME = "Local\\LysmorDesktop.SingleInstance.v1"
 _mutex_handle = None
 _tray_icon = None
 _force_exit = False
+_embedded_hub = None
 _log = logging.getLogger("lysmor.desktop")
 
 
@@ -289,6 +292,105 @@ def _tray_notify(text: str) -> None:
         pass
 
 
+def _bundled_hub_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "hub"
+    return HERE.parent / "code" / "hub"
+
+
+def _prepare_hub_home() -> Path:
+    src = _bundled_hub_dir()
+    if not (src / "server.py").is_file():
+        raise RuntimeError("bundled Hub source missing: %s" % src)
+    home = Path(DATA_DIR) / "hub"
+    shutil.copytree(
+        src,
+        home,
+        dirs_exist_ok=True,
+        ignore=shutil.ignore_patterns("key.txt", "*.pyc", "__pycache__"),
+    )
+    return home
+
+
+def _start_embedded_hub():
+    """Start the bundled Hub when no Hub is already listening.
+
+    This is the Hub UI and its read-only local API. AstrBot/chat services are
+    still the user's own stack; the desktop app does not fake them.
+    """
+    global _embedded_hub
+    if os.environ.get("LYSMOR_DISABLE_EMBEDDED_HUB") == "1":
+        _log.info("embedded Hub disabled by env")
+        return None
+    if os.environ.get("LYSMOR_FORCE_EMBEDDED_HUB") != "1" and local_services.has_hub():
+        _log.info("existing Hub detected; not starting bundled Hub")
+        return None
+
+    port = int(os.environ.get("LYSMOR_EMBEDDED_HUB_PORT", "8009"))
+    try:
+        home = _prepare_hub_home()
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("lysmor_bundled_hub_server", home / "server.py")
+        if spec is None or spec.loader is None:
+            raise RuntimeError("cannot load bundled Hub")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        hub_app = module.build_app()
+    except Exception:
+        _log.exception("embedded Hub preparation failed")
+        return None
+
+    ready = threading.Event()
+    failure = {"error": None}
+    loop = asyncio.new_event_loop()
+
+    def serve():
+        global _embedded_hub
+        asyncio.set_event_loop(loop)
+        runner = web.AppRunner(hub_app)
+        try:
+            loop.run_until_complete(runner.setup())
+            site = web.TCPSite(runner, "127.0.0.1", port)
+            loop.run_until_complete(site.start())
+            _embedded_hub = {"loop": loop, "runner": runner, "thread": threading.current_thread(), "port": port}
+            ready.set()
+            loop.run_forever()
+        except Exception as exc:  # noqa: BLE001
+            failure["error"] = str(exc)
+            ready.set()
+        finally:
+            try:
+                loop.run_until_complete(runner.cleanup())
+            except Exception:  # noqa: BLE001
+                pass
+            loop.close()
+
+    thread = threading.Thread(target=serve, name="lysmor-embedded-hub", daemon=True)
+    thread.start()
+    ready.wait(8)
+    if failure["error"] or _embedded_hub is None:
+        _log.error("embedded Hub failed: %s", failure["error"] or "not ready")
+        return None
+    _log.info("embedded Hub ready on 127.0.0.1:%d", port)
+    return _embedded_hub
+
+
+def _stop_embedded_hub() -> None:
+    global _embedded_hub
+    hub = _embedded_hub
+    if not hub:
+        return
+    _embedded_hub = None
+    try:
+        hub["loop"].call_soon_threadsafe(hub["loop"].stop)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        hub["thread"].join(timeout=5)
+    except Exception:  # noqa: BLE001
+        pass
+    _log.info("embedded Hub stopped")
+
 def _run_desktop(ctx: DesktopContext, url: str):
     import webview  # type: ignore
 
@@ -394,6 +496,11 @@ def main():
         _log.info("second instance detected; focus requested")
         return
 
+    try:
+        _start_embedded_hub()
+    except Exception:  # noqa: BLE001
+        _log.exception("starting embedded Hub failed; continuing with shell")
+
     ctx = DesktopContext(DATA_DIR)
     app = create_app(ctx)
     port, runner, loop = _make_loopback_server(app)
@@ -426,6 +533,7 @@ def main():
             "Lysmor 启动失败",
         )
     finally:
+        _stop_embedded_hub()
         try:
             loop.call_soon_threadsafe(loop.stop)
         except Exception:  # noqa: BLE001
@@ -434,5 +542,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
