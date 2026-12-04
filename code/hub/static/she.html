@@ -30,6 +30,7 @@ button{border:1px solid rgba(233,200,138,.4);border-radius:999px;background:tran
   <div class="kicker">SHE · NOW</div>
   <h1>她 · 此刻</h1>
   <p class="sub">身体、情绪与此刻的动作，只读观察。数据来自本机 <code>/api/she</code>。</p>
+  <p class="sub" id="sourceNote" style="margin-top:-20px"></p>
   <div id="main" class="grid"></div>
   <div class="section">
     <h2>她的手</h2>
@@ -72,10 +73,17 @@ button{border:1px solid rgba(233,200,138,.4);border-radius:999px;background:tran
     }
   }
   function loadMain(){
+    var run = function(data){ render(data || {}); };
     fetch('/api/she', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(data){
-      render(data && (data.data || data) || {});
+      var d = data && (data.data || data) || {};
+      var has = FIELDS.some(function(p){ return d[p[0]] !== undefined && d[p[0]] !== null && d[p[0]] !== ''; });
+      if (has) { run(d); return; }
+      throw new Error('empty');
     }).catch(function(){
-      render({});
+      /* 没有本机 she_state 时显示参考示例，不让页面空白或报错。 */
+      fetch('/static/she-state.example.json', {cache:'no-store'}).then(function(r){ return r.json(); })
+        .then(function(d){ run(d); var n=document.getElementById('sourceNote'); if(n) n.textContent='当前显示参考示例数据；接入本机 she_state.json 后会自动替换。'; })
+        .catch(function(){ run({}); });
     });
   }
   function loadHands(){

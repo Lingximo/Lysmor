@@ -1,0 +1,20 @@
+{
+  "emotion_level": "平静",
+  "energy": 0.72,
+  "hunger": 0.31,
+  "thirst": 0.28,
+  "adenosine": 0.35,
+  "cortisol": 0.22,
+  "valence": 0.61,
+  "happiness": 0.66,
+  "sadness": 0.08,
+  "lymph_edema": 0.04,
+  "lymph_tenderness": 0.02,
+  "lymph_flow": 0.55,
+  "lymph_capacity": 0.62,
+  "cycle_phase": "follicular",
+  "cycle_day": 9,
+  "activity": "在窗边发呆",
+  "activity_note": "参考示例数据",
+  "last_update": 1767020000
+}

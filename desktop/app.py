@@ -34,9 +34,10 @@ from backend.auth import LocalAuth
 from backend.config import load_config
 from backend.consent import ConsentStore
 from backend import services as local_services
+from backend import reference_hands
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.5.4"
+APP_VERSION = "0.5.5"
 def _default_data_dir() -> str:
     # 便携安装：安装目录里有 portable.txt 时，账号/日志/窗口状态/内置 Hub
     # 全部收在同一个 data 子目录，不再分散到 %LOCALAPPDATA%。
@@ -510,6 +511,14 @@ def main():
     except Exception:  # noqa: BLE001
         _log.exception("starting embedded Hub failed; continuing with shell")
 
+    try:
+        if reference_hands.start():
+            _log.info("bundled reference hands ready on 127.0.0.1:8010")
+        else:
+            _log.info("port 8010 already in use; keeping external hands service")
+    except Exception:  # noqa: BLE001
+        _log.exception("starting reference hands failed; continuing")
+
     ctx = DesktopContext(DATA_DIR)
     app = create_app(ctx)
     port, runner, loop = _make_loopback_server(app)
@@ -544,6 +553,10 @@ def main():
     finally:
         _stop_embedded_hub()
         try:
+            reference_hands.stop()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
             loop.call_soon_threadsafe(loop.stop)
         except Exception:  # noqa: BLE001
             pass
@@ -551,6 +564,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 

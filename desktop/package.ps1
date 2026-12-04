@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "0.5.4"
+    [string]$Version = "0.5.5"
 )
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -39,6 +39,7 @@ Data: local only, not included
 Compress-Archive -Path "$Package\*" -DestinationPath $Zip -CompressionLevel Optimal
 Write-Host "Package: $Zip" -ForegroundColor Green
 Write-Host "解压后双击 Install-Lysmor.cmd；安装器会弹出目录选择框，默认 D:\Lysmor（没有 D 盘时回退 ProgramData）"
+
 
 
 
