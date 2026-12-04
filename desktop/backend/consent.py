@@ -6,7 +6,7 @@ import json
 import os
 import time
 
-CONSENT_VERSION = "lysmor-desktop-1.0"
+CONSENT_VERSION = "lysmor-desktop-1.1"
 
 
 class ConsentStore:

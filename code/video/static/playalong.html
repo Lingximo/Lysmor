@@ -17,13 +17,24 @@ button.primary{background:rgba(50,110,180,.6)}
 button.danger{border-color:rgba(255,120,120,.5);background:rgba(120,40,40,.45)}
 button:disabled{opacity:.5;cursor:default}
 #tip{color:#7f93b8;font-size:12px;max-width:520px;text-align:center}
+.warning{max-width:620px;width:100%;border:1px solid rgba(255,190,110,.32);background:rgba(80,48,18,.28);
+  border-radius:14px;padding:13px 15px;color:#e8d6b8;font-size:12px;line-height:1.75}
+.warning b{color:#ffd28f}
+.warning label{display:flex;gap:8px;align-items:flex-start;margin-top:9px;cursor:pointer;color:#d8c6aa}
+.warning input{margin-top:3px;accent-color:#e9c88a}
 #log{max-width:560px;width:100%;max-height:160px;overflow:auto;background:rgba(10,18,30,.7);
   border:1px solid rgba(80,110,160,.3);border-radius:12px;padding:10px;font:12px/1.5 Consolas,monospace;color:#9fb3cc;white-space:pre-wrap}
 </style></head><body>
 <h1>陪玩</h1>
+<div id="warning" class="warning">
+  <b>使用前必读：</b>陪玩包含屏幕读取、图像识别和模拟键鼠输入。部分游戏用户协议禁止自动化、宏或第三方辅助；
+  即使不读游戏内存、不注入 DLL、不改游戏封包，也<b>不能保证不会被检测、警告、限制或封号</b>。
+  重要账号请勿开启自动按键，建议先阅读游戏条款并用小号测试。
+  <label><input type="checkbox" id="ack"> 我已阅读并理解上述风险，自行承担使用后果</label>
+</div>
 <div id="state"><span id="dot"></span><span id="label">读取中…</span></div>
 <div class="row">
-  <button id="on" class="primary">开始陪玩</button>
+  <button id="on" class="primary" disabled>开始陪玩</button>
   <button id="off">停下</button>
   <button id="panic" class="danger">紧急停</button>
 </div>
@@ -54,7 +65,9 @@ async function toggle(on){
     await refresh();
   } catch(e){ say('请求失败: '+e); }
 }
-$('#on').onclick = ()=>toggle(true);
+const ack = $('#ack');
+ack.onchange = ()=>{ $('#on').disabled = !ack.checked; };
+$('#on').onclick = ()=>{ if(!ack.checked){ say('请先勾选风险确认。'); return; } toggle(true); };
 $('#off').onclick = ()=>toggle(false);
 $('#panic').onclick = async()=>{
   try { const j = await (await fetch('/api/companion/panic',{method:'POST'})).json(); say('紧急停 → '+JSON.stringify(j).slice(0,200)); await refresh(); }
