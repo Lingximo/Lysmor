@@ -1777,6 +1777,14 @@ function goMod(id, opts){
   if (id !== 'home' && !MOD_MAP[id]) id = 'home';
   if (id === S.view && !opts.force) { updateNavActive(); return; }
   var prev = S.view;
+  if (prev === 'call' && id !== 'call') {
+    try {
+      var callFrame = document.getElementById('fr-call');
+      if (callFrame && callFrame.contentWindow) {
+        callFrame.contentWindow.postMessage({type:'lysmor-stop-capture'}, '*');
+      }
+    } catch (e) {}
+  }
   S.view = id;
   document.body.setAttribute('data-view', id);
   document.body.classList.toggle('has-module', id !== 'home');
