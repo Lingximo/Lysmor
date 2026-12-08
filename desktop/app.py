@@ -40,7 +40,7 @@ from backend import reference_hands
 from backend import fish_runtime
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.8.6"
+APP_VERSION = "0.8.7"
 def _default_data_dir() -> str:
     # 便携安装：安装目录里有 portable.txt 时，账号/日志/窗口状态/内置 Hub
     # 全部收在同一个 data 子目录，不再分散到 %LOCALAPPDATA%。

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P2-2 独立 LLM shadow 的准备：只解析本机现有 provider 配置。
+"""P2-2 独立 LLM shadow 的准备：只解析 旧聊天后端 现有 provider 配置。
 
 默认 dry-run，不发起任何外部请求、不发送聊天、不写 state/记忆。
 --live 才会调用同一 DeepSeek 兼容接口；当前阶段先保留开关，不默认执行。
@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-CONFIG = os.environ.get("FISH_LLM_CONFIG") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "llm_config.json")
+CONFIG = os.environ.get("FISH_LLM_CONFIG") or os.environ.get("FISH_LLM_CONFIG_PRIVATE") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "llm_config.json")
 STATE = os.path.join(os.environ.get("FISH_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lifekernel", "state", "life_state.json")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from standalone_prompt import build_prompt  # noqa: E402

@@ -1,3 +1,9 @@
+## v0.8.7
+
+- runtime/fish_runtime 同步当前 standalone webchat / prompt / llm / mood / memory
+- 增加 vision_gateway 与相机视觉依赖
+- 保持精简依赖下可导入，不引入私有数据/路径
+
 ## v0.8.6
 
 - 开源包视频服务同步“主对话直接带原图”：/api/look 只存帧，不再生成 caption

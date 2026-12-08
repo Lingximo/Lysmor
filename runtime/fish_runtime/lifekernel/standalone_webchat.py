@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""脱离旧聊天后端的 standalone webchat（最小文本聊天）。
+"""8791：脱离 旧聊天后端 的 standalone webchat（最小文本聊天）。
 
-不写 memory / conversations.db；不依赖旧聊天后端进程。
+不写 memory / conversations.db；不依赖 旧聊天后端 进程。
 """
 from __future__ import annotations
 
@@ -39,9 +39,6 @@ PUSH_FILE = os.path.join(ROOT, "webchat", "push_queue.jsonl")
 REMINDERS_FILE = os.path.join(ROOT, "lifekernel", "state", "standalone_reminders.json")
 PROACTIVE_STATE = os.path.join(ROOT, "lifekernel", "state", "standalone_proactive.json")
 KERNEL_QUEUE = os.path.join(ROOT, "lifekernel", "out", "mood_event_queue.jsonl")
-PROACTIVE_INTERVAL = int(os.environ.get("FISH_PROACTIVE_INTERVAL") or 1800)
-PROACTIVE_IDLE = int(os.environ.get("FISH_PROACTIVE_IDLE") or 1800)
-PROACTIVE_FORCE = os.environ.get("FISH_PROACTIVE_FORCE") == "1"
 TOKEN_STATUS = os.path.join(ROOT, "token_status.json")
 BALANCE_THRESHOLD = float(os.environ.get("FISH_BALANCE_THRESHOLD") or 10.0)
 BALANCE_INTERVAL = int(os.environ.get("FISH_BALANCE_INTERVAL") or 1800)
@@ -333,30 +330,101 @@ def _proactive_save(d):
         pass
 
 
+def _daily_proactive_count(now):
+    day = time.strftime("%Y-%m-%d", time.localtime(float(now)))
+    n = 0
+    try:
+        with open(PUSH_FILE, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                    ts = float(r.get("ts") or 0)
+                except Exception:  # noqa: BLE001
+                    continue
+                if time.strftime("%Y-%m-%d", time.localtime(ts)) == day:
+                    n += 1
+    except Exception:  # noqa: BLE001
+        pass
+    return n
+
+
+def _engine_proactive_decision(now):
+    try:
+        sys.path.insert(0, ROOT)
+        from lifekernel import initiative_bridge, initiative_chat_policy
+        rec = initiative_bridge.read_decision(now=now)
+        st = _proactive_load()
+        pol = initiative_chat_policy.decide(
+            rec, now=now,
+            last_proactive_at=float(st.get("last_at") or 0),
+            last_user_at=float(LAST_USER.get("at") or 0),
+            daily_count=_daily_proactive_count(now),
+        )
+        return rec, pol
+    except Exception:  # noqa: BLE001
+        return None, {"allow": False, "reason": "engine_error"}
+
+
+PROACTIVE_LOG = os.path.join(ROOT, "logs", "chat_proactive.jsonl")
+
+
+def _plog(obj):
+    try:
+        os.makedirs(os.path.dirname(PROACTIVE_LOG), exist_ok=True)
+        with open(PROACTIVE_LOG, "a", encoding="utf-8") as f:
+            f.write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _word_level(v, low=0.35, high=0.65):
+    v = float(v or 0)
+    if v >= high:
+        return "明显"
+    if v >= low:
+        return "有一点"
+    return "不太"
+
+
+def _proactive_prompt(rec, kind, reason):
+    drives = rec.get("drives") or {}
+    lonely = _word_level(drives.get("loneliness"))
+    clingy = _word_level(drives.get("clinginess"))
+    energy = _word_level(drives.get("energy"), low=0.25, high=0.5)
+    thirsty = _word_level(drives.get("thirst"), low=0.5, high=0.8)
+    return (
+        "你现在醒着。身体感觉：孤单%s，黏人%s，精力%s，口渴%s。"
+        "你此刻的主动冲动是：%s。原因：%s。"
+        "用你平时的语气，主动对爸爸说一句或两句，像随口聊天，不要提系统、心情数值或规则。"
+        % (lonely, clingy, energy, thirsty, kind, reason)
+    )
+
+
 def _proactive_loop():
+    """State-driven proactive: engine decides, prompt only expresses."""
+    if os.environ.get("FISH_DISABLE_PROACTIVE") == "1":
+        return
     while True:
         try:
             now = time.time()
-            st = _proactive_load()
-            last = float(st.get("last_at") or 0)
-            if now - float(LAST_USER.get("at") or now) < PROACTIVE_IDLE:
-                time.sleep(5)
-                continue
-            if now - last < PROACTIVE_INTERVAL:
-                time.sleep(5)
-                continue
-            hour = time.localtime().tm_hour
-            if not PROACTIVE_FORCE and (hour < 8 or hour >= 23):
+            rec, pol = _engine_proactive_decision(now)
+            if not pol.get("allow"):
                 time.sleep(30)
                 continue
-            reply, _, _ = _reply("（现在很安静，你想主动找爸爸说一句话。不要太长，像平时聊天。）")
+            chosen = rec.get("chosen_intent") or {}
+            kind = pol.get("intent") or chosen.get("intent_kind") or "seek_connection"
+            reasons = chosen.get("reasons") or []
+            reason = "；".join(str(x) for x in reasons[:3])
+            prompt = _proactive_prompt(rec, kind, reason)
+            reply, _, _ = _reply(prompt)
             reply = _clean(reply).strip()
             if reply:
                 _push_append(reply)
-                _proactive_save({"last_at": now, "text": reply[:120]})
-        except Exception:
-            pass
-        time.sleep(15)
+                _proactive_save({"last_at": now, "text": reply[:120], "intent": kind})
+                _plog({"at": "%.0f" % now, "action": "sent", "intent": kind})
+        except Exception as exc:  # noqa: BLE001
+            _plog({"at": "%.0f" % time.time(), "action": "error", "err": str(exc)[:200]})
+        time.sleep(30)
 
 
 def _memfix(text):

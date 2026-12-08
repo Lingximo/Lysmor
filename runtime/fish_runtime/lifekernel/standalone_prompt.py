@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """P2-1：独立 prompt 预览。
 
-不依赖旧聊天后端，不调 LLM，不写 state/记忆。
+不依赖 旧聊天后端，不调 LLM，不写 state/记忆。
 读取 canonical state，用纯 prompt core 生成 bridge 会注入的同一段 prompt。
 
 失败判据：
