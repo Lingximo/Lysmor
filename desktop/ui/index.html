@@ -341,6 +341,37 @@
         </div>
       </section>
 
+      <!-- 3 · 鱼鱼初始化 -->
+      <section class="screen screen--flow" data-screen="fish" hidden aria-labelledby="fish-title">
+        <div class="flow-shell flow-shell--wide">
+          <header class="screen-head">
+            <div>
+              <p class="eyebrow">STEP 03 · FISH</p>
+              <h2 class="screen-title" id="fish-title">先认识你的鱼鱼</h2>
+              <p class="screen-lede">已有鱼鱼可以迁移；没有鱼鱼会从你给的人设词生成记忆、关系、生理初始值和信念。</p>
+            </div>
+          </header>
+          <div class="panel">
+            <style>
+              #fishPanel label{display:block;margin:0 0 10px;color:#9ab4b8;font-size:13px}
+              #fishPanel input,#fishPanel textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;background:#101a21;color:#dceeee;border:1px solid #24414a;border-radius:7px;padding:9px 10px;font:13px/1.5 "Microsoft YaHei UI",system-ui,sans-serif}
+              #fishPanel textarea{resize:vertical}
+              #fishPanel .btn{display:inline-block;width:auto;margin-top:4px}
+            </style>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <button type="button" class="btn btn-primary" id="fishExisting"><span class="btn-label">已有鱼鱼</span></button>
+              <button type="button" class="btn btn-ghost" id="fishFresh"><span class="btn-label">没有鱼鱼，第一次养</span></button>
+              <button type="button" class="btn btn-ghost" id="fishSkip"><span class="btn-label">先跳过，之后再说</span></button>
+            </div>
+            <div id="fishPanel" style="margin-top:18px" hidden></div>
+          </div>
+          <div class="alert alert--inline" id="fishAlert" role="alert" aria-live="assertive" hidden>
+            <svg class="icon alert-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"></use></svg>
+            <p class="alert-text"></p>
+          </div>
+        </div>
+      </section>
+
       <!-- 3 · 环境检查 -->
       <section class="screen screen--flow" data-screen="checks" hidden aria-labelledby="checks-title">
         <div class="flow-shell flow-shell--wide">
@@ -695,6 +726,21 @@
                 </div>
               </header>
               <p class="settings-privacy">账号、密码哈希、会话凭据与 DeepSeek Key 都保存在本机数据目录，Key 使用 Windows DPAPI 加密。Lysmor 不上传密码、Key 或聊天内容，也没有云端账号；删除本机数据后无法找回。设置页不会把令牌或密钥写入浏览器存储。</p>
+            </article>
+
+            <article class="settings-card settings-card--wide panel" aria-labelledby="settingsSyncTitle">
+              <header class="settings-card-head">
+                <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"></use></svg></span>
+                <div>
+                  <h3 id="settingsSyncTitle">加密同步</h3>
+                  <p class="settings-sub">把自己的鱼鱼数据导出为密码加密包</p>
+                </div>
+              </header>
+              <p class="settings-privacy">导出的 .fishpack.enc 只保存在本机 data/onboarding，不经过 Lysmor 服务器。密码不会保存，忘记密码无法恢复。</p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+                <button type="button" class="btn btn-ghost" id="btnExportEnc">导出加密包</button>
+                <span class="settings-link-status" id="syncExportStatus"></span>
+              </div>
             </article>
           </div>
 

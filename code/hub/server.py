@@ -26,8 +26,10 @@ from aiohttp import web
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "static")
-KEY_PATH = os.path.join(HERE, "key.txt")
-PORT = 8009
+KEY_PATH = os.environ.get("LYSMOR_HUB_KEY") or os.path.join(HERE, "key.txt")
+PORT = int(os.environ.get("LYSMOR_HUB_PORT") or 8009)
+RUNTIME_HEALTH_URL = os.environ.get("LYSMOR_RUNTIME_HEALTH") or "http://127.0.0.1:8898/health"
+RUNTIME_CONTROL_URL = os.environ.get("LYSMOR_RUNTIME_CONTROL") or "http://127.0.0.1:8898"
 
 DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
 STATE = os.path.join(DATA_DIR, "state", "mood_state.json")
@@ -261,15 +263,106 @@ async def api_ping(request):
     return web.json_response({"ok": True, "ts": int(time.time())})
 
 
+RUNTIME_PAGE = """<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lysmor Runtime</title>
+<style>
+body{margin:0;background:#0b1117;color:#dceeee;font-family:system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:760px;margin:8vh auto;padding:0 22px}
+h1{font-size:22px;color:#f3d9a8;letter-spacing:.06em}
+.muted{color:#8fa4a8;font-size:13px}
+.card{margin-top:18px;padding:18px;border:1px solid #24414a;border-radius:10px;background:#101a21}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #1c3038}
+.row:first-child{border-top:0}
+.ok{color:#8fe3c0}.bad{color:#ff9b9b}.name{font-weight:600}
+pre{margin-top:14px;white-space:pre-wrap;word-break:break-all;color:#9ab4b8;font-size:12px}
+</style></head><body><main>
+<h1>LYSMOR · RUNTIME</h1>
+<p class="muted">本地鱼鱼运行时状态。数据只在本机。</p>
+<div class="card" id="root">读取中…</div>
+<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+  <button onclick="ctrl('start')">启动</button>
+  <button onclick="ctrl('restart')">重启</button>
+  <button onclick="ctrl('stop')">停止</button>
+</div>
+<pre id="raw"></pre>
+<script>
+async function tick(){
+  var root=document.getElementById('root');
+  try{
+    var r=await fetch('/api/status',{cache:'no-store'});
+    var st=await r.json();
+    var rt=st.runtime||{};
+    var svc=rt.services||[];
+    var h='<div class="row"><span class="name">Runtime</span><span class="'+(rt.ok?'ok':'bad')+'">'+(rt.ok?'健康':'不可用')+'</span></div>';
+    h+='<div class="row"><span>模式</span><span>'+(rt.mode||'-')+'</span></div>';
+    svc.forEach(function(s){
+      h+='<div class="row"><span>'+s.name+' · '+s.port+'</span><span class="'+(s.health?'ok':'bad')+'">'+(s.health?'在线':'离线')+' · restarts '+(s.restarts||0)+'</span></div>';
+    });
+    if(!svc.length) h+='<div class="row"><span>服务</span><span class="bad">未配置</span></div>';
+    root.innerHTML=h;
+    document.getElementById('raw').textContent='';
+  }catch(e){
+    root.innerHTML='<div class="row"><span class="name">Runtime</span><span class="bad">读取失败</span></div>';
+  }
+}
+async function ctrl(action){
+  var raw=document.getElementById('raw');
+  raw.textContent='执行 '+action+' …';
+  try{
+    var r=await fetch('/api/runtime/'+action,{method:'POST'});
+    var j=await r.json();
+    raw.textContent=JSON.stringify(j,null,1).slice(0,1800);
+    setTimeout(tick,800);
+  }catch(e){ raw.textContent='控制失败: '+e; }
+}
+tick(); setInterval(tick,3000);
+</script></main></body></html>"""
+
+
+async def runtime_page(request):
+    return web.Response(text=RUNTIME_PAGE, content_type="text/html")
+
+
+async def runtime_health():
+    try:
+        timeout = aiohttp.ClientTimeout(total=2)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(RUNTIME_HEALTH_URL) as resp:
+                if resp.status != 200:
+                    return {"ok": False, "status": resp.status}
+                data = await resp.json(content_type=None)
+                return data if isinstance(data, dict) else {"ok": False, "bad": "non-object"}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:160]}
+
+
+async def runtime_control(request):
+    action = str(request.match_info.get("action") or "")
+    if action not in ("start", "stop", "restart"):
+        return web.json_response({"ok": False, "error": "bad_action"}, status=400)
+    try:
+        timeout = aiohttp.ClientTimeout(total=15)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.post(RUNTIME_CONTROL_URL.rstrip("/") + "/" + action) as resp:
+                data = await resp.json(content_type=None)
+                return web.json_response(data, status=resp.status)
+    except Exception as exc:
+        return web.json_response({"ok": False, "error": str(exc)[:200]}, status=502)
+
+
 async def api_status(request):
     # 端口逐个 connect 最坏能串行阻塞数秒；并发探测，别把整个 Hub 卡住。
     oks = await asyncio.gather(*[asyncio.to_thread(port_ok, p) for _, p in SERVICES])
     services = [{"name": n, "port": p, "ok": bool(ok)}
                 for (n, p), ok in zip(SERVICES, oks)]
+    runtime = await runtime_health()
     art_n = await asyncio.to_thread(lambda: len(art_list()))
     return web.json_response({
         "ok": True,
         "services": services,
+        "runtime": runtime,
         "her": her_state(),
         "memory": mem_count(),
         "self": self_ctx(),
@@ -540,6 +633,8 @@ def build_app():
     app.router.add_get("/api/search", api_bsearch)
     app.router.add_get("/api/ping", api_ping)
     app.router.add_get("/api/status", api_status)
+    app.router.add_get("/runtime", runtime_page)
+    app.router.add_post("/api/runtime/{action}", runtime_control)
     app.router.add_get("/api/art", api_art)
     app.router.add_get("/api/camera_source", api_camera_source)
     app.router.add_post("/api/camera_source", api_camera_source)

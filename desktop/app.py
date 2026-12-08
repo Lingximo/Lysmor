@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import ctypes
+import json
 import logging
 import logging.handlers
 import os
@@ -35,9 +36,10 @@ from backend.config import load_config
 from backend.consent import ConsentStore
 from backend import services as local_services
 from backend import reference_hands
+from backend import fish_runtime
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.6.0"
+APP_VERSION = "0.7.3"
 def _default_data_dir() -> str:
     # 便携安装：安装目录里有 portable.txt 时，账号/日志/窗口状态/内置 Hub
     # 全部收在同一个 data 子目录，不再分散到 %LOCALAPPDATA%。
@@ -495,6 +497,28 @@ def _run_desktop(ctx: DesktopContext, url: str):
         _log.info("desktop window closed")
 
 
+def _fish_binding():
+    path = os.path.join(DATA_DIR, "fish_binding.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict) and data.get("mode") == "external":
+            return data
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _external_fish_ok(binding: dict) -> bool:
+    import urllib.request
+    url = str(binding.get("health_url") or "http://127.0.0.1:8788/api/health")
+    try:
+        with urllib.request.urlopen(url, timeout=3) as r:
+            return int(r.status) == 200
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def main():
     global _mutex_handle
     os.makedirs(DATA_DIR, exist_ok=True)
@@ -505,6 +529,27 @@ def main():
     if not _single_instance():
         _log.info("second instance detected; focus requested")
         return
+
+    binding = _fish_binding()
+    if binding:
+        if _external_fish_ok(binding):
+            _log.info("fish runtime bound to external data: %s", binding.get("root") or "")
+            os.environ["LYSMOR_RUNTIME_HEALTH"] = str(binding.get("health_url") or "http://127.0.0.1:8788/api/health")
+            os.environ["LYSMOR_FISH_BOUND_ROOT"] = str(binding.get("root") or "")
+            os.environ["LYSMOR_FISH_MODE"] = "external"
+        else:
+            _log.warning("fish binding configured but external runtime is unhealthy: %s", binding.get("health_url") or "")
+    elif os.environ.get("LYSMOR_DISABLE_FISH_RUNTIME") != "1":
+        try:
+            if fish_runtime.start(DATA_DIR, port=int(os.environ.get("LYSMOR_FISH_PORT") or 8788), logger=_log):
+                _log.info("fish_runtime started")
+            else:
+                _log.warning("fish_runtime not started; continuing with shell")
+        except Exception:  # noqa: BLE001
+            _log.exception("starting fish_runtime failed; continuing with shell")
+
+    # Hub's runtime card reads the embedded fish runtime health directly.
+    os.environ.setdefault("LYSMOR_RUNTIME_HEALTH", "http://127.0.0.1:%d/api/health" % int(os.environ.get("LYSMOR_FISH_PORT") or 8788))
 
     try:
         _start_embedded_hub()

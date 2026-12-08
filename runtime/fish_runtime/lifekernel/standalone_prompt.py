@@ -1,0 +1,78 @@
+# -*- coding: utf-8 -*-
+"""P2-1：独立 prompt 预览。
+
+不依赖 AstrBot，不调 LLM，不写 state/记忆。
+读取 canonical state，用纯 prompt core 生成 bridge 会注入的同一段 prompt。
+
+失败判据：
+- canonical state 不存在/不是 object
+- prompt 生成异常
+- 与 bridge 同 state 的 prompt hash 不一致（人工对比时）
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+import random
+import sys
+
+ROOT = os.environ.get("FISH_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_STATE = os.path.join(ROOT, "lifekernel", "state", "life_state.json")
+CORE = os.path.join(ROOT, "lifekernel", "mood_prompt_core.py")
+
+
+def load_core(path: str):
+    spec = importlib.util.spec_from_file_location("fish_prompt_core", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def build_prompt(state_path: str) -> str:
+    with open(state_path, encoding="utf-8") as f:
+        state = json.load(f)
+    if not isinstance(state, dict):
+        raise ValueError("state 不是 object")
+    mod = load_core(CORE)
+    obj = mod.DafeiyuMood.__new__(mod.DafeiyuMood)
+    obj.state_path = state_path
+    obj.conf = {}
+    st = obj._load()
+    v, e, c, i, l, _ = obj._derived(st)
+    target = obj._pick_target(v, e, c, i, l, st)
+    return obj._prompt(st, target)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--state", default=DEFAULT_STATE)
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--seed", type=int, default=None)
+    args = ap.parse_args()
+    if args.seed is not None:
+        random.seed(args.seed)
+    try:
+        prompt = build_prompt(args.state)
+    except Exception as exc:  # noqa: BLE001
+        print(json.dumps({"ok": False, "error": str(exc), "state": args.state},
+                         ensure_ascii=False))
+        return 2
+    payload = {
+        "ok": True,
+        "state": os.path.abspath(args.state),
+        "len": len(prompt),
+        "sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+        "prefix": prompt[:24],
+    }
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False))
+    else:
+        print(json.dumps(payload, ensure_ascii=False, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

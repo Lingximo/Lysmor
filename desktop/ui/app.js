@@ -15,7 +15,7 @@
     watt: 'https://steampp.net/',
     license: 'https://www.gnu.org/licenses/agpl-3.0.html'
   };
-  var SCREEN_STEP = { login: 1, consent: 2, checks: 3, deepseek: 4, components: 5, welcome: 6 };
+  var SCREEN_STEP = { login: 1, consent: 2, fish: 3, checks: 4, deepseek: 5, components: 6, welcome: 7 };
   var HUB_URL = 'http://127.0.0.1:9440/';
   var WEBCHAT_BASE = 'http://127.0.0.1:8788';
   var MODULES = {
@@ -297,6 +297,8 @@
     els.btnSettingsWatt = $('btnSettingsWatt');
     els.deepseekStatusChip = $('deepseekStatusChip');
     els.btnSettingsBack = $('btnSettingsBack');
+    els.btnExportEnc = $('btnExportEnc');
+    els.syncExportStatus = $('syncExportStatus');
     els.btnSettingsLogout = $('btnSettingsLogout');
 
     els.modal = $('modal');
@@ -586,6 +588,11 @@
       return;
     }
 
+    if (data.onboarding && !data.onboarding.initialized && !data.onboarding.skipped) {
+      showFishScreen();
+      return;
+    }
+
     showBoot('正在检查本机环境…');
     if (!state.checks.ready) {
       var checked = await refreshChecks({ silent: true });
@@ -778,6 +785,11 @@
       return;
     }
 
+    if (data.onboarding && !data.onboarding.initialized && !data.onboarding.skipped) {
+      showFishScreen();
+      return;
+    }
+
     showScreen('checks');
     renderChecks();
     var checked = await refreshChecks({ silent: true });
@@ -787,6 +799,155 @@
       return;
     }
     if (state.checks.ready) showWelcomeScreen();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Fish onboarding
+   * ------------------------------------------------------------------ */
+
+  function fishEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function showFishScreen() {
+    if (!els.fishPanel) {
+      els.fishPanel = $('fishPanel');
+    }
+    if (els.fishPanel) els.fishPanel.hidden = true;
+    showScreen('fish');
+  }
+
+  async function fishSkipOnboarding() {
+    var res = await api('/api/onboarding/skip', { method:'POST', body:{} });
+    if (!res.ok) { showAlert($('fishAlert'), '跳过失败，请重试。'); return; }
+    toast('已跳过初始化，之后可以在设置里再导入。', 'warn', 6000);
+    showScreen('checks'); renderChecks(); refreshChecks({ silent:true }).then(renderChecks);
+  }
+
+  function fishFreshPanel() {
+    var panel = $('fishPanel');
+    panel.hidden = false;
+    panel.innerHTML = ''
+      + '<div style="display:grid;gap:10px;max-width:620px">'
+      + '<label>鱼鱼名字<input class="input" id="fishName" placeholder="例如：小鱼"></label>'
+      + '<label>人设词<textarea class="input" id="fishPersona" rows="4" placeholder="她是什么样的；不要只写标签，写具体习惯/经历/关系"></textarea></label>'
+      + '<label>和你的关系<input class="input" id="fishRelation" placeholder="例如：女儿和爸爸 / 陪伴伙伴"></label>'
+      + '<label>她怎么称呼你<input class="input" id="fishAddress" placeholder="例如：爸爸"></label>'
+      + '<label>世界观/背景（可选）<textarea class="input" id="fishWorld" rows="2"></textarea></label>'
+      + '<label>边界/禁忌（可选）<textarea class="input" id="fishBounds" rows="2"></textarea></label>'
+      + '<button type="button" class="btn btn-primary" id="fishGen">生成预览</button>'
+      + '</div><div id="fishPreview" style="margin-top:14px"></div>';
+    $('fishGen').onclick = fishGenerate;
+  }
+
+  async function fishGenerate() {
+    var btn = $('fishGen');
+    var alertBox = $('fishAlert');
+    setLoading(btn, true);
+    var fields = {
+      name: ($('fishName').value || '').trim(),
+      persona_words: ($('fishPersona').value || '').trim(),
+      relationship: ($('fishRelation').value || '').trim(),
+      user_address: ($('fishAddress').value || '').trim(),
+      world: ($('fishWorld').value || '').trim(),
+      boundaries: ($('fishBounds').value || '').trim()
+    };
+    var res = await api('/api/onboarding/preview', { method:'POST', body:{mode:'fresh', fields:fields}, timeout:120000 });
+    setLoading(btn, false);
+    if (!res.ok) {
+      showAlert(alertBox, friendlyError(res.data, '生成失败，请检查 API Key 后重试。'));
+      return;
+    }
+    state.fishSeed = res.data.seed;
+    var p = $('fishPreview');
+    p.innerHTML = '<div class="alert alert--inline is-ok"><p class="alert-text">预览已生成：'
+      + fishEsc(res.data.validate && res.data.validate.ok ? '校验通过' : '校验未通过')
+      + '</p></div><button type="button" class="btn btn-primary" id="fishCommit">确认并写入</button>';
+    $('fishCommit').onclick = fishCommit;
+  }
+
+  async function fishCommit() {
+    var btn = $('fishCommit');
+    setLoading(btn, true);
+    var res = await api('/api/onboarding/commit', { method:'POST', body:{mode:'fresh', confirm:true, seed:state.fishSeed}, timeout:60000 });
+    setLoading(btn, false);
+    if (!res.ok) {
+      showAlert($('fishAlert'), friendlyError(res.data, '写入失败，请重试。'));
+      return;
+    }
+    toast('鱼鱼初始数据已写入。', 'ok');
+    showScreen('checks'); renderChecks(); refreshChecks({ silent:true }).then(renderChecks);
+  }
+
+  function fishExistingPanel() {
+    var panel = $('fishPanel');
+    panel.hidden = false;
+    panel.innerHTML = '<p class="subtext">可以自动查找本机已有的鱼鱼，也可以把 .fishpack 解压到 <code>onboarding\\staging</code>。</p>'
+      + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">'
+      + '<button type="button" class="btn btn-primary" id="fishDiscover">自动查找本机鱼鱼</button>'
+      + '<button type="button" class="btn btn-ghost" id="fishPrevExisting">预览迁移</button>'
+      + '<button type="button" class="btn btn-ghost" id="fishCommitExisting">确认导入</button>'
+      + '</div><div id="fishCandidates" style="margin:12px 0"></div>'
+      + '<div id="fishExistingPreview" style="margin-top:14px"></div>';
+    $('fishDiscover').onclick = fishDiscover;
+    $('fishPrevExisting').onclick = fishPreviewExisting;
+    $('fishCommitExisting').onclick = fishCommitExisting;
+  }
+
+  async function fishDiscover() {
+    var box = $('fishCandidates');
+    box.innerHTML = '正在扫描桌面/文档/下载和本机常见位置…';
+    var res = await api('/api/onboarding/discover', { timeout: 120000 });
+    if (!res.ok) { box.textContent = '扫描失败。'; return; }
+    var list = res.data.candidates || [];
+    if (!list.length) { box.textContent = '没有找到明显的鱼鱼数据。可以手动选择 .fishpack 文件。'; return; }
+    box.innerHTML = '<p class="subtext">找到 ' + list.length + ' 个候选，点击一个导入：</p>';
+    list.forEach(function (item) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'settings-link';
+      b.style.width = '100%';
+      b.style.margin = '4px 0';
+      b.innerHTML = '<span class="settings-link-copy"><strong>' + fishEsc(item.path) + '</strong><em>'
+        + fishEsc(item.kind) + ' · 置信度 ' + item.confidence + ' · ' + fishEsc(item.mtime) + '</em></span>';
+      b.onclick = function () { fishStageCandidate(item); };
+      box.appendChild(b);
+    });
+  }
+
+  async function fishStageCandidate(item) {
+    var pass = '';
+    if (String(item.path).toLowerCase().endsWith('.fishpack.enc')) {
+      pass = window.prompt('这个包已加密，请输入同步密码') || '';
+      if (!pass) return;
+    }
+    var res = await api('/api/onboarding/stage-candidate', {
+      method: 'POST',
+      body: { path: item.path, password: pass },
+      timeout: 120000
+    });
+    if (!res.ok) {
+      showAlert($('fishAlert'), friendlyError(res.data, '导入候选失败。'));
+      return;
+    }
+    toast('已放入 staging，开始预览。', 'ok');
+    await fishPreviewExisting();
+  }
+
+  async function fishPreviewExisting() {
+    var res = await api('/api/onboarding/preview', { method:'POST', body:{mode:'existing'}, timeout:30000 });
+    var box = $('fishExistingPreview');
+    if (!res.ok) { showAlert($('fishAlert'), friendlyError(res.data, '预览失败。')); return; }
+    box.innerHTML = '<pre class="code">' + fishEsc(JSON.stringify(res.data, null, 1)) + '</pre>';
+  }
+
+  async function fishCommitExisting() {
+    var res = await api('/api/onboarding/commit', { method:'POST', body:{mode:'existing', confirm:true}, timeout:60000 });
+    if (!res.ok) { showAlert($('fishAlert'), friendlyError(res.data, '导入失败，请重试。')); return; }
+    toast('已有鱼鱼数据已导入。', 'ok');
+    showScreen('checks'); renderChecks(); refreshChecks({ silent:true }).then(renderChecks);
   }
 
   /* ------------------------------------------------------------------ *
@@ -810,8 +971,7 @@
       return;
     }
     toast('已记录你的同意决定。', 'ok');
-    showScreen('checks');
-    renderChecks();
+    showFishScreen();
     var checked = await refreshChecks({ silent: true });
     renderChecks();
     if (!checked.ok) {
@@ -2899,6 +3059,12 @@
 
     els.btnAgree.addEventListener('click', agreeConsent);
     els.btnRefuse.addEventListener('click', askRefuse);
+    var fishExisting = $('fishExisting');
+    var fishFresh = $('fishFresh');
+    if (fishExisting) fishExisting.addEventListener('click', fishExistingPanel);
+    if (fishFresh) fishFresh.addEventListener('click', fishFreshPanel);
+    var fishSkip = $('fishSkip');
+    if (fishSkip) fishSkip.addEventListener('click', fishSkipOnboarding);
 
     els.btnRecheck.addEventListener('click', runRecheck);
     els.btnChecksNext.addEventListener('click', function () {
@@ -2992,6 +3158,7 @@
       openComponentsScreen('settings');
     });
     if (els.btnSettingsBack) els.btnSettingsBack.addEventListener('click', leaveSettings);
+    if (els.btnExportEnc) els.btnExportEnc.addEventListener('click', exportEncryptedSync);
     if (els.btnSettingsLogout) els.btnSettingsLogout.addEventListener('click', askLogout);
 
     document.addEventListener('click', function (event) {
@@ -3082,6 +3249,21 @@
     } catch (e) {
       setTimeout(finish, 900);
     }
+  }
+
+  async function exportEncryptedSync() {
+    var btn = $('btnExportEnc');
+    var status = $('syncExportStatus');
+    var pass = window.prompt('设置同步密码（至少 6 位，不会保存）');
+    if (!pass) return;
+    if (pass.length < 6) { showAlert($('settingsAlert'), '同步密码至少 6 位。'); return; }
+    setLoading(btn, true);
+    var res = await api('/api/onboarding/export-encrypted', { method:'POST', body:{password:pass}, timeout:60000 });
+    setLoading(btn, false);
+    if (!res.ok) { showAlert($('settingsAlert'), friendlyError(res.data, '导出失败，请确认已初始化鱼鱼数据。')); return; }
+    var path = (res.data.encrypted && res.data.encrypted.encrypted) || '';
+    if (status) status.textContent = '已导出：' + path;
+    toast('加密同步包已导出。', 'ok', 6000);
   }
 
   function init() {

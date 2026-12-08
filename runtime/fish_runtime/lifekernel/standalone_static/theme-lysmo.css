@@ -1,0 +1,197 @@
+/* Lysmor · 星海主题（Lysmor / 小鱼 App v2）
+   用途：Hub 主界面与各功能页共享的「星海」视觉层。
+   只做：tokens + 背景氛围 + 基础排版/控件统一；
+   各页面自己的布局样式仍由页面原有 CSS 决定，页面可在此文件之后追加覆盖。 */
+
+:root {
+  --lysmo-void: #03080f;
+  --lysmo-night: #051422;
+  --lysmo-deep: #07202f;
+  --lysmo-sea: #0a2f42;
+  --lysmo-sea-2: #0d4156;
+
+  --lysmo-ink: #e6eef5;
+  --lysmo-ink-2: #9fb3c2;
+  --lysmo-ink-3: #63798a;
+
+  --lysmo-moon: #e9c88a;
+  --lysmo-moon-2: #f5e3bb;
+  --lysmo-moon-soft: rgba(233, 200, 138, .12);
+  --lysmo-teal: #7fd8d0;
+  --lysmo-teal-soft: rgba(127, 216, 208, .10);
+
+  --lysmo-line: rgba(230, 238, 245, .09);
+  --lysmo-line-2: rgba(230, 238, 245, .18);
+
+  --lysmo-serif: "Source Han Serif SC", "Source Han Serif SC Heavy", "STSong", "SimSun", Georgia, serif;
+  --lysmo-sans: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  --lysmo-tech: "Bahnschrift", "Segoe UI Variable", "Segoe UI", sans-serif;
+  --lysmo-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+}
+
+html, body {
+  background-color: var(--lysmo-void) !important;
+  color: var(--lysmo-ink) !important;
+  font-family: var(--lysmo-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background:
+    radial-gradient(1200px 720px at 78% -12%, rgba(233, 200, 138, .055), transparent 62%),
+    radial-gradient(1000px 620px at 12% 6%, rgba(127, 216, 208, .045), transparent 60%),
+    linear-gradient(180deg, #03080f 0%, #051422 44%, #07202f 68%, #0a2f42 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* 星层 + 海面光：放在内容后面，不参与布局 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.4px 1.4px at 12% 14%, rgba(230, 238, 245, .72), transparent 60%),
+    radial-gradient(1px 1px at 28% 8%, rgba(230, 238, 245, .55), transparent 60%),
+    radial-gradient(1.6px 1.6px at 44% 18%, rgba(230, 238, 245, .48), transparent 60%),
+    radial-gradient(1px 1px at 63% 9%, rgba(230, 238, 245, .60), transparent 60%),
+    radial-gradient(1.8px 1.8px at 80% 16%, rgba(230, 238, 245, .52), transparent 60%),
+    radial-gradient(1px 1px at 92% 7%, rgba(230, 238, 245, .40), transparent 60%),
+    radial-gradient(1.2px 1.2px at 7% 33%, rgba(230, 238, 245, .34), transparent 60%),
+    radial-gradient(1px 1px at 21% 27%, rgba(230, 238, 245, .28), transparent 60%),
+    radial-gradient(1.2px 1.2px at 55% 31%, rgba(230, 238, 245, .26), transparent 60%),
+    radial-gradient(1px 1px at 72% 26%, rgba(230, 238, 245, .30), transparent 60%),
+    radial-gradient(1.2px 1.2px at 88% 34%, rgba(230, 238, 245, .24), transparent 60%),
+    radial-gradient(1px 1px at 36% 40%, rgba(230, 238, 245, .20), transparent 60%);
+  opacity: .9;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34vh;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(80% 120% at 50% 118%, rgba(233, 200, 138, .085), transparent 70%),
+    linear-gradient(180deg, transparent 0%, rgba(10, 47, 66, .24) 62%, rgba(10, 47, 66, .40) 100%);
+}
+
+h1, h2, h3, .h1, .title {
+  color: var(--lysmo-ink) !important;
+  font-family: var(--lysmo-serif);
+  font-weight: 500 !important;
+  letter-spacing: .01em;
+}
+
+a {
+  color: var(--lysmo-moon);
+}
+
+a:hover {
+  color: var(--lysmo-moon-2);
+}
+
+::selection {
+  background: rgba(233, 200, 138, .22);
+  color: var(--lysmo-ink);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(230, 238, 245, .14);
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 公共顶栏 / 工具条 / HUD：统一成深海玻璃 */
+header,
+.top,
+.topbar,
+.hud-bar,
+.navbar,
+.toolbar,
+footer {
+  border-color: var(--lysmo-line) !important;
+}
+
+header,
+.top,
+.topbar,
+.hud-bar,
+.navbar,
+.toolbar {
+  background: rgba(5, 20, 34, .58) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* 公共输入控件 */
+input,
+textarea,
+select {
+  background: rgba(7, 32, 47, .55) !important;
+  color: var(--lysmo-ink) !important;
+  border-color: var(--lysmo-line-2) !important;
+  font-family: var(--lysmo-sans);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--lysmo-ink-3) !important;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline-color: var(--lysmo-moon) !important;
+  border-color: var(--lysmo-moon) !important;
+}
+
+/* 公共小标签 */
+.chip,
+.badge,
+.hud-chip,
+.tag,
+.pill {
+  border-color: var(--lysmo-line) !important;
+  color: var(--lysmo-ink-2) !important;
+  background: rgba(7, 32, 47, .42) !important;
+}
+
+/* 暖金强调的轻量按钮（页面自己的主按钮可继续用原样式） */
+.btn.primary,
+button.primary,
+.primary {
+  background: var(--lysmo-moon) !important;
+  color: #101820 !important;
+  border-color: var(--lysmo-moon) !important;
+}
+
+/* 深海面板 */
+.card,
+.panel,
+.box,
+.pane {
+  border-color: var(--lysmo-line) !important;
+}
+
+/* 尊重减弱动效 */
+@media (prefers-reduced-motion: reduce) {
+  html, body,
+  body::before,
+  body::after {
+    background-attachment: initial !important;
+  }
+}

@@ -2,6 +2,8 @@
 """Local HTTP API for the Lysmor desktop shell."""
 from __future__ import annotations
 
+import asyncio
+import json
 import os
 import time
 import webbrowser
@@ -9,7 +11,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import chat, checker, live, services
+from . import chat, checker, fish_discover, fish_onboarding, live, services
 from .config import get_deepseek_key, load_config, save_config, set_deepseek_key
 
 UI_DIR = Path(__file__).resolve().parent.parent / "ui"
@@ -34,6 +36,28 @@ def _safe_config():
         "deepseek_configured": configured,
         "api_base": c.get("api_base") or "https://api.deepseek.com",
     }
+
+
+def _onboarding_status(ctx):
+    root = os.path.join(ctx.data_dir, "fish_runtime")
+    identity = os.path.join(root, "state", "persona", "identity.txt")
+    anchor = os.path.join(root, "state", "persona", "identity_anchor.txt")
+    initialized = os.path.isfile(identity) or os.path.isfile(anchor)
+    skipped = os.path.isfile(os.path.join(ctx.data_dir, "onboarding_skip.json"))
+    bound = False
+    bound_root = ""
+    binding_path = os.path.join(ctx.data_dir, "fish_binding.json")
+    try:
+        with open(binding_path, encoding="utf-8") as f:
+            binding = json.load(f)
+        if isinstance(binding, dict) and binding.get("mode") == "external":
+            bound = True
+            bound_root = str(binding.get("root") or "")
+            initialized = True
+    except Exception:  # noqa: BLE001
+        pass
+    return {"initialized": bool(initialized), "skipped": bool(skipped),
+            "bound": bool(bound), "bound_root": bound_root, "data_root": root}
 
 
 def create_app(ctx) -> web.Application:
@@ -69,6 +93,7 @@ def create_app(ctx) -> web.Application:
             "checks": ctx.checks,
             "config": _safe_config(),
             "hub_url": services.pick_hub_url(),
+            "onboarding": _onboarding_status(ctx),
             "links": OFFICIAL_LINKS,
         })
 
@@ -117,7 +142,7 @@ def create_app(ctx) -> web.Application:
             "username": user.get("username", ""),
             "auto_login": auto,
             "data_dir": ctx.data_dir,
-            "version": "0.5.5",
+            "version": "0.7.3",
         })
 
     async def services_get(request):
@@ -298,6 +323,143 @@ def create_app(ctx) -> web.Application:
         except Exception as exc:  # noqa: BLE001
             return _json({"ok": False, "error": str(exc)[:120]}, 500)
 
+    async def onboarding_get(request):
+        if not ctx.consent_ok():
+            return _json({"ok": False, "error": "consent_required"}, 403)
+        return _json({"ok": True, **_onboarding_status(ctx)})
+
+    async def onboarding_preview(request):
+        if not ctx.consent_ok():
+            return _json({"ok": False, "error": "consent_required"}, 403)
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = {}
+        mode = str(body.get("mode") or "")
+        try:
+            if mode == "fresh":
+                fields = body.get("fields") if isinstance(body.get("fields"), dict) else {}
+                key = get_deepseek_key()
+                if not key:
+                    return _json({"ok": False, "error": "api_key_missing"}, 400)
+                cfg = load_config()
+                cfg_path = os.path.join(ctx.data_dir, "onboarding_llm_config.json")
+                with open(cfg_path, "w", encoding="utf-8") as f:
+                    json.dump({
+                        "provider": [{"id": "user-api", "provider_source_id": "user-source",
+                                      "model": str(cfg.get("model") or "deepseek-chat")}],
+                        "provider_sources": [{"id": "user-source",
+                                              "api_base": str(cfg.get("api_base") or "https://api.deepseek.com").rstrip("/") + "/v1",
+                                              "key": [key]}],
+                    }, f, ensure_ascii=False)
+                try:
+                    rep = await asyncio.to_thread(fish_onboarding.preview_fresh, fields, cfg_path)
+                finally:
+                    try:
+                        os.remove(cfg_path)
+                    except OSError:
+                        pass
+                return _json(rep, 200 if rep.get("ok") else 400)
+            if mode == "existing":
+                staging = os.path.join(ctx.data_dir, "onboarding", "staging")
+                rep = fish_onboarding.preview_existing(staging, ctx.data_dir)
+                return _json(rep, 200 if rep.get("ok") else 400)
+            return _json({"ok": False, "error": "bad_mode"}, 400)
+        except Exception as exc:  # noqa: BLE001
+            return _json({"ok": False, "error": "preview_failed", "detail": str(exc)[:200]}, 500)
+
+    async def onboarding_skip(request):
+        if not ctx.consent_ok():
+            return _json({"ok": False, "error": "consent_required"}, 403)
+        try:
+            path = os.path.join(ctx.data_dir, "onboarding_skip.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"skipped": True, "at": time.time()}, f, ensure_ascii=False)
+            return _json({"ok": True, "skipped": True, **_onboarding_status(ctx)})
+        except Exception as exc:  # noqa: BLE001
+            return _json({"ok": False, "error": str(exc)[:200]}, 500)
+
+    async def onboarding_discover(request):
+        if not ctx.consent_ok():
+            return _json({"ok": False, "error": "consent_required"}, 403)
+        try:
+            rep = await asyncio.to_thread(fish_discover.discover)
+            return _json(rep)
+        except Exception as exc:  # noqa: BLE001
+            return _json({"ok": False, "error": str(exc)[:200]}, 500)
+
+    async def onboarding_stage_candidate(request):
+        if not ctx.consent_ok():
+            return _json({"ok": False, "error": "consent_required"}, 403)
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = {}
+        path = str(body.get("path") or "")
+        password = str(body.get("password") or "")
+        try:
+            rep = await asyncio.to_thread(fish_onboarding.stage_candidate, ctx.data_dir, path, password)
+            return _json(rep, 200 if rep.get("ok") else 400)
+        except Exception as exc:  # noqa: BLE001
+            return _json({"ok": False, "error": str(exc)[:200]}, 500)
+
+    async def onboarding_export_encrypted(request):
+        if not ctx.consent_ok():
+            return _json({"ok": False, "error": "consent_required"}, 403)
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = {}
+        password = str(body.get("password") or "")
+        try:
+            rep = await asyncio.to_thread(fish_onboarding.export_encrypted, ctx.data_dir, password)
+            return _json(rep, 200 if rep.get("ok") else 400)
+        except Exception as exc:  # noqa: BLE001
+            return _json({"ok": False, "error": str(exc)[:200]}, 500)
+
+    async def onboarding_import_encrypted(request):
+        if not ctx.consent_ok():
+            return _json({"ok": False, "error": "consent_required"}, 403)
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = {}
+        password = str(body.get("password") or "")
+        enc_path = os.path.abspath(str(body.get("enc_path") or ""))
+        allowed = os.path.abspath(os.path.join(ctx.data_dir, "onboarding")) + os.sep
+        if not enc_path.startswith(allowed) or not os.path.isfile(enc_path):
+            return _json({"ok": False, "error": "enc_path_must_be_under_onboarding"}, 400)
+        try:
+            rep = await asyncio.to_thread(fish_onboarding.import_encrypted, ctx.data_dir, enc_path, password)
+            return _json(rep, 200 if rep.get("ok") else 400)
+        except Exception as exc:  # noqa: BLE001
+            return _json({"ok": False, "error": str(exc)[:200]}, 500)
+
+    async def onboarding_commit(request):
+        if not ctx.consent_ok():
+            return _json({"ok": False, "error": "consent_required"}, 403)
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = {}
+        mode = str(body.get("mode") or "")
+        if not bool(body.get("confirm")):
+            return _json({"ok": False, "error": "confirmation_required"}, 400)
+        try:
+            if mode == "fresh":
+                seed = body.get("seed")
+                if not isinstance(seed, dict):
+                    return _json({"ok": False, "error": "seed_required"}, 400)
+                rep = fish_onboarding.commit_fresh(seed, ctx.data_dir, confirm=True)
+            elif mode == "existing":
+                staging = os.path.join(ctx.data_dir, "onboarding", "staging")
+                rep = fish_onboarding.commit_existing(staging, ctx.data_dir, confirm=True)
+            else:
+                return _json({"ok": False, "error": "bad_mode"}, 400)
+            return _json(rep, 200 if rep.get("ok") else 400)
+        except Exception as exc:  # noqa: BLE001
+            return _json({"ok": False, "error": "commit_failed", "detail": str(exc)[:200]}, 500)
+
     async def index(request):
         return web.FileResponse(UI_DIR / "index.html", headers={"Cache-Control": "no-store"})
 
@@ -327,6 +489,14 @@ def create_app(ctx) -> web.Application:
     app.router.add_post("/api/component", component)
     app.router.add_post("/api/check", check)
     app.router.add_post("/api/enter", enter)
+    app.router.add_get("/api/onboarding", onboarding_get)
+    app.router.add_post("/api/onboarding/preview", onboarding_preview)
+    app.router.add_post("/api/onboarding/commit", onboarding_commit)
+    app.router.add_post("/api/onboarding/import-encrypted", onboarding_import_encrypted)
+    app.router.add_post("/api/onboarding/skip", onboarding_skip)
+    app.router.add_post("/api/onboarding/export-encrypted", onboarding_export_encrypted)
+    app.router.add_get("/api/onboarding/discover", onboarding_discover)
+    app.router.add_post("/api/onboarding/stage-candidate", onboarding_stage_candidate)
     app.router.add_post("/api/open", open_link)
     return app
 

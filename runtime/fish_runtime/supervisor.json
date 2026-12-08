@@ -1,0 +1,1 @@
+{ "control_port": 8898, "services": [ { "name": "webchat", "script": "lifekernel/standalone_webchat.py", "port": 8899, "health_path": "/api/health", "env": {"FISH_STANDALONE_PORT": "8899"}, "restart_delay_seconds": 2 } ] }

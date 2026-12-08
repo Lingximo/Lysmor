@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "0.6.0"
+    [string]$Version = "0.7.3"
 )
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -15,6 +15,22 @@ Remove-Item $Zip -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Path "$Package\app" -Force | Out-Null
 
 Copy-Item (Join-Path $Built "*") "$Package\app" -Recurse -Force
+
+# fish_runtime is shipped next to the desktop app and installed as app\runtime.
+$RuntimeSource = Join-Path $Root "..\runtime"
+if (-not (Test-Path (Join-Path $RuntimeSource "fish_runtime\supervisor.py"))) {
+    throw "找不到 fish_runtime：$RuntimeSource\fish_runtime"
+}
+Copy-Item (Join-Path $RuntimeSource "fish_runtime") "$Package\app\runtime\fish_runtime" -Recurse -Force
+foreach ($tool in @("fish_seed.py", "fish_migrate.py", "fishpack.py")) {
+    $toolPath = Join-Path $RuntimeSource $tool
+    if (Test-Path $toolPath) {
+        Copy-Item $toolPath "$Package\app\runtime\$tool" -Force
+    } else {
+        throw "缺少 runtime 工具：$toolPath"
+    }
+}
+
 Copy-Item "$Root\release\Install-Lysmor.ps1" $Package -Force
 Copy-Item "$Root\release\Install-Lysmor.cmd" $Package -Force
 Copy-Item "$Root\release\Uninstall-Lysmor.ps1" $Package -Force
@@ -31,6 +47,7 @@ Build commit: $Commit
 Built at: $(Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz")
 Lysmor.exe SHA256: $ExeHash
 Runtime: bundled Python 3.12 / pywebview / WebView2
+Fish runtime: app\runtime\fish_runtime (generic, no private data)
 Installer: Install-Lysmor.cmd (en-US ASCII install path required)
 Data: local only, not included
 "@
