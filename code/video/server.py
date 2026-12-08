@@ -1108,6 +1108,25 @@ def vision_context():
     )
 
 
+def _direct_vision_content(user_text: str):
+    """主对话直接带最新相机原图，不再走 caption→system prompt。"""
+    try:
+        if camera_source() != "pc":
+            return user_text
+        data = WEB_LAST_FRAME.get("data") or b""
+        age = time.time() - float(WEB_LAST_FRAME.get("ts") or 0.0)
+        if not data or age > VISION_FRESH_SECONDS:
+            return user_text
+        mime = "image/png" if data[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
+        b64 = base64.b64encode(data).decode("ascii")
+        return [
+            {"type": "text", "text": user_text},
+            {"type": "image_url", "image_url": {"url": "data:%s;base64,%s" % (mime, b64)}},
+        ]
+    except Exception:  # noqa: BLE001
+        return user_text
+
+
 async def describe_frame(data: bytes, prompt: str | None = None,
                          max_tokens: int | None = None, clean: bool = True,
                          thumb: int = 640, temperature: float = 0.3) -> str:
@@ -1940,15 +1959,10 @@ async def llm_reply(history, user_text, is_pico=False, channel=None):
     if legacy_context:
         system += "\n\n" + legacy_context
     # 全局视觉入口：带TA出门=眼镜，否则=电脑摄像头
-    if camera_source() == "pico":
-        system += pico_vision_context(user_text)
-    else:
-        system += screen_context()
-        system += vision_context()
     system += self_context()
     messages = [{"role": "system", "content": system}]
     messages.extend(history[-6:])
-    messages.append({"role": "user", "content": user_text})
+    messages.append({"role": "user", "content": _direct_vision_content(user_text)})
     payload = {
         "model": CFG.get("model", "deepseek-flash"),
         "messages": messages,
@@ -2164,14 +2178,9 @@ async def llm_stream(history, user_text, is_pico=False, channel=None):
     if legacy_context:
         system += "\n\n" + legacy_context
     # 全局视觉入口：带TA出门=眼镜，否则=电脑摄像头
-    if camera_source() == "pico":
-        system += pico_vision_context(user_text)
-    else:
-        system += screen_context()
-        system += vision_context()
     messages = [{"role": "system", "content": system}]
     messages.extend(history[-6:])
-    messages.append({"role": "user", "content": user_text})
+    messages.append({"role": "user", "content": _direct_vision_content(user_text)})
     payload = {
         "model": CFG.get("model", "deepseek-flash"),
         "messages": messages,
@@ -4215,14 +4224,8 @@ async def api_look(request):
             return web.json_response({"error": "画面太小"}, status=400)
         WEB_LAST_FRAME["data"] = raw
         WEB_LAST_FRAME["ts"] = time.time()
-        if VISION_ACCURATE_LOCK:
-            return web.json_response({"caption": "", "locked": True, "accurate": True})
-        caption = clean_vision_caption(await describe_frame(raw))
-        if caption:
-            VISION_NOTE["text"] = caption
-            VISION_NOTE["ts"] = time.time()
-            note_vision_food(caption)      # 电脑镜头里举着吃的 = 喂她
-        return web.json_response({"caption": caption})
+        # 主对话直接带这张原图，不再先生成 caption。
+        return web.json_response({"ok": True, "stored": True, "at": time.time()})
     except Exception as exc:  # noqa: BLE001
         return web.json_response({"error": str(exc)[:200]}, status=500)
 

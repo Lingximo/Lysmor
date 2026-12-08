@@ -1505,6 +1505,8 @@ function stopPresenceLoop() {
         seenEl.innerHTML = '她看到：<b>' + escapeHtml(data.caption) + '</b>';
       } else if (data.error) {
         seenEl.textContent = '（没看清：' + data.error + '）';
+      } else {
+        seenEl.textContent = '';
       }
     } catch (e) {
       /* 看不了就安静，不打断通话 */
@@ -1754,6 +1756,16 @@ function stopPresenceLoop() {
       else startCam();
     };
     window.addEventListener('beforeunload', () => stopCam());
+    function stopAllCapture(){
+      try { if (camStream) stopCam(); } catch (e) {}
+      try { stopMicMeter(); } catch (e) {}
+    }
+    window.addEventListener('message', function(ev){
+      try {
+        if (ev && ev.data && ev.data.type === 'lysmor-stop-capture') stopAllCapture();
+      } catch (e) {}
+    });
+    window.addEventListener('pagehide', stopAllCapture);
     // 2026-11-09 夜里定案：页面"不可见"就关摄像头这条路彻底去掉。
     // 原因：浏览器（夸克/Chromium）在窗口被别的窗口遮住时也会报 hidden，
     //       于是"你没动它，摄像头自己关了、视线也退回鼠标"——这正是部署者遇到的现象。
