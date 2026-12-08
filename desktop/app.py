@@ -40,7 +40,7 @@ from backend import reference_hands
 from backend import fish_runtime
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.7.4"
+APP_VERSION = "0.7.5"
 def _default_data_dir() -> str:
     # 便携安装：安装目录里有 portable.txt 时，账号/日志/窗口状态/内置 Hub
     # 全部收在同一个 data 子目录，不再分散到 %LOCALAPPDATA%。
@@ -254,6 +254,25 @@ def _show_window(window) -> None:
         pass
 
 
+def _install_balloon_click(icon, window) -> None:
+    """Handle NIN_BALLOONUSERCLICK on pystray's Win32 tray icon."""
+    try:
+        from pystray._util import win32 as _win32  # type: ignore
+        old = (getattr(icon, "_message_handlers", {}) or {}).get(_win32.WM_NOTIFY)
+        def _on_notify(wparam, lparam):
+            # NIN_BALLOONUSERCLICK = 0x0405
+            try:
+                if int(lparam) == 0x0405:
+                    _show_window(window)
+            except Exception:  # noqa: BLE001
+                pass
+            return old(wparam, lparam) if old else 0
+        icon._message_handlers[_win32.WM_NOTIFY] = _on_notify
+        _log.info("tray balloon click enabled")
+    except Exception:  # noqa: BLE001
+        _log.exception("tray balloon click unavailable")
+
+
 def _start_tray(window):
     """Native notification-area icon. Returns None when tray support is unavailable."""
     global _tray_icon
@@ -268,6 +287,7 @@ def _start_tray(window):
             pystray.MenuItem("退出 Lysmor", lambda icon, item: _tray_quit(icon, item, window)),
         )
         icon = pystray.Icon("Lysmor", image, "Lysmor", menu)
+        _install_balloon_click(icon, window)
         threading.Thread(target=icon.run, name="lysmor-tray", daemon=True).start()
         _tray_icon = icon
         _log.info("tray started")
