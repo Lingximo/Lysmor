@@ -1,3 +1,10 @@
+## v0.8.5
+
+- 清理开源包 0.6.1–0.8.3 旧安装包/解压目录、构建缓存和 __pycache__
+- 修复 check_opensource 的旧架构文本与 Hub 端口检查
+- 同步运行时注释、清理旧架构残留；保持 runtime 可导入
+- 保留 0.8.4 zip 作为回滚
+
 ﻿## v0.8.4
 
 - 修复壳内视频页摄像头/麦克风被 WebView2 拒绝：Hub iframe 增加 camera/microphone/display-capture 权限策略

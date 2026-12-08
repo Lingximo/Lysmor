@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P2-2 独立 LLM shadow 的准备：只解析 AstrBot 现有 provider 配置。
+"""P2-2 独立 LLM shadow 的准备：只解析本机现有 provider 配置。
 
 默认 dry-run，不发起任何外部请求、不发送聊天、不写 state/记忆。
 --live 才会调用同一 DeepSeek 兼容接口；当前阶段先保留开关，不默认执行。

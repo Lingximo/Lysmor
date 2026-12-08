@@ -27,7 +27,8 @@ from aiohttp import web
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "static")
 KEY_PATH = os.environ.get("LYSMOR_HUB_KEY") or os.path.join(HERE, "key.txt")
-PORT = int(os.environ.get("LYSMOR_HUB_PORT") or 8009)
+PORT = 8009
+PORT = int(os.environ.get("LYSMOR_HUB_PORT") or PORT)
 RUNTIME_HEALTH_URL = os.environ.get("LYSMOR_RUNTIME_HEALTH") or "http://127.0.0.1:8898/health"
 RUNTIME_CONTROL_URL = os.environ.get("LYSMOR_RUNTIME_CONTROL") or "http://127.0.0.1:8898"
 

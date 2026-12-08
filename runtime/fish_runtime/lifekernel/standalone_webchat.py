@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""8791：脱离 AstrBot 的 standalone webchat（最小文本聊天）。
+"""脱离旧聊天后端的 standalone webchat（最小文本聊天）。
 
-不写 memory / conversations.db；不依赖 AstrBot 进程。
+不写 memory / conversations.db；不依赖旧聊天后端进程。
 """
 from __future__ import annotations
 

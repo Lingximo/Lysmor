@@ -127,7 +127,8 @@ def main():
         "Select-Object ProcessId,Name,CommandLine | ConvertTo-Json")
 
     # legacy path scan over active python files (best-effort)
-    pats = ("astrbot_launcher", "astrbot_plugin_dafeiyu_mood")
+    # 开源包不内置旧架构名称；需要时通过环境变量传入检测词。
+    pats = tuple(x for x in (os.environ.get("LYSMOR_LEGACY_PATH_PATTERNS") or "").split(",") if x)
     hits = []
     skip = ("backups", "__pycache__", "legacy_quarantine", "tests", "vendor", "FISH_SOFTWARE_EVIDENCE")
     for base in (data / "tools", data / "lifekernel", data / "video", data / "houseviz", data / "lifeviz"):
