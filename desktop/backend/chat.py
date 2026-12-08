@@ -21,10 +21,12 @@ def _webchat_url() -> str:
     return services.pick_webchat_url().rstrip("/") + "/api/send"
 
 
-async def stream_chat(text: str):
+async def stream_chat(text: str, image_b64: str = ""):
     """Yield the local webchat SSE lines (already JSON lines) as bytes."""
     timeout = aiohttp.ClientTimeout(total=180, sock_read=180)
     payload = {"text": text}
+    if image_b64:
+        payload["image_b64"] = image_b64
     try:
         async with aiohttp.ClientSession(timeout=timeout) as session:
             async with session.post(_webchat_url(), json=payload) as resp:

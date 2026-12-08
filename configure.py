@@ -29,96 +29,26 @@ DEFAULTS = {
     "data_dir": os.path.join(ROOT, "code"),
     "user_dir": os.path.expanduser("~"),
     "gate_token": "",
-    "qq": "1000000000",
-    "qq2": "1000000001",
-    "bot_instance": str(uuid.uuid4()),
     "llm": {
         "provider": "deepseek",
         "api_key": "",
         "base_url": "https://api.deepseek.com",
         "model": "deepseek-chat",
     },
-    "bot_panel": 8012,
-    "fish_qq": "",
     "ports": {
         "chat": 8001, "gallery": 8002, "video": 8003, "video_https": 8004,
-        "life": 8005, "brain": 8006, "house": 8007, "qr": 8008,
-        "hub": 8009, "hands": 8010, "bot": 8011, "panel": 8012, "napcat": 8013,
+        "life": 8005, "brain": 8006, "house": 8007,
+        "hub": 8009, "hands": 8010,
     },
 }
 
 PORT_KEY = [
     (8001, "chat"), (8002, "gallery"), (8003, "video"), (8004, "video_https"),
-    (8005, "life"), (8006, "brain"), (8007, "house"), (8008, "qr"),
-    (8009, "hub"), (8010, "hands"), (8011, "bot"), (8012, "panel"), (8013, "napcat"),
+    (8005, "life"), (8006, "brain"), (8007, "house"),
+    (8009, "hub"), (8010, "hands"),
 ]
 
 TEXT_EXT = (".py", ".js", ".html", ".css", ".md", ".txt", ".ps1", ".cmd", ".xml", ".cs")
-
-
-def _launcher_dirs(user_dir=""):
-    """AstrBot 启动器可能所在的目录。
-
-    以前只查 ~/.astrbot_launcher，装到别处（或换了用户名/盘符）就永远“找不到实例”。
-    这里把常见的家目录、LOCALAPPDATA/APPDATA、ProgramData 和环境变量都算上。
-    """
-    cands = []
-    env = os.environ.get("ASTRBOT_LAUNCHER_DIR") or os.environ.get("ASTRBOT_HOME") or ""
-    if env:
-        env = os.path.expandvars(env)
-        cands.append(env)
-        if not os.path.basename(env).lower().endswith(".astrbot_launcher"):
-            cands.append(os.path.join(env, ".astrbot_launcher"))
-    for base in (user_dir, os.path.expanduser("~"), os.environ.get("USERPROFILE"),
-                 os.environ.get("LOCALAPPDATA"), os.environ.get("APPDATA"),
-                 os.environ.get("ProgramData")):
-        if base:
-            cands.append(os.path.join(base, ".astrbot_launcher"))
-            cands.append(os.path.join(base, "astrbot_launcher"))
-    out, seen = [], set()
-    for p in cands:
-        try:
-            p = os.path.abspath(p)
-        except Exception:  # noqa: BLE001
-            continue
-        key = os.path.normcase(p)
-        if key in seen or not os.path.isdir(p):
-            continue
-        seen.add(key)
-        out.append(p)
-    return out
-
-
-def autodetect(user_dir=""):
-    """自动探测这台机器上的 AstrBot 实例与面板端口。"""
-    out = {"bot_instance": "", "bot_panel": 8012, "cmd_config": "", "instance_dir": ""}
-    candidates = []
-    for launcher in _launcher_dirs(user_dir):
-        base = os.path.join(launcher, "instances")
-        if not os.path.isdir(base):
-            continue
-        for name in os.listdir(base):
-            p = os.path.join(base, name)
-            cfgp = os.path.join(p, "core", "data", "cmd_config.json")
-            if os.path.isdir(p) and os.path.exists(cfgp):
-                try:
-                    mt = os.path.getmtime(p)
-                except OSError:
-                    mt = 0
-                candidates.append((mt, name, cfgp, p))
-    if candidates:
-        candidates.sort(reverse=True)
-        _, inst, cfgp, inst_dir = candidates[0]
-        out["bot_instance"] = inst
-        out["cmd_config"] = cfgp
-        out["instance_dir"] = inst_dir
-        try:
-            dash = json.load(open(cfgp, encoding="utf-8-sig")).get("dashboard") or {}
-            if isinstance(dash.get("port"), int):
-                out["bot_panel"] = dash["port"]
-        except Exception:  # noqa: BLE001
-            pass
-    return out
 
 
 def env_install_missing():
@@ -188,16 +118,6 @@ def env_install_missing():
         results.append({"name": "ffmpeg", "ok": True, "detail": ff})
     else:
         winget("Gyan.FFmpeg", "ffmpeg", "winget install Gyan.FFmpeg")
-
-    # AstrBot（没有 winget 包，给指引）
-    det = autodetect()
-    if det["bot_instance"]:
-        results.append({"name": "AstrBot", "ok": True, "detail": "已找到实例 " + det["bot_instance"]})
-    else:
-        results.append({"name": "AstrBot", "ok": False,
-                        "detail": "没自动找到启动器实例（查了家目录 / LOCALAPPDATA / APPDATA 下的 "
-                                  ".astrbot_launcher）。如果已经装了：设环境变量 ASTRBOT_LAUNCHER_DIR "
-                                  "指向启动器目录，或在向导里手填实例 UUID；只用网页可以先继续"})
 
     # 模型：只有 Ollama 真能用才拉，否则如实说没拉
     if ollama_ok:
@@ -284,65 +204,6 @@ def save_enrollment(cfg, voice, faces):
     note = ("已保存 %d 个样本。注意：声纹/人脸匹配的识别代码在你的机器人系统里；"
             "开源包负责采集与登记，样本只存本地 data_dir，不进仓库。" % len(saved))
     return {"ok": len(saved) > 0, "saved": saved, "note": note}
-
-
-def astrbot_config_path(cfg):
-    """AstrBot 主配置路径（按真实系统的目录布局推导）。"""
-    return os.path.join(cfg.get("user_dir") or "", ".astrbot_launcher", "instances",
-                        cfg.get("bot_instance") or "", "core", "data", "cmd_config.json")
-
-
-def patch_astrbot_llm(cfg):
-    """把 DeepSeek API Key 写进 AstrBot 的模型服务商配置（provider_sources 里 provider=deepseek 的 key 字段）。
-    写前自动备份；找不到就返回说明文字，绝不报错打断配置流程。"""
-    key = ((cfg.get("llm") or {}).get("api_key") or "").strip()
-    if not key:
-        return "没填 Key，跳过 AstrBot 写入"
-    path = astrbot_config_path(cfg)
-    if not os.path.exists(path):
-        return "没找到 AstrBot 配置（%s）——装好 AstrBot 后重跑配置即可自动写入" % path
-    try:
-        with open(path, encoding="utf-8-sig") as f:
-            data = json.load(f)
-        sources = data.get("provider_sources")
-        if not isinstance(sources, list):
-            return "AstrBot 配置里没有 provider_sources —— 请先在管理面板添加 DeepSeek 服务商，再重跑配置"
-        target = None
-        for item in sources:
-            if isinstance(item, dict) and item.get("provider") == "deepseek":
-                target = item
-                break
-        if target is None:
-            return "AstrBot 里还没有 DeepSeek 服务商条目 —— 先在管理面板添加，再重跑配置"
-        bak = path + ".bak-before-llm-" + time.strftime("%Y%m%d_%H%M%S")
-        with open(bak, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-        # 2026-11-26：AstrBot 的 provider_sources[].key 是**列表**（可放多把钥匙）。
-        # 以前写成字符串，配置结构就不对了，AstrBot 可能读不到 Key。
-        target["key"] = [key]
-        base = ((cfg.get("llm") or {}).get("base_url") or "").strip()
-        if base and not target.get("api_base"):
-            target["api_base"] = base
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-        return "已写入 AstrBot 模型配置（原文件已备份 %s）" % os.path.basename(bak)
-    except Exception as exc:  # noqa: BLE001
-        return "写入 AstrBot 配置失败（%s）——请手动在管理面板填" % str(exc)[:80]
-
-
-# ---------------- 身份词 → 人格提示词（可选，用使用者自己的 API） ----------------
-# 身份词：只用来确认身份（她叫什么、怎么称呼、什么关系、底线），不是人格提示词。
-# 优化：用使用者自己的 API 把身份词扩写成一份完整的人格提示词（system prompt），
-#      写到 data_dir/video/config.json 的 persona 字段（视频服务唯一人设来源）。
-IDENTITY_META_PROMPT = (
-    "你是一个 AI 伴侣系统的「人设生成器」。使用者会给你一段【身份词】，"
-    "它只用于确认身份（她叫什么、你们是什么关系、怎么称呼），不是人格提示词。\n"
-    "请你依据这段身份词，写出一份完整、稳定、可长期使用的人格提示词（system prompt）。要求：\n"
-    "1. 只写「她是谁、和你的关系与称呼、说话风格与语气、情绪表达方式、行为边界与红线、2~3 句语气示例」；\n"
-    "2. 不编造具体经历、不写记忆内容、不写技术细节、不提任何系统/模型/插件；\n"
-    "3. 用第二人称「你」来写，语气自然；长度 800~2000 字；\n"
-    "4. 只输出人格提示词正文，不要标题、不要解释、不要代码块。"
-)
 
 
 def identity_path(cfg):
@@ -459,9 +320,6 @@ def apply_config(cfg):
         ("D:/你的数据目录", cfg["data_dir"].replace("\\", "/")),                # 正斜杠（SQLite URI 里）
         ("C:\\你的用户", cfg["user_dir"]),
         ("C:/你的用户", cfg["user_dir"].replace("\\", "/")),
-        ("<你的QQ号2>", cfg["qq2"]),
-        ("<你的QQ号>", cfg["qq"]),
-        ("<BOT_INSTANCE>", cfg["bot_instance"]),
         ("<GATE_TOKEN>", cfg["gate_token"]),
     ]
     port_pats = [(re.compile(r"(?<!\d)%d(?!\d)" % num), str(cfg["ports"][key]))
@@ -564,7 +422,7 @@ def check_setup():
         add("fail", "config.json", "还没有", "先跑一键配置（可视化：双击 一键配置.cmd）")
 
     # 2) 占位符替换干净没有
-    markers = ("你的数据目录", "<你的QQ号>", "<BOT_INSTANCE>", "<GATE_TOKEN>")
+    markers = ("你的数据目录", "<GATE_TOKEN>")
     left = []
     for dp, dn, fns in os.walk(CODE):
         if "__pycache__" in dp:
@@ -656,33 +514,13 @@ def check_setup():
     add("ok" if tok_ok else "fail", "口令", "已设置" if tok_ok else "为空",
         "" if tok_ok else "重跑一键配置（留空会自动生成）")
 
-    # 11) 大脑 API（本地 config.json 或 AstrBot 模型配置里任一有 key 即算过）
+    # 11) DeepSeek Key
     key = ((cfg or {}).get("llm") or {}).get("api_key") or ""
-    where = ""
-    if not key and cfg:
-        ap = astrbot_config_path(cfg)
-        if os.path.exists(ap):
-            try:
-                data = json.load(open(ap, encoding="utf-8-sig"))
-                for item in data.get("provider_sources") or []:
-                    if isinstance(item, dict) and item.get("provider") == "deepseek" and item.get("key"):
-                        where = "（在 AstrBot 模型配置里）"
-                        break
-            except Exception:  # noqa: BLE001
-                pass
-    if key or where:
-        add("ok", "DeepSeek API Key", "已填写" + where, "")
+    if key:
+        add("ok", "DeepSeek API Key", "已填写", "")
     else:
-        add("warn", "DeepSeek API Key", "还没有填", "向导「③ 大脑」里填；会同时写进本地 config.json 和 AstrBot 模型配置")
+        add("warn", "DeepSeek API Key", "还没有填", "向导「③ 大脑」里填；会写进本地 config.json")
 
-    # 12) AstrBot 实例（QQ 通道需要；只用网页可以跳过）
-    det = autodetect((cfg or {}).get("user_dir") or "")
-    if det["bot_instance"]:
-        add("ok", "AstrBot 实例", det["bot_instance"], "")
-    else:
-        add("warn", "AstrBot 实例", "没自动找到（QQ 通道需要）",
-            "已装的话：在 config.json 填 bot_instance，或设环境变量 ASTRBOT_LAUNCHER_DIR 指向启动器目录；"
-            "只用网页聊天可以先跳过")
     return checks
 
 
@@ -717,9 +555,6 @@ def main():
     cfg = {
         "data_dir": ask("数据目录", DEFAULTS["data_dir"]),
         "user_dir": ask("用户目录", DEFAULTS["user_dir"]),
-        "qq": ask("QQ 号（可留默认占位）", DEFAULTS["qq"]),
-        "qq2": ask("第二个 QQ 号", DEFAULTS["qq2"]),
-        "bot_instance": ask("机器人框架实例 UUID", DEFAULTS["bot_instance"]),
         "gate_token": ask("页面口令（留空自动生成）", ""),
         "llm": {
             "provider": "deepseek",
@@ -727,7 +562,6 @@ def main():
             "base_url": ask("API 地址", DEFAULTS["llm"]["base_url"]),
             "model": ask("模型", DEFAULTS["llm"]["model"]),
         },
-        "bot_panel": int(ask("机器人框架面板端口", DEFAULTS["bot_panel"])),
         "ports": {},
     }
     if not cfg["gate_token"]:
@@ -738,9 +572,7 @@ def main():
         cfg["ports"][key] = int(ask("  %s" % key, num))
 
     n_files, n_repl = apply_config(cfg)
-    msg = patch_astrbot_llm(cfg)
     print("完成：重写 %d 个文件 / %d 处；config.json 与口令已生成。" % (n_files, n_repl))
-    print("AstrBot：%s" % msg)
     print("下一步：docs/setup-checklist.md 第 4 步（启动）。")
     return 0
 

@@ -33,7 +33,7 @@ import aiohttp
 sys.path.insert(0, r"D:\你的数据目录\lab\tts")
 import local_tts
 import edge_tts
-# 2026-11-16：统一对话口径（QQ/网页/视频/眼镜/陪玩/主动消息一个来源）
+# 2026-11-16：统一对话口径（网页/视频/眼镜/陪玩/主动消息一个来源）
 sys.path.insert(0, r"D:\你的数据目录\dialogue")
 try:
     import channel_spec as chspec
@@ -574,11 +574,10 @@ def _remember_companion(force=False):
 
 
 # ---------------------------------------------------------------- 记忆纠错
-# 视频/陪玩不走 AstrBot，所以这边自己认「纠正 关键词 => 正确内容」。
-# 真正的改库、留档、账本登记都在 tools/memory_correct.py 里（和 QQ 插件同一套引擎）。
-MEMFIX_PY = (r"C:\你的用户\.astrbot_launcher\instances"
-             r"\<BOT_INSTANCE>\venv\Scripts\python.exe")
-MEMFIX_TOOL = r"D:\你的数据目录\tools\memory_correct.py"
+# 视频/陪玩不经过聊天服务，所以这边自己认「纠正 关键词 => 正确内容」。
+import sys as _sys
+MEMFIX_PY = _sys.executable
+MEMFIX_TOOL = os.path.join(os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录", "tools", "memory_correct.py")
 MEMFIX_RE = re.compile(r"^[/／]?(?:纠正|改记忆|更正记忆)\s*(.+)$", re.S)
 MEMFIX_USAGE = (
     "纠正记忆要用这个格式：纠正 关键词 => 正确的内容。"
@@ -1351,7 +1350,7 @@ def recent_memories(limit=3, query=""):
         try:
             rows = con.execute(
                 # 和记忆库的清理/归档规则保持一致：归档的记忆不再参与"最近 / 最重要"，
-                # 否则视频/陪玩会一直把已经被归档的旧事翻出来，跟 QQ 那头对不上。
+                # 否则视频/陪玩会一直把已经被归档的旧事翻出来，跟 旧通道那头对不上。
                 "SELECT id, text, metadata FROM documents "
                 "WHERE (json_valid(metadata) = 0 "
                 "   OR coalesce(json_extract(metadata, '$.status'), 'active') = 'active') "
@@ -1413,7 +1412,7 @@ def recent_memories(limit=3, query=""):
             continue
         seen.add(key)
         piece = text[:350]
-        if total + len(piece) > 1400:      # 和 QQ 那边一样，别把上下文撑爆
+        if total + len(piece) > 1400:      # 和旧通道那边一样，别把上下文撑爆
             break
         total += len(piece)
         out.append(piece)
@@ -1937,9 +1936,9 @@ async def llm_reply(history, user_text, is_pico=False, channel=None):
     system += body_context()          # 身体状态放前面，后面才是会变长的记忆/画面
     if memory:
         system += "\n\n【你自己记得的事（你的经历，不是设定；怎么影响你，由你自己决定）】\n" + memory
-    qq_context = bridge.format_recent(bridge.load_qq(2), "QQ")
-    if qq_context:
-        system += "\n\n" + qq_context
+    legacy_context = bridge.format_recent(bridge.load_legacy(2), "QQ")
+    if legacy_context:
+        system += "\n\n" + legacy_context
     # 全局视觉入口：带TA出门=眼镜，否则=电脑摄像头
     if camera_source() == "pico":
         system += pico_vision_context(user_text)
@@ -1987,7 +1986,7 @@ async def summarize_call(history):
     if len(turns) < 2:
         return
     bridge.append_pending_messages(turns, importance=0.6)
-    print("视频对话已排队，等 QQ 记忆逻辑总结")
+    print("视频对话已排队，等记忆逻辑总结")
 
 
 async def tts_base64(text):
@@ -2161,9 +2160,9 @@ async def llm_stream(history, user_text, is_pico=False, channel=None):
     if memory:
         system += "\n\n【你自己记得的事（你的经历，不是设定；怎么影响你，由你自己决定）】\n" + memory
     system += self_context()
-    qq_context = bridge.format_recent(bridge.load_qq(2), "QQ")
-    if qq_context:
-        system += "\n\n" + qq_context
+    legacy_context = bridge.format_recent(bridge.load_legacy(2), "QQ")
+    if legacy_context:
+        system += "\n\n" + legacy_context
     # 全局视觉入口：带TA出门=眼镜，否则=电脑摄像头
     if camera_source() == "pico":
         system += pico_vision_context(user_text)
@@ -2515,9 +2514,8 @@ def _act_allowed(act: dict) -> bool:
         return False
 
 
-MOOD_STATE = ("C:/你的用户/.astrbot_launcher/instances/"
-              "<BOT_INSTANCE>/core/data/plugin_data/"
-              "astrbot_plugin_companion_mood/state.json")
+_DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
+MOOD_STATE = os.path.join(_DATA_DIR, "state", "mood_state.json")
 _MOOD_CACHE = {"t": 0.0, "data": {}}
 
 
@@ -2783,10 +2781,7 @@ async def screen_companion_loop():
 
 # ---------------- 桌面陪玩（旧版 overlay.py，2026-11-09 接回来） ----------------
 OVERLAY_PY = r"D:\你的数据目录\screen\overlay.py"
-OVERLAY_PYTHONW = (
-    "C:\\Users\\你的用户\\.astrbot_launcher\\instances\\"
-    "<BOT_INSTANCE>\\venv\\Scripts\\pythonw.exe"
-)
+OVERLAY_PYTHONW = sys.executable
 
 
 _overlay_cache = {"t": 0.0, "pids": []}

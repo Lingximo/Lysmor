@@ -31,8 +31,6 @@ Lysmor 把一套完整的「AI 伴侣」系统拆成可复用的模块：长期�
 | 控制台 | 一页总览所有状态 |
 
 ### 通道与工具
-- **IM 通道**：经 AstrBot + NapCat 接入 QQ（QQ 本体需使用者自行安装）；
-- **灾后复活**：定期整包备份 + 分片上传云端 + 换机一键恢复（`tools/nirvana/`）；
 - **可视化装机向导**：账号清单、自动装机（Python / Ollama / ffmpeg / 模型）、声纹与人脸登记、素材导入、一键配置与自动体检（`setup/` + `configure.py`）。
 
 ---
@@ -43,7 +41,6 @@ Lysmor 把一套完整的「AI 伴侣」系统拆成可复用的模块：长期�
 - Windows 10 / 11
 - [Python 3.12](https://www.python.org/downloads/)（安装时勾选 **Add to PATH**）
 - [Ollama](https://ollama.com/)（本地模型：视觉 `qwen3-vl:4b`、向量 `bge-m3`）
-- [AstrBot](https://github.com/AstrBotDevs/AstrBot)（聊天大脑外壳）
 - ffmpeg（视频功能）
 - 一个 DeepSeek API Key（`platform.deepseek.com`）
 
@@ -120,24 +117,11 @@ python code\app\obs_overlay.py --port 9455
 
 背景本身是透明的，不需要绿幕。桌宠会把气泡台词、点头/动作等同步到画面里；
 网页源没有桌面拖拽，所以只能看和听，互动仍用桌面版。
-## 看门狗（可选，推荐）
+## 启动与自愈
 
-`code/tools/watch_servers.ps1` 每 3 分钟检查一次：页面服务挂了自动拉起；
-同时刷新「情绪真实化」的周期状态（构造情绪 / 预期差）。
+日常启动只认 `打开入口.cmd` / `scripts\start-all.cmd`；它会拉起 Hub / 网页聊天 / 视频 / 生命 / 星图 / 大平层。
 
-**安装一次即可**（右键「以管理员身份运行」）：
-
-```bat
-code\tools\install_watchdog.cmd
-```
-
-它会注册计划任务 `Companion-Watchdog`（每 3 分钟）。卸载：
-
-```bat
-code\tools\install_watchdog.cmd /uninstall
-```
-
-> 不做这一步也能跑，只是页面挂了要手动 `restart_bot.ps1`，且「构造情绪」会退回固定标签。
+本开源包不包含私有灾备/看门狗工具；换机恢复属于使用者的私有运维，不在包内。
 
 ---
 
@@ -167,7 +151,6 @@ code\tools\install_watchdog.cmd /uninstall
 ├─ setup/                  可视化配置向导（含素材导入）
 ├─ docs/                   配置清单、架构、模型、登入、界面设计
 ├─ code/                   完整参考实现代码
-├─ tools/nirvana/          灾后复活工具（打包/上传/恢复/自检/应急包）
 ├─ services/               可运行的最小示例（聊天/生命/记忆星图/大平层/画廊/控制台）
 └─ scripts/                启动脚本模板
 ```
@@ -185,18 +168,17 @@ code\tools\install_watchdog.cmd /uninstall
 **Live2D 形象不显示？**
 确认模型已导入 `code/video/static/live2d/`，且目录内含 `.model3.json` 与 `.moc3` 文件。
 
-**只有「控制台」能用，其他卡片全是灰的？**
+**Hub 卡片全是灰的？**
 日常请用 `打开入口.cmd`（或 `scripts\start-all.cmd`）启动正式栈：Hub / 网页聊天 / 视频通话 / 生命面板 / 记忆星图 / 大平层。
-Hub 里的「控制台」卡片只是 AstrBot 管理面板，其他卡片需要对应服务在跑；`services\` 下是可独立运行的最小示例，不是日常入口。
+Hub 里的卡片需要对应服务在跑；`services\` 下是可独立运行的最小示例，不是日常入口。
 
-**提示 QQ / NapCat 版本不对，要去装旧版本？**
-本项目不锁版本，也不附带 NapCat 启动脚本。NapCat 与 QQ 本体请按官方文档安装，并选互相兼容的版本；QQ 通道是可选的，不装也能用网页聊天 / 视频 / 生命面板。
+本版本不包含 IM 通道，聊天只走本机 standalone webchat。
 
 **视频通话怎么「一键部署」？**
 `打开入口.cmd` 已经包含视频服务（默认 8003），不需要单独部署。Live2D 形象、通话背景等素材需自备，用配置向导的「🎨 素材导入」导入。
 
 **换电脑了怎么办？**
-用 `tools/nirvana/` 恢复：把备份包恢复后运行 `restore.py`，再重新配置即可。
+本开源包不包含私有灾后恢复工具；请用你自己的备份方案恢复数据后重新配置。
 
 ---
 
@@ -214,7 +196,7 @@ Hub 里的「控制台」卡片只是 AstrBot 管理面板，其他卡片需要�
 - 修改后的版本必须同样以 AGPL-3.0 开源；
 - 如果把它作为网络服务提供给他人使用，也必须提供对应源码。
 
-第三方组件（模型、Python、AstrBot、Ollama、ffmpeg、QQ、NapCat 等）不属于本项目，各自遵循其官方授权；内置的桌宠表现层代码来自 AGPL 项目，详见 [NOTICE-pet.md](code/app/petweb/NOTICE-pet.md)。
+第三方组件（模型、Python、Ollama、ffmpeg 等）不属于本项目，各自遵循其官方授权；内置的桌宠表现层代码来自 AGPL 项目，详见 [NOTICE-pet.md](code/app/petweb/NOTICE-pet.md)。
 
 ---
 
@@ -232,10 +214,10 @@ Hub 里的「控制台」卡片只是 AstrBot 管理面板，其他卡片需要�
 
 重要边界：
 
-- 桌面壳检测不到 Hub 时会自动启动**内置 Hub**（127.0.0.1:8009）；已有 Hub 时优先复用。AstrBot/webchat 仍需本机服务栈。
-- 桌面壳会自动探测 Hub `9440`（现役栈）或 `8009`（开源包默认），webchat `8788` 或 `8001`，AstrBot `15769` 或 `8011`。
-- 聊天仍由本机 AstrBot 处理；AstrBot 按它自己的 AGPL 许可证由使用者自行安装。
-- 桌面壳不会读取或复制你的 Key；本机后端模式直接复用已配置的 AstrBot。
+- 桌面壳检测不到 Hub 时会自动启动**内置 Hub**（127.0.0.1:8009）；已有 Hub 时优先复用。聊天由本机 standalone webchat 提供。
+- 桌面壳会自动探测 Hub `9440`（现役栈）或 `8009`（开源包默认），webchat `8788` 或 `8001`。
+- 聊天由本机 standalone webchat 处理。
+- 桌面壳不会读取或复制你的 Key；本机后端模式直接复用已配置的 standalone webchat。
 
 开发运行：
 

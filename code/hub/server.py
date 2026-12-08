@@ -29,21 +29,20 @@ STATIC = os.path.join(HERE, "static")
 KEY_PATH = os.path.join(HERE, "key.txt")
 PORT = 8009
 
-STATE = (r"C:\你的用户\.astrbot_launcher\instances\<BOT_INSTANCE>"
-         r"\core\data\plugin_data\astrbot_plugin_companion_mood\state.json")
-MEMDB = (r"C:\你的用户\.astrbot_launcher\instances\<BOT_INSTANCE>"
-         r"\core\data\plugin_data\astrbot_plugin_livingmemory\livingmemory.db")
-GALLERY = r"D:\你的数据目录\art\gallery"
-WEBCHAT_KEY = r"D:\你的数据目录\webchat\key.txt"
-VIDEO_GATE = r"D:\你的数据目录\gate_token.txt"
-CAMERA_SOURCE = r"D:\你的数据目录\state\camera_source.json"
+DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
+STATE = os.path.join(DATA_DIR, "state", "mood_state.json")
+MEMDB = os.path.join(DATA_DIR, "livingmemory", "livingmemory.db")
+GALLERY = os.path.join(DATA_DIR, "art", "gallery")
+WEBCHAT_KEY = os.path.join(DATA_DIR, "webchat", "key.txt")
+VIDEO_GATE = os.path.join(DATA_DIR, "gate_token.txt")
+CAMERA_SOURCE = os.path.join(DATA_DIR, "state", "camera_source.json")
 
 SERVICES = [
     # 2026-11-29：状态卡只列了 7 项且不完整；补全 configure.py 默认端口里的全部服务，
-    # 否则记忆星图 / 大平层 / 扫码页 / NapCat 在 Hub 里永远看不到，用户以为「没接进来」。
+    # 否则记忆星图 / 大平层 / 扫码页 在 Hub 里永远看不到，用户以为「没接进来」。
     ("聊天", 8001), ("画廊", 8002), ("视频", 8003), ("生命面板", 8005),
-    ("记忆星图", 8006), ("大平层", 8007), ("扫码页", 8008), ("Hub", 8009),
-    ("她的手", 8010), ("AstrBot", 8011), ("控制台", 8012), ("NapCat", 8013),
+    ("记忆星图", 8006), ("大平层", 8007), ("Hub", 8009),
+    ("她的手", 8010),
 ]
 
 COOKIE = "companion_hub"

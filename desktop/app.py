@@ -37,7 +37,7 @@ from backend import services as local_services
 from backend import reference_hands
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.5.5"
+APP_VERSION = "0.6.0"
 def _default_data_dir() -> str:
     # 便携安装：安装目录里有 portable.txt 时，账号/日志/窗口状态/内置 Hub
     # 全部收在同一个 data 子目录，不再分散到 %LOCALAPPDATA%。
@@ -325,7 +325,7 @@ def _prepare_hub_home() -> Path:
 def _start_embedded_hub():
     """Start the bundled Hub when no Hub is already listening.
 
-    This is the Hub UI and its read-only local API. AstrBot/chat services are
+    This is the Hub UI and its read-only local API. Chat services are
     still the user's own stack; the desktop app does not fake them.
     """
     global _embedded_hub

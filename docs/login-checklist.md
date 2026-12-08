@@ -9,8 +9,6 @@
 |---|---|---|---|---|
 | 1 | **DeepSeek API Key** | 聊天的大脑（推荐） | 到 `platform.deepseek.com` 注册 → 左侧「API Keys」创建 → 复制 `sk-...` 填进**配置向导「③ 大脑」** | 按量计费；日常用 `deepseek-chat`，要深度思考用 `deepseek-reasoner`（更慢更贵）；注意余额 |
 | 2 | 其它 LLM API（可选） | 想换别家大脑 | 任一 OpenAI 兼容服务商均可 | 向导「③ 大脑」里改 provider / base_url / key / model |
-| 3 | **AstrBot 实例 UUID** | 机器人框架实例号 | 装好 AstrBot 启动器后，在启动器里复制实例 UUID | 填进配置的 `bot_instance`；**并在 AstrBot 管理面板里把模型服务商选 DeepSeek、填同一个 API Key**（面板端口与向导「②」保持一致） |
-| 4 | QQ 账号 | IM 通道 | 自己注册；在 NapCat 上**扫码登录** | QQ 有风控风险，建议不用大号 |
 | 5 | 网盘账号 | 灾后备份 | 注册夸克或其它网盘，导出 cookie 填进配置 | cookie 会过期，需定期更换 |
 | 6 | 口令（gate token） | 各页面的门禁 | 一键配置自动生成，或自己写一段长随机串 | 只有知道口令的设备能进；别用生日/手机号 |
 
@@ -25,8 +23,8 @@
 ## 部署顺序建议
 
 1. 先配 **DeepSeek API Key + 口令** → 网页聊天就能回话；
-2. 再配 **AstrBot + 实例 UUID** → 插件（情绪/记忆等）跑起来；
-3. 再配 **QQ 扫码** → IM 通道开通；
+2. 再配 **本机 standalone webchat + DeepSeek Key** → 聊天跑起来；
+3. 再配 **本机账号登录** → IM 通道开通；
 4. 再配 **网盘** → 灾后备份跑起来；
 5. 隧道和证书按需再上。
 

@@ -24,10 +24,8 @@ jobs:
       - name: Compile example services
         run: |
           Get-ChildItem services -Recurse -Filter *.py | ForEach-Object { python -m py_compile $_.FullName }
-
-      - name: Compile nirvana tools
-        run: |
-          Get-ChildItem tools/nirvana -Filter *.py | ForEach-Object { python -m py_compile $_.FullName }
+          Get-ChildItem code -Recurse -Filter *.py | ForEach-Object { python -m py_compile $_.FullName }
+          Get-ChildItem desktop -Recurse -Filter *.py | ForEach-Object { python -m py_compile $_.FullName }
 
       - name: Validate JSON templates
         run: |

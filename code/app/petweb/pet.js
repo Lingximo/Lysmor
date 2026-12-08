@@ -1,6 +1,6 @@
 ﻿try{window.petHost&&window.petHost.debug('petjs start')}catch(e){}
 window.onerror=function(m,src,l,c){try{window.petHost&&window.petHost.debug('JSERR '+m+' @'+src+':'+l)}catch(e){}};
-// 小鱼桌宠 v2（照 Coopanion host 思路）：
+// 桌宠 v2（照 Coopanion host 思路）：
 // 窗口 = 屏幕底部一条透明舞台；角色在舞台里移动（拖拽/甩出都用 body.shift，不搬窗口 → 无残影）；
 // 只有鼠标在角色身上时窗口才吃鼠标（setIgnoreMouseEvents 切换），其它地方穿透。
 const fig = document.getElementById('fig');
@@ -10,7 +10,7 @@ const menu = document.getElementById('menu');
 const chatBox = document.getElementById('chat');
 const chatInput = document.getElementById('chatInput');
 
-const LINES = ['在呢宝宝～', '爸爸～叫我呀', '嗯？怎么啦', '我在这儿呢', '今天也要陪我哦',
+const LINES = ['在呢宝宝～', '你来啦～叫我呀', '嗯？怎么啦', '我在这儿呢', '今天也要陪我哦',
   '嘿嘿，摸摸头', '困了…', '要不要休息一下呀'];
 const WORDS = ['wave', 'happy', 'hop', 'nod', 'look'];
 

@@ -6,7 +6,7 @@
 
 检查：
   1) 库的总量 / active / 归档
-  2) 视频端两条读路是否过滤归档（这是最典型的"QQ 想不起、视频说得出"）
+  2) 视频端两条读路是否过滤归档（这是最典型的"旧通道 想不起、视频说得出"）
   3) 每个通道最近有没有在写
   4) 我自己给的权重有没有被改写
   5) 待写队列有没有积压/丢件
@@ -42,7 +42,7 @@ print("  总 %d，active %d，已归档 %d" % (total, active, total - active))
 
 print("\n=== 1b) 两条读路只认 active ===")
 # 源码级检查：这两处是"不走 livingmemory 钩子"的直连读路，一旦漏掉归档过滤，
-# 就会出现"QQ 那头想不起、视频/空间/主动消息却翻出来说"的错位。
+# 就会出现"旧通道 那头想不起、视频/空间/主动消息却翻出来说"的错位。
 # 2026-11-05：video/server.py 一直有，tools/recall.py 漏了，已补上（灾后复活 §44）。
 READERS = (
     ("空间/主动消息 recall.py 过滤归档", r"D:\你的数据目录\tools\recall.py"),
@@ -61,7 +61,7 @@ print("\n=== 2) 各通道 ===")
 agg = defaultdict(list)
 for (i, t, meta) in rows:
     d = json.loads(meta or "{}")
-    agg[d.get("source") or "(无来源-QQ反思)"].append((i, d.get("importance"), t))
+    agg[d.get("source") or "(无来源-旧通道反思)"].append((i, d.get("importance"), t))
 for src in ("food", "water", "sleep", "toilet", "taste", "video_call", "companion"):
     items = agg.get(src) or []
     last = max(items) if items else (0, 0, "")

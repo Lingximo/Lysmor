@@ -10,15 +10,14 @@
 
   var API_HEADER = 'X-Lysmor-Token';
   var DEFAULT_BASE = 'https://api.deepseek.com';
-  var DEFAULT_ASTRBOT = 'http://127.0.0.1:15769';
   var DEFAULT_LINKS = {
     deepseek_keys: 'https://platform.deepseek.com/api_keys',
     watt: 'https://steampp.net/',
-    astrbot: 'https://github.com/AstrBotDevs/AstrBot',
     license: 'https://www.gnu.org/licenses/agpl-3.0.html'
   };
   var SCREEN_STEP = { login: 1, consent: 2, checks: 3, deepseek: 4, components: 5, welcome: 6 };
   var HUB_URL = 'http://127.0.0.1:9440/';
+  var WEBCHAT_BASE = 'http://127.0.0.1:8788';
   var MODULES = {
     chat: {
       kicker: 'CHAT', title: '聊天',
@@ -62,7 +61,6 @@
     invalid_username: '用户名格式不正确。',
     weak_password: '密码不符合要求。',
     password_too_short: '密码太短。',
-    invalid_astrbot_url: 'AstrBot 地址格式不正确。',
     unknown_link: '官方链接不可用。',
     auto_login_required: '启动设置格式不正确，请刷新后重试。',
     invalid_origin: '本地请求来源校验失败，请重试。',
@@ -77,7 +75,7 @@
     links: {},
     checks: { ready: false, allRequiredOk: false, items: [] },
     live: {},
-    chat: { messages: [], sending: false, assistantEl: null },
+    chat: { messages: [], sending: false, assistantEl: null, pendingImage: '', pushSeq: 0 },
     hubActive: false,
     screen: 'boot',
     module: 'chat',
@@ -209,13 +207,6 @@
     els.wattLinkText = $('wattLinkText');
     els.btnWattOpen = $('btnWattOpen');
     els.btnWattCopy = $('btnWattCopy');
-    els.astrbotLinkText = $('astrbotLinkText');
-    els.btnAstrbotOpen = $('btnAstrbotOpen');
-    els.astrbotForm = $('astrbotForm');
-    els.astrbotUrl = $('astrbotUrl');
-    els.btnAstrbotTest = $('btnAstrbotTest');
-    els.astrbotStatus = $('astrbotStatus');
-    els.astrbotAlert = $('astrbotAlert');
     els.btnComponentsBack = $('btnComponentsBack');
     els.btnComponentsDone = $('btnComponentsDone');
     els.btnComponentsSkip = $('btnComponentsSkip');
@@ -265,15 +256,17 @@
     els.serviceList = $('serviceList');
     els.btnServicesRefresh = $('btnServicesRefresh');
 
-    els.chatAstrbotChip = $('chatAstrbotChip');
-    els.chatAstrbotList = $('chatAstrbotList');
-    els.chatAstrbotState = $('chatAstrbotState');
+    els.chatBackendChip = $('chatBackendChip');
+    els.chatBackendList = $('chatBackendList');
+    els.chatBackendState = $('chatBackendState');
     els.chatServiceList = $('chatServiceList');
     els.chatServiceState = $('chatServiceState');
     els.btnChatRefresh = $('btnChatRefresh');
     els.chatForm = $('chatForm');
     els.chatInput = $('chatInput');
     els.btnChatSend = $('btnChatSend');
+    els.chatImageInput = $('chatImageInput');
+    els.btnChatImage = $('btnChatImage');
     els.chatLog = $('chatLog');
     els.chatEmpty = $('chatEmpty');
 
@@ -302,9 +295,7 @@
     els.btnChangePassword = $('btnChangePassword');
     els.btnSettingsDeepseek = $('btnSettingsDeepseek');
     els.btnSettingsWatt = $('btnSettingsWatt');
-    els.btnSettingsAstrbot = $('btnSettingsAstrbot');
     els.deepseekStatusChip = $('deepseekStatusChip');
-    els.astrbotStatusChip = $('astrbotStatusChip');
     els.btnSettingsBack = $('btnSettingsBack');
     els.btnSettingsLogout = $('btnSettingsLogout');
 
@@ -1094,7 +1085,6 @@
     if (/account|login|auth|账号|登录/.test(combined)) return { label: '重新登录', run: relogin };
     if (/deepseek|api.?key|模型/.test(combined)) return { label: '去配置', run: openDeepSeekScreen };
     if (/watt/.test(combined)) return { label: '打开下载页', run: function () { openOfficial('watt'); } };
-    if (/astrbot/.test(combined)) return { label: '去设置', run: openComponentsScreen };
     return null;
   }
 
@@ -1105,7 +1095,6 @@
       var key = keys[i];
       var known = (state.links[key] || DEFAULT_LINKS[key] || '').replace(/\/+$/, '');
       if (known && normalized === known) return key;
-      if (key === 'astrbot' && normalized.indexOf(known) === 0) return key;
     }
     return null;
   }
@@ -1238,98 +1227,13 @@
 
   function openComponentsScreen(from) {
     state.compFrom = from === 'settings' ? 'settings' : 'checks';
-    clearAlert(els.astrbotAlert);
-    if (els.astrbotStatus) els.astrbotStatus.hidden = true;
-    els.astrbotUrl.value = state.config.astrbot_url || DEFAULT_ASTRBOT;
     updateLinkLabels();
-    var item = findCheck(/astrbot/i);
-    if (item && item.ok) {
-      setTestResult('ok', '上次检查：AstrBot 可连接。' + (item.detail ? ' ' + item.detail : ''));
-    } else if (item && item.detail) {
-      setTestResult('warn', '上次检查：' + item.detail);
-    }
     showScreen('components');
   }
 
   function updateLinkLabels() {
     var watt = state.links.watt || DEFAULT_LINKS.watt;
-    var astrbot = state.links.astrbot || DEFAULT_LINKS.astrbot;
     if (els.wattLinkText) els.wattLinkText.textContent = watt;
-    if (els.astrbotLinkText) els.astrbotLinkText.textContent = astrbot.replace(/^https?:\/\//i, '').replace(/\/$/, '');
-  }
-
-  function setTestResult(kind, message) {
-    if (!els.astrbotStatus) return;
-    els.astrbotStatus.hidden = false;
-    els.astrbotStatus.classList.remove('is-ok', 'is-bad', 'is-warn');
-    if (kind) els.astrbotStatus.classList.add('is-' + kind);
-    els.astrbotStatus.textContent = message;
-  }
-
-  async function testAstrbot() {
-    if (!els.astrbotUrl) return;
-    clearAlert(els.astrbotAlert);
-    els.astrbotStatus.hidden = true;
-    var url = (els.astrbotUrl.value || '').trim();
-    if (!url) {
-      showAlert(els.astrbotAlert, '请填写 AstrBot 本地地址，或直接跳过这一项。');
-      els.astrbotUrl.focus();
-      return;
-    }
-    if (!/^https?:\/\//i.test(url)) {
-      showAlert(els.astrbotAlert, '地址需要以 http:// 或 https:// 开头，例如 ' + DEFAULT_ASTRBOT + '。');
-      els.astrbotUrl.focus();
-      return;
-    }
-
-    setLoading(els.btnAstrbotTest, true);
-    var res = await api('/api/component', {
-      method: 'POST',
-      body: { astrbot_url: url },
-      timeout: 20000
-    });
-    setLoading(els.btnAstrbotTest, false);
-
-    if (res.ok) {
-      if (res.data && res.data.checks) state.checks = normalizeChecks(res.data.checks);
-      state.config.astrbot_url = url;
-      renderChecks();
-      var item = findCheck(/astrbot/i);
-      if (item && item.ok) {
-        setTestResult('ok', '已连接 AstrBot。' + (item.detail ? ' ' + item.detail : ''));
-        toast('AstrBot 连接成功。', 'ok');
-      } else if (item) {
-        setTestResult('warn', '地址已保存，但探测未通过：' + (item.detail || '无法访问该地址。'));
-      } else {
-        setTestResult('ok', '地址已保存。');
-        toast('AstrBot 地址已保存。', 'ok');
-      }
-      return;
-    }
-
-    if (res.status === 404) {
-      var reachable = await probeLocalUrl(url);
-      setTestResult(reachable ? 'warn' : 'bad',
-        reachable
-          ? '地址可访问（浏览器探测）；完整检测需要后端支持。'
-          : '无法访问该地址，请确认 AstrBot 已启动且端口正确。');
-      return;
-    }
-
-    showAlert(els.astrbotAlert, friendlyError(res.data, '测试失败，请重试。'));
-  }
-
-  async function probeLocalUrl(url) {
-    var controller = new AbortController();
-    var timer = window.setTimeout(function () { controller.abort(); }, 3500);
-    try {
-      await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: controller.signal });
-      return true;
-    } catch (err) {
-      return false;
-    } finally {
-      window.clearTimeout(timer);
-    }
   }
 
   async function finishComponents() {
@@ -1440,16 +1344,6 @@
         els.deepseekStatusChip.classList.add('is-warn');
       } else {
         els.deepseekStatusChip.textContent = '未配置';
-      }
-    }
-    var abItem = findCheck(/astrbot/i);
-    if (els.astrbotStatusChip) {
-      els.astrbotStatusChip.classList.remove('is-ok', 'is-warn');
-      if (abItem && abItem.ok) {
-        els.astrbotStatusChip.textContent = '已连接';
-        els.astrbotStatusChip.classList.add('is-ok');
-      } else {
-        els.astrbotStatusChip.textContent = '可选 · 可跳过';
       }
     }
   }
@@ -2492,48 +2386,40 @@
     renderChatMessages();
     var entry = state.live.services;
     var data = entry.data;
-    if (!els.chatAstrbotList) return;
-    clearModuleState(els.chatAstrbotState);
+    if (!els.chatBackendList) return;
+    clearModuleState(els.chatBackendState);
     clearModuleState(els.chatServiceState);
 
     if (!data) {
-      els.chatAstrbotList.hidden = true;
+      els.chatBackendList.hidden = true;
       els.chatServiceList.hidden = true;
       if (entry.status === 'error') {
-        setChip(els.chatAstrbotChip, '未连接', 'warn');
-        setModuleState(els.chatAstrbotState, 'error', '本机服务状态读取失败',
-          '无法确认 AstrBot 是否在线；不会显示伪造的聊天后端状态。', '重新检测',
+        setChip(els.chatBackendChip, '未连接', 'warn');
+        setModuleState(els.chatBackendState, 'error', '本机服务状态读取失败',
+          '无法确认 standalone webchat 是否在线；不会显示伪造的聊天后端状态。', '重新检测',
           function () { ensureLive('services', { force: true }); });
       } else {
-        setChip(els.chatAstrbotChip, '读取中', 'ghost');
-        setModuleState(els.chatAstrbotState, 'loading', '正在探测 AstrBot',
-          '只读检查本机 AstrBot 端口，不启动、不修改。');
+        setChip(els.chatBackendChip, '读取中', 'ghost');
+        setModuleState(els.chatBackendState, 'loading', '正在探测 standalone webchat',
+          '只读检查本机 standalone webchat 端口，不启动、不修改。');
       }
       return;
     }
 
-    els.chatAstrbotList.hidden = false;
+    els.chatBackendList.hidden = false;
     els.chatServiceList.hidden = false;
-    els.chatAstrbotList.textContent = '';
+    els.chatBackendList.textContent = '';
     els.chatServiceList.textContent = '';
-    var astrbot = findServiceItem('astrbot');
-    if (astrbot) {
-      els.chatAstrbotList.appendChild(buildStatusRow(
-        astrbot.name || 'AstrBot', serviceDetailText(astrbot) || String(astrbot.url || ''),
-        astrbot.ok ? '在线' : '未连接', !!astrbot.ok));
-    } else {
-      els.chatAstrbotList.appendChild(buildStatusRow('AstrBot', '未出现在本机服务清单中', '未连接', false));
-    }
     var webchat = findServiceItem('webchat');
     if (webchat) {
-      els.chatAstrbotList.appendChild(buildStatusRow(
+      els.chatBackendList.appendChild(buildStatusRow(
         webchat.name || '网页聊天', serviceDetailText(webchat) || String(webchat.url || ''),
         webchat.ok ? '在线' : '未连接', !!webchat.ok));
     } else {
-      els.chatAstrbotList.appendChild(buildStatusRow('网页聊天', '未出现在本机服务清单中', '未连接', false));
+      els.chatBackendList.appendChild(buildStatusRow('网页聊天', '未出现在本机服务清单中', '未连接', false));
     }
-    var chatReady = !!(astrbot && astrbot.ok && webchat && webchat.ok);
-    setChip(els.chatAstrbotChip, chatReady ? '在线' : '未连接', chatReady ? 'ok' : 'warn');
+    var chatReady = !!(webchat && webchat.ok);  // 只依赖 standalone webchat
+    setChip(els.chatBackendChip, chatReady ? '在线' : '未连接', chatReady ? 'ok' : 'warn');
     var items = Array.isArray(data.items) ? data.items : [];
     if (!items.length) {
       els.chatServiceList.appendChild(buildStatusRow('本机服务', '接口未返回服务项', '未连接', false));
@@ -2594,16 +2480,32 @@
     chatScrollToEnd();
   }
 
+  async function pollChatPush() {
+    try {
+      var r = await fetch('http://127.0.0.1:8788/api/push?since=' + state.chat.pushSeq, { cache: 'no-store' });
+      if (!r.ok) return;
+      var d = await r.json();
+      var items = Array.isArray(d.items) ? d.items : [];
+      items.forEach(function (it) {
+        if (it && it.text) appendChatMessage('assistant', String(it.text));
+      });
+      if (typeof d.last === 'number') state.chat.pushSeq = d.last;
+    } catch (err) { /* offline is fine */ }
+  }
+
   async function sendChat() {
     if (!els.chatInput || state.chat.sending) return;
     var text = String(els.chatInput.value || '').trim();
-    if (!text) return;
+    var imageB64 = state.chat.pendingImage || '';
+    if (!text && !imageB64) return;
     state.chat.sending = true;
     els.btnChatSend.classList.add('is-loading');
     els.btnChatSend.disabled = true;
     els.chatInput.disabled = true;
-    appendChatMessage('user', text);
+    appendChatMessage('user', text || '（发了一张图）');
     els.chatInput.value = '';
+    state.chat.pendingImage = '';
+    if (els.btnChatImage) els.btnChatImage.textContent = '图片';
     var assistant = appendChatMessage('assistant', '', 'chat-cursor');
     state.chat.assistantEl = assistant;
 
@@ -2619,7 +2521,7 @@
           'X-Requested-With': 'LysmorDesktop',
           'X-Lysmor-Token': state.token
         },
-        body: JSON.stringify({ text: text })
+        body: JSON.stringify({ text: text, image_b64: imageB64 })
       });
       if (!response.ok) {
         var details = {};
@@ -2647,7 +2549,35 @@
           chatScrollToEnd();
         }
         if (typeof ev.img === 'string' && ev.img) {
-          assistant.body.textContent += (assistant.body.textContent ? '\n' : '') + '[图片] ' + ev.img;
+          var imgEl = document.createElement('img');
+          imgEl.alt = '表情包';
+          imgEl.src = WEBCHAT_BASE + '/img/' + encodeURIComponent(ev.img);
+          imgEl.style.maxWidth = '180px';
+          imgEl.style.borderRadius = '10px';
+          imgEl.style.display = 'block';
+          imgEl.style.marginTop = '6px';
+          assistant.body.appendChild(imgEl);
+          chatScrollToEnd();
+        }
+        if (typeof ev.art === 'string' && ev.art) {
+          var artEl = document.createElement('img');
+          artEl.alt = '她画的画';
+          artEl.src = WEBCHAT_BASE + ev.art;
+          artEl.style.maxWidth = '260px';
+          artEl.style.borderRadius = '10px';
+          artEl.style.display = 'block';
+          artEl.style.marginTop = '6px';
+          assistant.body.appendChild(artEl);
+          chatScrollToEnd();
+        }
+        if (typeof ev.voice === 'string' && ev.voice) {
+          var audioEl = document.createElement('audio');
+          audioEl.controls = true;
+          audioEl.autoplay = true;
+          audioEl.style.display = 'block';
+          audioEl.style.marginTop = '6px';
+          audioEl.src = 'data:audio/mpeg;base64,' + ev.voice;
+          assistant.body.appendChild(audioEl);
           chatScrollToEnd();
         }
         if (ev.done) {
@@ -2674,7 +2604,7 @@
       if (buffer.trim()) handleLine(buffer);
       if (!finished) finishAssistant(assistant);
     } catch (err) {
-      finishAssistant(assistant, '无法连接本机聊天服务，请确认 AstrBot 正在运行。');
+      finishAssistant(assistant, '无法连接本机聊天服务，请确认 standalone webchat（8788）正在运行。');
     } finally {
       state.chat.sending = false;
       state.chat.assistantEl = null;
@@ -2790,15 +2720,15 @@
       }
     } else if (id === 'chat') {
       var chatServices = state.live.services;
-      var astrbot = findServiceItem('astrbot');
+      var webchatSvc = findServiceItem('webchat');
       if (chatServices.data) {
-        text = astrbot && astrbot.ok ? 'AstrBot 在线' : 'AstrBot 未连接';
-        tone = astrbot && astrbot.ok ? 'is-ok' : 'is-bad';
+        text = webchatSvc && webchatSvc.ok ? 'standalone webchat 在线' : 'standalone webchat 未连接';
+        tone = webchatSvc && webchatSvc.ok ? 'is-ok' : 'is-bad';
       } else if (chatServices.status === 'error') {
         text = '本机服务状态读取失败';
         tone = 'is-bad';
       } else {
-        text = '正在探测 AstrBot…';
+        text = '正在探测 standalone webchat…';
       }
     } else if (id === 'house') {
       var status = state.live.status;
@@ -2819,8 +2749,8 @@
 
   function moduleAvailable(id) {
     if (id === 'chat') {
-      var astrbot = findServiceItem('astrbot');
-      if (astrbot) return !!astrbot.ok;
+      var webchatSvc = findServiceItem('webchat');
+      if (webchatSvc) return !!webchatSvc.ok;
       var servicesEntry = state.live.services;
       return servicesEntry && servicesEntry.status === 'error' ? false : null;
     }
@@ -2990,12 +2920,6 @@
 
     els.btnWattOpen.addEventListener('click', function () { openOfficial('watt'); });
     els.btnWattCopy.addEventListener('click', function () { copyOfficial('watt'); });
-    els.btnAstrbotOpen.addEventListener('click', function () { openOfficial('astrbot'); });
-    els.btnAstrbotTest.addEventListener('click', testAstrbot);
-    els.astrbotForm.addEventListener('submit', function (event) {
-      event.preventDefault();
-      testAstrbot();
-    });
 
     els.btnComponentsBack.addEventListener('click', function () {
       if (state.compFrom === 'settings') {
@@ -3029,6 +2953,19 @@
         sendChat();
       });
     }
+    if (els.btnChatImage && els.chatImageInput) {
+      els.btnChatImage.addEventListener('click', function () { els.chatImageInput.click(); });
+      els.chatImageInput.addEventListener('change', function () {
+        var f = els.chatImageInput.files && els.chatImageInput.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          state.chat.pendingImage = String(reader.result || '');
+          els.btnChatImage.textContent = '已选图';
+        };
+        reader.readAsDataURL(f);
+      });
+    }
     if (els.chatInput) {
       els.chatInput.addEventListener('keydown', function (event) {
         if (event.key === 'Enter' && !event.shiftKey) {
@@ -3052,9 +2989,6 @@
       openDeepSeekScreen('settings');
     });
     if (els.btnSettingsWatt) els.btnSettingsWatt.addEventListener('click', function () {
-      openComponentsScreen('settings');
-    });
-    if (els.btnSettingsAstrbot) els.btnSettingsAstrbot.addEventListener('click', function () {
       openComponentsScreen('settings');
     });
     if (els.btnSettingsBack) els.btnSettingsBack.addEventListener('click', leaveSettings);
@@ -3151,6 +3085,8 @@
   }
 
   function init() {
+    try { pollChatPush(); setInterval(pollChatPush, 4000); } catch (err) {}
+
     playIntro();
     initEls();
     state.token = readToken();

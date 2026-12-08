@@ -2,15 +2,6 @@
 
 Lysmor Desktop 本身按 GNU Affero General Public License v3.0（AGPL-3.0）发布，见仓库根目录 `LICENSE`。
 
-## AstrBot
-
-- 项目：AstrBot
-- 性质：独立的第三方开源项目
-- 许可证：GNU Affero General Public License v3.0-or-later
-- 官方仓库：https://github.com/AstrBotDevs/AstrBot
-- 本应用**不包含** AstrBot 源代码。用户需自行安装 AstrBot，并按 AstrBot 自己的许可证使用。
-- 本应用只提供官方仓库入口、连接地址与令牌配置。
-
 ## DeepSeek API
 
 - 服务：DeepSeek API

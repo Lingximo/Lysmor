@@ -100,12 +100,6 @@
 </style>
 </head>
 <body>
-<div id="qqbar" style="display:none;position:fixed;left:0;right:0;top:0;z-index:99;
-  background:#5a1d1d;color:#ffd7d7;font-size:13px;padding:8px 12px;text-align:center;
-  border-bottom:1px solid #7a2a2a">
-  QQ 掉线了 —— 她的主动消息现在送不出去
-  <a href="http://127.0.0.1:8008/" style="color:#ffb4b4;margin-left:8px">去扫码</a>
-</div>
 <header>
   <img src="/avatar.png" alt="" onerror="this.style.display='none'">
   <div class="who"><b>TA</b><span>网页 · 她本人</span></div>
@@ -129,7 +123,7 @@
     <textarea id="input" rows="1" placeholder="跟她说点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
     <button id="send">发送</button>
   </div>
-  <div class="tip">走的是她真正的大脑：记忆、生理、语气都在；不走 QQ，不碰账号。</div>
+  <div class="tip">走的是本机 standalone 聊天服务；不需要任何 IM 账号。</div>
 </footer>
 
 <script>
@@ -410,16 +404,6 @@ async function talk(text, image) {
   gateBox.style.display = "none";
 })();
 
-  // 2026-11-07：断电重启后 QQ 会掉线，她的主动消息静默失败——这里给个提示条
-  async function checkQQ() {
-    try {
-      const r = await fetch('/api/qq', { cache: 'no-store' });
-      const j = await r.json();
-      const bar = document.getElementById('qqbar');
-      if (bar) bar.style.display = j.online ? 'none' : 'block';
-    } catch (e) { /* 服务不可达时不动横幅 */ }
-  }
-  checkQQ(); setInterval(checkQQ, 30000);
 </script>
 </body>
 </html>

@@ -14,7 +14,7 @@ NUDGE_TS = r"D:\你的数据目录\state\persona\recall_nudge_ts.json"
 
 
 def _maybe_nudge():
-    """QQ 侧（空间/主动消息）召回命中最重要记忆时，也轻轻碰一下身体：
+    """旧通道 侧（空间/主动消息）召回命中最重要记忆时，也轻轻碰一下身体：
     与视频侧同一通道，冷却用文件（跨进程共享，5 分钟）。"""
     try:
         con = _connect()
@@ -56,7 +56,7 @@ MAX_CHARS = 160
 
 # 2026-11-05 补：和记忆库的归档规则保持一致。
 # 归档（status=archived）的记忆已经被移出召回索引，这里再按 id/时间硬取，
-# 就会出现"QQ 那头想不起、空间和主动消息却翻出来说过"的错位——
+# 就会出现"旧通道 那头想不起、空间和主动消息却翻出来说过"的错位——
 # video/server.py 早就过滤了，这里漏了（见灾后复活 §44）。
 ACTIVE = ("(json_valid(metadata) = 0 "
           " OR coalesce(json_extract(metadata, '$.status'), 'active') = 'active')")

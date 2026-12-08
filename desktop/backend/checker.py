@@ -49,7 +49,6 @@ DEEPSEEK_DEFAULT_BASE = "https://api.deepseek.com"
 DEEPSEEK_TIMEOUT = 8.0
 LOCAL_PROBE_TIMEOUT = 2.0
 MIN_PYTHON = (3, 10)
-ASTRBOT_DEFAULT_BASE = "http://127.0.0.1:15769"
 WEBCHAT_DEFAULT_BASE = "http://127.0.0.1:8788"
 OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags"
 USER_AGENT = "LysmorDesktop/0.1 (+local)"
@@ -64,7 +63,6 @@ WEBVIEW2_DIRS = (
 )
 
 WATT_TOOLKIT_URL = "https://github.com/BeyondDimension/SteamTools"
-ASTRBOT_URL = "https://github.com/AstrBotDevs/AstrBot"
 PYTHON_URL = "https://www.python.org/downloads/"
 OLLAMA_URL = "https://ollama.com/download"
 FFMPEG_URL = "https://ffmpeg.org/download.html"
@@ -284,45 +282,6 @@ def _check_watt_toolkit() -> tuple[bool, str]:
     return False, "未检测到 Watt Toolkit（可选，可跳过）"
 
 
-def _check_astrbot(base_url: str | None = None) -> tuple[bool, str]:
-    base = _with_scheme(base_url or ASTRBOT_DEFAULT_BASE, "http")
-    if not _is_http_url(base):
-        return False, f"AstrBot 地址无效：{base}（可选，可跳过）"
-    probe = base + "/"
-    request = urllib.request.Request(
-        probe,
-        method="GET",
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "application/json, text/html;q=0.9, */*;q=0.8",
-        },
-    )
-    try:
-        with _local_opener().open(
-            request, timeout=LOCAL_PROBE_TIMEOUT
-        ) as response:
-            status = getattr(response, "status", None)
-            if status is None:
-                status = response.getcode()
-            try:
-                body = response.read(64 * 1024)
-            except Exception:  # noqa: BLE001 - 读不到 body 仍算端口有响应
-                body = b""
-        hint = "，页面中出现 AstrBot 标识" if b"astrbot" in body.lower() else ""
-        return True, f"本地端口有 HTTP 服务响应（{probe}，HTTP {status}{hint}）"
-    except urllib.error.HTTPError as exc:
-        try:
-            code = int(exc.code)
-        except Exception:  # noqa: BLE001
-            code = 0
-        return True, f"本地端口有 HTTP 服务响应（{probe}，HTTP {code}）"
-    except (urllib.error.URLError, socket.timeout, TimeoutError, OSError) as exc:
-        return False, (
-            f"未连接 AstrBot（{probe}）：{_readable_error(exc)}"
-            "（可选，可跳过）"
-        )
-
-
 def _check_webchat(base_url: str | None = None) -> tuple[bool, str]:
     base = _with_scheme(base_url or WEBCHAT_DEFAULT_BASE, "http")
     if not _is_http_url(base):
@@ -344,12 +303,10 @@ def _check_webchat(base_url: str | None = None) -> tuple[bool, str]:
 
 
 def _local_backend() -> tuple[bool, str]:
-    astrbot_ok, astrbot_detail = _check_astrbot(local_services.pick_astrbot_url())
+    # 2026-12-08 换血：聊天只依赖本机 webchat(8788)/standalone。
     webchat_ok, webchat_detail = _check_webchat(local_services.pick_webchat_url())
-    if astrbot_ok and webchat_ok:
-        return True, "使用本机 AstrBot / webchat 现有后端，无需单独填 DeepSeek Key"
-    if not astrbot_ok:
-        return False, astrbot_detail
+    if webchat_ok:
+        return True, "使用本机 standalone webchat，无需单独填 DeepSeek Key"
     return False, webchat_detail
 
 
@@ -480,16 +437,16 @@ def _deepseek_item(
         "action": "deepseek",
     }
 
-    # 使用本机鱼鱼现有的 AstrBot/webchat：不读取、不复制她的 API Key。
+    # 使用本机现有的 standalone webchat：不读取、不复制她的 API Key。
     if backend_mode in ("auto", "local") and local_ok:
-        item["label"] = "本机鱼鱼后端（AstrBot）已连接"
+        item["label"] = "本机独立后端（standalone）已连接"
         item["ok"] = True
         item["detail"] = local_detail
         item["action"] = ""
         return item
     if backend_mode == "local" and not local_ok:
-        item["label"] = "本机鱼鱼后端（AstrBot）"
-        item["detail"] = local_detail or "本机 AstrBot / webchat 未运行"
+        item["label"] = "本机独立后端（standalone）"
+        item["detail"] = local_detail or "本机 standalone webchat 未运行"
         item["action"] = "components"
         return item
 
@@ -527,7 +484,6 @@ def _check_all(
     account_ok: bool | None,
     consent_ok: bool | None,
     config_data: dict[str, Any] | None,
-    astrbot_url: str | None = None,
     backend_mode: str | None = None,
 ) -> dict[str, Any]:
     account_state = _ACCOUNT_OK if account_ok is None else bool(account_ok)
@@ -541,12 +497,6 @@ def _check_all(
 
     api_base = _with_scheme(
         cfg.get("api_base") or DEEPSEEK_DEFAULT_BASE, "https"
-    )
-    astrbot_base = str(
-        astrbot_url
-        or cfg.get("astrbot_url")
-        or cfg.get("astrbot_base_url")
-        or ASTRBOT_DEFAULT_BASE
     )
     mode = str(backend_mode or cfg.get("backend_mode") or "auto").lower()
     if mode not in ("auto", "own", "local"):
@@ -579,12 +529,6 @@ def _check_all(
             _check_watt_toolkit,
             WATT_TOOLKIT_URL,
         ),
-        _optional_item(
-            "astrbot",
-            "AstrBot（本地聊天后端，可选）",
-            lambda: _check_astrbot(astrbot_base),
-            ASTRBOT_URL,
-        ),
         _optional_item("python", "Python 运行时（可选）", _check_python, PYTHON_URL),
         _optional_item(
             "ollama", "Ollama 本地模型服务（可选）", _check_ollama, OLLAMA_URL
@@ -602,20 +546,17 @@ def check_all(
     account_ok: bool | None = None,
     consent_ok: bool | None = None,
     config_data: dict[str, Any] | None = None,
-    astrbot_url: str | None = None,
     backend_mode: str | None = None,
 ) -> dict[str, Any]:
     """执行全部检查并返回 ``{"ready": bool, "items": [...]}``。
 
     ``account_ok`` / ``consent_ok`` 为 ``None`` 时使用 app 层通过
     ``set_account_ok`` / ``set_consent_ok`` 设置的状态。
-    ``astrbot_url`` 用于覆盖 AstrBot 本地地址（默认读配置 ``astrbot_url``，
-    再回退 ``http://127.0.0.1:15769``）。
 
     极端情况下内部错误也会被兜底为一份可展示的失败清单，不向 UI 抛异常。
     """
     try:
-        return _check_all(account_ok, consent_ok, config_data, astrbot_url, backend_mode)
+        return _check_all(account_ok, consent_ok, config_data, backend_mode)
     except Exception as exc:  # noqa: BLE001
         return {
             "ready": False,

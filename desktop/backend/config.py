@@ -37,8 +37,8 @@ DEFAULT_API_BASE = "https://api.deepseek.com"
 DEFAULT_CONFIG: dict[str, Any] = {
     "api_base": DEFAULT_API_BASE,
     "deepseek_key_enc": "",
-    # auto: 有本机 AstrBot/webchat 时直接复用鱼鱼现有后端；没有才要求自己的 Key。
-    # own: 强制使用用户自己的 DeepSeek Key；local: 强制使用本机 AstrBot。
+    # auto: 有本机 standalone webchat 时直接复用本机现有后端；没有才要求自己的 Key。
+    # own: 强制使用用户自己的 DeepSeek Key；local: 强制使用本机 standalone webchat。
     "backend_mode": "auto",
 }
 

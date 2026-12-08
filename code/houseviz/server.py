@@ -36,17 +36,12 @@ PLAN_PATH = os.environ.get("HOUSE_PLAN") or os.path.join(ROOT, "plan.json")
 STATE_PATH = os.environ.get("HOUSE_STATE") or os.path.join(ROOT, "house-state.json")
 EVENTS_OUT = os.environ.get("HOUSE_EVENTS") or os.path.join(ROOT, "mood_events.jsonl")
 MOVE_IN = os.environ.get("HOUSE_MOVE") or os.path.join(ROOT, "move_requests.jsonl")
-BG_DIR = r"D:\你的数据目录\video\static\bg"
-ART_DIR = r"D:\你的数据目录\art\gallery"
+DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
+BG_DIR = os.path.join(DATA_DIR, "video", "static", "bg")
+ART_DIR = os.path.join(DATA_DIR, "art", "gallery")
 
-MOOD = os.environ.get("HOUSE_MOOD") or (
-    r"C:\你的用户\.astrbot_launcher\instances"
-    r"\<BOT_INSTANCE>\core\data\plugin_data"
-    r"\astrbot_plugin_companion_mood\state.json")
-PROACTIVE = os.environ.get("HOUSE_PROACTIVE") or (
-    r"C:\你的用户\.astrbot_launcher\instances"
-    r"\<BOT_INSTANCE>\core\data\plugin_data"
-    r"\astrbot_plugin_proactive_chat\session_data.json")
+MOOD = os.environ.get("HOUSE_MOOD") or os.path.join(DATA_DIR, "state", "mood_state.json")
+PROACTIVE = os.environ.get("HOUSE_PROACTIVE") or os.path.join(DATA_DIR, "state", "proactive_state.json")
 
 PORT = int(os.environ.get("HOUSE_PORT") or 8007)
 TICK = 2.0

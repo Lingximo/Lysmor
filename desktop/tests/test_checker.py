@@ -37,14 +37,13 @@ TEST_KEY = "sk-test-PLAINTEXT-0123456789abcdef"
 
 OPTIONAL_CHECKS = (
     "_check_watt_toolkit",
-    "_check_astrbot",
     "_check_python",
     "_check_ollama",
     "_check_ffmpeg",
     "_check_webview2",
 )
 
-OPTIONAL_IDS = ("watt", "astrbot", "python", "ollama", "ffmpeg", "webview2")
+OPTIONAL_IDS = ("watt", "python", "ollama", "ffmpeg", "webview2")
 
 
 def _make_fake_secure_store() -> types.ModuleType:
@@ -392,7 +391,7 @@ class CheckerTests(_TempDataDirTest):
     def test_no_key_not_ready(self) -> None:
         self._patch_optional_missing()
         mocked_deepseek = self._patch_deepseek()
-        result = checker.check_all(account_ok=True, consent_ok=True)
+        result = checker.check_all(account_ok=True, consent_ok=True, backend_mode="own")
 
         self.assertFalse(result["ready"])
         deepseek = self._by_id(result)["deepseek"]
@@ -497,36 +496,6 @@ class CheckerTests(_TempDataDirTest):
         self.assertIn("检查失败", ollama["detail"])
         self.assertIn("mock boom", ollama["detail"])
         self.assertTrue(result["ready"])  # 可选项异常不影响 ready
-
-    def test_astrbot_url_override_passed_to_probe(self) -> None:
-        config.set_deepseek_key(TEST_KEY)
-        self._patch_optional_missing()
-        self._patch_deepseek(ok=True)
-
-        with mock.patch.object(
-            checker, "_check_astrbot", return_value=(False, "可选缺失")
-        ) as mocked_astrbot:
-            result = checker.check_all(
-                account_ok=True,
-                consent_ok=True,
-                astrbot_url="http://127.0.0.1:9999",
-            )
-
-        mocked_astrbot.assert_called_once_with("http://127.0.0.1:9999")
-        self.assertFalse(self._by_id(result)["astrbot"]["ok"])
-
-    def test_astrbot_url_read_from_config(self) -> None:
-        config.set_deepseek_key(TEST_KEY)
-        config.save_config({"astrbot_url": "http://127.0.0.1:19999"})
-        self._patch_optional_missing()
-        self._patch_deepseek(ok=True)
-
-        with mock.patch.object(
-            checker, "_check_astrbot", return_value=(False, "可选缺失")
-        ) as mocked_astrbot:
-            checker.check_all(account_ok=True, consent_ok=True)
-
-        mocked_astrbot.assert_called_once_with("http://127.0.0.1:19999")
 
     def test_file_optional_checks_return_usable_tuples(self) -> None:
         for func in (

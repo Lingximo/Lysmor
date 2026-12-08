@@ -5,9 +5,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var PORT_NAMES = [
     ["chat", "聊天"], ["gallery", "画廊"], ["video", "视频"], ["video_https", "视频HTTPS"],
-    ["life", "生命面板"], ["brain", "记忆星图"], ["house", "大平层"], ["qr", "扫码页"],
-    ["hub", "Hub总入口"], ["hands", "手部服务"], ["bot", "机器人消息"], ["panel", "机器人面板"],
-    ["napcat", "协议端口"]
+    ["life", "生命面板"], ["brain", "记忆星图"], ["house", "大平层"],
+    ["hub", "Hub总入口"], ["hands", "手部服务"]
   ];
 
   var VOICE_SLOTS = ["第1句", "第2句", "第3句", "第4句", "第5句"];
@@ -128,23 +127,12 @@
     fetch("/api/defaults").then(function (r) { return r.json(); }).then(function (d) {
       $("data_dir").value = d.data_dir || "";
       $("user_dir").value = d.user_dir || "";
-      $("user_qq").value = d.qq || "";
-      $("bot_instance").value = d.bot_instance || "";
-      $("bot_panel").value = d.bot_panel || 8012;
       $("base_url").value = (d.llm && d.llm.base_url) || "";
       $("model").value = (d.llm && d.llm.model) || "deepseek-chat";
       // 2026-11-26：已保存的账号/口令也要回填，否则刷新一次就得重填
       if ($("api_key")) { $("api_key").value = (d.llm && d.llm.api_key) || ""; }
-      if ($("fish_qq")) { $("fish_qq").value = d.fish_qq || ""; }
       if ($("gate_token")) { $("gate_token").value = d.gate_token || ""; }
       buildPortInputs(d);
-      // 自动探测 AstrBot
-      fetch("/api/autodetect").then(function (r2) { return r2.json(); }).then(function (det) {
-        if (det.bot_instance) {
-          $("bot_instance").value = det.bot_instance;
-          $("bot_panel").value = det.bot_panel;
-        }
-      }).catch(function () {});
     }).catch(function (e) {
       $("quick_result").hidden = false;
       $("quick_result").innerHTML = "加载默认值失败：" + e.message;
@@ -226,8 +214,6 @@
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        fish_qq: $("fish_qq").value,
-        user_qq: $("user_qq").value,
         api_key: $("api_key").value,
         voice: voiceData,
         faces: faceData
@@ -236,7 +222,6 @@
       var box = $("quick_result");
       box.hidden = false;
       if (d.ok) {
-        var det = d.detected || {};
         var en = d.enroll || {};
         box.className = "";
         box.innerHTML =
@@ -244,8 +229,6 @@
           "重写 " + d.files + " 个文件 / " + d.repl + " 处占位符。" +
           (d.repl === 0 ? "（如果这是第一次配置，可能没找到占位符——请看下面体检结果）" : "") +
           "；口令已自动生成。<br>" +
-          (det.bot_instance ? "自动找到 AstrBot 实例：" + det.bot_instance + "<br>" : "") +
-          "<b>大脑</b>：" + (d.astrbot || "") + "<br>" +
           "<b>声纹/脸</b>：" + (en.note || "未提交样本") + "<br><br>" +
           "<b>下一步</b>：双击 打开入口.cmd 开始使用。" +
           "<br><span style='opacity:.75'>若上面「自动装机」有 ❌，请先按提示补齐，否则相关功能（看图/检索/视频）不可用。</span>";
@@ -321,11 +304,6 @@
 
   document.getElementById("check").addEventListener("click", function () { runCheck(); });
 
-  document.getElementById("open-panel").addEventListener("click", function () {
-    var port = parseInt($("bot_panel").value, 10) || 8012;
-    window.open("http://127.0.0.1:" + port + "/", "_blank");
-  });
-
   $("apply").addEventListener("click", function () {
     var ports = {};
     document.querySelectorAll("#ports input").forEach(function (el) {
@@ -334,11 +312,6 @@
     var payload = {
       data_dir: $("data_dir").value,
       user_dir: $("user_dir").value,
-      qq: $("user_qq").value,
-      qq2: $("user_qq").value,
-      fish_qq: $("fish_qq").value,
-      bot_instance: $("bot_instance").value,
-      bot_panel: $("bot_panel").value,
       gate_token: $("gate_token").value,
       llm: { provider: "deepseek", api_key: $("api_key").value, base_url: $("base_url").value, model: $("model").value },
       ports: ports
@@ -355,8 +328,7 @@
       box.hidden = false;
       if (d.ok) {
         box.className = "";
-        box.innerHTML = "<b>✅ 配置完成！</b><br>重写了 " + d.files + " 个文件 / " + d.repl + " 处。<br>" +
-          "<b>大脑</b>：" + (d.astrbot || "") + "<br><br><b>下一步</b>：双击 打开入口.cmd 开始使用。";
+        box.innerHTML = "<b>✅ 配置完成！</b><br>重写了 " + d.files + " 个文件 / " + d.repl + " 处。<br><br><b>下一步</b>：双击 打开入口.cmd 开始使用。";
         runCheck();
         refreshDefaults();   // 回填刚保存的值，证明刷新不会丢
       } else {

@@ -6,7 +6,7 @@
 
 接口：
   GET  /api/defaults    -> 默认值（页面预填用）
-  POST /api/configure   -> {data_dir, user_dir, qq, qq2, bot_instance, gate_token, ports{...}}
+  POST /api/configure   -> {data_dir, user_dir, gate_token, ports{...}}
                             -> {ok, files, repl, config_path}
   GET  /                -> 向导页面（仅本机，无需口令）
 """
@@ -35,9 +35,6 @@ def normalize(cfg):
     out = {
         "data_dir": str(cfg.get("data_dir") or d["data_dir"]),
         "user_dir": str(cfg.get("user_dir") or d["user_dir"]),
-        "qq": str(cfg.get("qq") or d["qq"]),
-        "qq2": str(cfg.get("qq2") or d["qq2"]),
-        "bot_instance": str(cfg.get("bot_instance") or d["bot_instance"]),
         "gate_token": str(cfg.get("gate_token") or ""),
         "llm": {
             "provider": str((cfg.get("llm") or {}).get("provider") or d["llm"]["provider"]),
@@ -45,8 +42,6 @@ def normalize(cfg):
             "base_url": str((cfg.get("llm") or {}).get("base_url") or d["llm"]["base_url"]),
             "model": str((cfg.get("llm") or {}).get("model") or d["llm"]["model"]),
         },
-        "bot_panel": int(cfg.get("bot_panel") or d["bot_panel"]),
-        "fish_qq": str(cfg.get("fish_qq") or ""),
         "ports": {},
     }
     if not out["gate_token"]:
@@ -63,7 +58,7 @@ def load_saved_defaults():
     """页面回填用：已保存的 config.json 优先，没配过才用 DEFAULTS。
 
     2026-11-26 修：以前 /api/defaults 永远返回 DEFAULTS，刷新/重开页面就把
-    QQ 号、API Key、口令清空，使用者每次都要重填（粉丝反馈的就是这个）。
+    DeepSeek API Key、口令清空，使用者每次都要重填（粉丝反馈的就是这个）。
     """
     try:
         with open(configure.CFG_PATH, encoding="utf-8-sig") as f:
@@ -102,8 +97,6 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(load_saved_defaults())
         if parsed.path == "/api/check":
             return self._json({"checks": configure.check_setup()})
-        if parsed.path == "/api/autodetect":
-            return self._json(configure.autodetect())
         if parsed.path == "/api/huburl":
             try:
                 cfg = json.load(open(configure.CFG_PATH, encoding="utf-8-sig"))
@@ -174,15 +167,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
                 req = json.loads(raw.decode("utf-8"))
-                det = configure.autodetect()
                 cfg = {
                     "data_dir": configure.DEFAULTS["data_dir"],
                     "user_dir": configure.DEFAULTS["user_dir"],
-                    "qq": str(req.get("user_qq") or configure.DEFAULTS["qq"]),
-                    "qq2": str(req.get("user_qq2") or configure.DEFAULTS["qq2"]),
-                    "fish_qq": str(req.get("fish_qq") or ""),
-                    "bot_instance": det["bot_instance"] or configure.DEFAULTS["bot_instance"],
-                    "bot_panel": det["bot_panel"],
                     "gate_token": __import__("secrets").token_urlsafe(18),
                     "llm": {
                         "provider": "deepseek",
@@ -193,11 +180,10 @@ class Handler(BaseHTTPRequestHandler):
                     "ports": dict(configure.DEFAULTS["ports"]),
                 }
                 files, repl = configure.apply_config(cfg)
-                astr = configure.patch_astrbot_llm(cfg)
                 enroll = configure.save_enrollment(cfg, req.get("voice"), req.get("faces"))
                 return self._json({"ok": True, "files": files, "repl": repl,
-                                   "token": cfg["gate_token"], "astrbot": astr,
-                                   "detected": det, "enroll": enroll})
+                                   "token": cfg["gate_token"],
+                                   "enroll": enroll})
             except Exception as exc:  # noqa: BLE001
                 return self._err(exc)
         if parsed.path == "/api/configure":
@@ -205,10 +191,9 @@ class Handler(BaseHTTPRequestHandler):
                 raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
                 cfg = normalize(json.loads(raw.decode("utf-8")))
                 files, repl = configure.apply_config(cfg)
-                astr = configure.patch_astrbot_llm(cfg)
                 return self._json({"ok": True, "files": files, "repl": repl,
                                    "config_path": configure.CFG_PATH,
-                                   "token": cfg["gate_token"], "astrbot": astr})
+                                   "token": cfg["gate_token"]})
             except Exception as exc:  # noqa: BLE001
                 return self._err(exc)
         if parsed.path == "/api/optimize_identity":

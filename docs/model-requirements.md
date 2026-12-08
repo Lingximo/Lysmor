@@ -27,10 +27,8 @@
 | 软件 | 用途 | 怎么装 | 授权注意 |
 |---|---|---|---|
 | Python 3.12 | 运行所有脚本 | python.org，勾 Add to PATH | PSF 许可 |
-| **AstrBot** | 聊天机器人框架（大脑外壳） | 官方 GitHub 仓库按文档安装启动器 | 见其官方仓库；装好后把本仓库 `code/plugins/` 里的 `companion_*` 插件拷进实例的 `data/plugins/`，并记下实例 UUID |
 | Ollama | 本地模型服务 | ollama.com | MIT |
 | ffmpeg | 音视频处理 | gyan.dev essentials 构建 | GPL/LGPL |
-| NapCat | QQ 协议接入 | 见其官方仓库 | **QQ 本体是腾讯闭源软件，必须由使用者自行安装** |
 | 蒲公英 | 外网隧道（可选） | 官网 | 闭源，自行注册安装 |
 | ComfyUI | 画图工作流（可选） | 官方仓库 | 见其官方仓库 |
 

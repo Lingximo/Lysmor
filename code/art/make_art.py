@@ -3,7 +3,7 @@
 
 B 方案：
 - 画廊/成品：ComfyUI 的完整手绘风成图
-- QQ：先发笔画过程视频，再发成品
+- 网页：先发笔画过程视频，再发成品
 - 过程是笔画回放，不冒充“AI 逐笔生成”
 """
 from __future__ import annotations
@@ -185,9 +185,8 @@ def _download(image: dict, target: Path) -> None:
 
 
 def _pick_mood() -> tuple[str, dict]:
-    path = Path(r"C:\你的用户\.astrbot_launcher\instances"
-                r"\<BOT_INSTANCE>\core\data\plugin_data"
-                r"\astrbot_plugin_companion_mood\state.json")
+    data_dir = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
+    path = Path(data_dir) / "state" / "mood_state.json"
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
     except Exception:
@@ -222,7 +221,7 @@ def _append_index(item: dict) -> None:
     os.replace(tmp, path)
 
 
-def generate(idea: str, title: str = "", source: str = "qq") -> dict:
+def generate(idea: str, title: str = "", source: str = "webchat") -> dict:
     started = ensure_comfy()
     try:
         art_id = time.strftime("%Y%m%d-%H%M%S") + "-" + str(random.randint(100, 999))
@@ -294,7 +293,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--idea", required=True)
     ap.add_argument("--title", default="")
-    ap.add_argument("--source", default="qq")
+    ap.add_argument("--source", default="webchat")
     args = ap.parse_args()
     item = generate(args.idea, args.title, args.source)
     print(json.dumps(item, ensure_ascii=False))

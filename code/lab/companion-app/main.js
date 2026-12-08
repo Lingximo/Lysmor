@@ -237,7 +237,7 @@ function createWindow() {
     const html = encodeURIComponent(
       '<body style="background:#0b1220;color:#dbeafe;font-family:sans-serif;padding:48px;line-height:1.8">'
       + '<h2>TA还没起来</h2><p>Hub 服务（8009）没连上：' + desc + '</p>'
-      + '<p>先运行：C:\\Users\\你的用户\\CompanionStartup\\start-astrbot.ps1（或重启TA。）</p></body>');
+      + '<p>先启动本机 Hub（8009/9440）与 standalone webchat（8001/8788）。</p></body>');
     win.loadURL('data:text/html;charset=utf-8,' + html);
   });
 

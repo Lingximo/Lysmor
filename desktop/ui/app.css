@@ -2950,7 +2950,7 @@ body[data-screen="main"] .toasts { bottom: 48px; }
 }
 
 /* ==========================================================================
-   Chat module (local webchat -> AstrBot)
+   Chat module (local standalone webchat)
    ========================================================================== */
 
 .chat-layout {

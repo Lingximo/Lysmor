@@ -1,7 +1,7 @@
 """待写入长期记忆的跨进程安全队列。
 
 生产者：mood / taste / qzone_reply / video server
-消费者：astrbot_plugin_companion_video_bridge（每 20 秒最多 3 条）
+消费者：独立聊天服务（每 20 秒最多 3 条）
 
 保证：
 1. 读-改-写全程持有文件锁，多个进程同时 append 不会互相覆盖；

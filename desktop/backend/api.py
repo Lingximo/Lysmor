@@ -16,7 +16,6 @@ UI_DIR = Path(__file__).resolve().parent.parent / "ui"
 OFFICIAL_LINKS = {
     "deepseek_keys": "https://platform.deepseek.com/api_keys",
     "watt": "https://steampp.net/",
-    "astrbot": "https://github.com/AstrBotDevs/AstrBot",
     "license": "https://www.gnu.org/licenses/agpl-3.0.html",
 }
 
@@ -34,7 +33,6 @@ def _safe_config():
     return {
         "deepseek_configured": configured,
         "api_base": c.get("api_base") or "https://api.deepseek.com",
-        "astrbot_url": c.get("astrbot_url") or "http://127.0.0.1:15769",
     }
 
 
@@ -202,8 +200,11 @@ def create_app(ctx) -> web.Application:
         except Exception:  # noqa: BLE001
             body = {}
         text = str(body.get("text") or "").strip()
-        if not text:
+        image_b64 = str(body.get("image_b64") or "").strip()
+        if not text and not image_b64:
             return _json({"ok": False, "error": "empty_message"}, 400)
+        if len(image_b64) > 12 * 1024 * 1024:
+            return _json({"ok": False, "error": "image_too_large"}, 400)
         if len(text) > 4000:
             return _json({"ok": False, "error": "message_too_long"}, 400)
 
@@ -217,7 +218,7 @@ def create_app(ctx) -> web.Application:
         )
         await resp.prepare(request)
         try:
-            async for line in chat.stream_chat(text):
+            async for line in chat.stream_chat(text, image_b64=image_b64):
                 await resp.write(line)
         except Exception as exc:  # noqa: BLE001
             await resp.write((json.dumps({"error": str(exc)[:120]}, ensure_ascii=False) + "\n").encode("utf-8"))
@@ -246,7 +247,7 @@ def create_app(ctx) -> web.Application:
         result = checker.test_deepseek(key, base)
         c = load_config()  # set_deepseek_key() 会把 backend_mode 切到 own
         ctx.checks = checker.check_all(
-            account_ok=True, consent_ok=True, astrbot_url=c.get("astrbot_url"), backend_mode=c.get("backend_mode"))
+            account_ok=True, consent_ok=True, backend_mode=c.get("backend_mode"))
         return _json({"ok": bool(result.get("ok")), "detail": result.get("detail") or "",
                       "checks": ctx.checks})
 
@@ -259,11 +260,9 @@ def create_app(ctx) -> web.Application:
         except Exception:  # noqa: BLE001
             body = {}
         c = load_config()
-        if body.get("astrbot_url"):
-            c["astrbot_url"] = str(body.get("astrbot_url")).strip()[:300]
         save_config(c)
         ctx.checks = checker.check_all(
-            account_ok=True, consent_ok=True, astrbot_url=c.get("astrbot_url"), backend_mode=c.get("backend_mode"))
+            account_ok=True, consent_ok=True, backend_mode=c.get("backend_mode"))
         return _json({"ok": True, "checks": ctx.checks})
 
     async def check(request):
@@ -273,7 +272,7 @@ def create_app(ctx) -> web.Application:
         c = load_config()
         ctx.checks = checker.check_all(
             account_ok=ok, consent_ok=consent_ok,
-            astrbot_url=c.get("astrbot_url"), backend_mode=c.get("backend_mode"))
+            backend_mode=c.get("backend_mode"))
         return _json({"ok": True, "checks": ctx.checks})
 
     async def enter(request):

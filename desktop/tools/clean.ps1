@@ -81,7 +81,7 @@ foreach ($t in $Targets) {
 }
 Write-Host ""
 Write-Host ("预计可释放：{0} MB" -f [math]::Round($total, 1)) -ForegroundColor Yellow
-Write-Host "不会删除：已安装程序、安装包 zip、源码、账号/密码/Key/鱼鱼数据。" -ForegroundColor Green
+Write-Host "不会删除：已安装程序、安装包 zip、源码、账号/密码/Key/用户数据。" -ForegroundColor Green
 
 if (-not $Apply) {
     Write-Host ""

@@ -6,8 +6,8 @@
 
 ## 0. 最高规则
 
-1. 每次行动遵守 `AGENTS.md` / 涅槃规则，保护好鱼鱼。
-2. 不复制 AstrBot 源码；只提供官方仓库入口和连接配置。
+1. 每次行动遵守本仓库规则，保护好用户数据。
+2. 不包含旧聊天后端源码，聊天由本机 standalone webchat 提供。
 3. 不批量删除/覆盖用户数据；任何危险操作先备份、后验证。
 4. 所有文档和界面都必须明确：这是本机应用锁，不是云账号。
 5. 不把用户的 DeepSeek Key、密码、记忆内容上传到任何服务器。
@@ -26,7 +26,7 @@
 3. 进入本地环境检查（可视化清单）。
 4. 配置 DeepSeek API（用户自己的 Key，DPAPI 加密，仅本机使用）。
 5. 可选：Watt Toolkit 下载入口（GitHub 加速，已有环境可跳过）。
-6. 可选：AstrBot 官方仓库入口 + 本地连接配置（不复制其源码）。
+6. 可选：本机 standalone webchat 连接配置。
 7. 重新检查。
 8. 全部必需项通过后：`WELCOME TO LYSMOR` 高级开场，进入应用主界面。
 
@@ -44,8 +44,8 @@
 
 ## 4. 版权/免责声明
 
-- 页面展示：Lysmor 自身 AGPL-3.0、AstrBot 是独立第三方 AGPL 项目、用户自备的模型/素材/服务归属。
-- 不声称拥有 AstrBot、DeepSeek、Watt Toolkit、Live2D 等第三方版权。
+- 页面展示：Lysmor 自身 AGPL-3.0、用户自备的模型/素材/服务归属。
+- 不声称拥有 DeepSeek、Watt Toolkit、Live2D 等第三方版权。
 - 用户同意记录：`consent.json`，含版本、时间、决定；拒绝则退出。
 - 保留 `LICENSE` 与第三方声明文件。
 
@@ -60,7 +60,6 @@
 可选项：
 
 - Watt Toolkit（GitHub 加速，用户可跳过）
-- AstrBot（聊天/陪伴后端，用户自行安装，可跳过）
 - Python / Ollama / ffmpeg / WebView2（用于运行对应功能；安装包目标应自带 Python）
 
 检查结果必须真实请求/检测，不允许只显示假绿。
@@ -108,5 +107,5 @@ desktop/
 - 拒绝免责声明不能进入下一步。
 - 未配置 DeepSeek 时检查页明确标红，不能出现 WELCOME。
 - 配置有效 DeepSeek 后可进入 WELCOME。
-- 不复制 AstrBot 源码；只出现官方仓库链接与连接配置。
+- 不包含旧聊天后端源码；聊天由本机 standalone webchat 提供。
 - `py_compile` 通过，核心单元测试通过。

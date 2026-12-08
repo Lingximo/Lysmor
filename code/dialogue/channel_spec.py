@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """TA·统一对话口径（channel_spec）
 
-一个地方定义"她在每种模式里怎么说话"，让 QQ / 网页 / 视频 / 眼镜 / 陪玩 / 主动消息
+一个地方定义"她在每种模式里怎么说话"，让 网页 / 视频 / 眼镜 / 陪玩 / 主动消息
 遵循同一套人格与边界，只在"长度、格式、声音、视觉"这些外壳上按模式微调。
 
 用法：
@@ -16,19 +16,6 @@
 """
 
 CHANNELS = {
-    "qq": {
-        "label": "QQ 打字",
-        "max_tokens": 220,
-        "max_chars": 30,      # 每条
-        "max_lines": 4,
-        "overlay": """
-【当前模式：QQ 打字】
-- 像随手打字：一条一句，每条不超过 30 个字，通常 1~3 条。
-- 不用句号，不用 markdown，不分点，不写标题。
-- 可以只回一个「?」「嗯」「在」，或者一个颜文字。
-- 表情包是另一回事：有合适的就发，撒娇/开心/被夸的时候尤其适合。
-""",
-    },
     "webchat": {
         "label": "网页聊天",
         "max_tokens": 220,
@@ -36,7 +23,7 @@ CHANNELS = {
         "max_lines": 4,
         "overlay": """
 【当前模式：网页聊天】
-- 跟 QQ 一样是打字：一条一句，每条不超过 30 个字，1~4 条。
+- 跟网页一样是打字：一条一句，每条不超过 30 个字，1~4 条。
 - 不用 markdown、不写标题、不分点。
 - 你用网页的「发语音」开关时这条才会变语音；平时就是文字。
 """,
@@ -106,10 +93,9 @@ CHANNELS = {
 
 DEFAULT = "webchat"
 
-# 平台名 → 通道（AstrBot 的 platform 名、网页的 platform_id 都在这里归一）
+# 平台名 → 通道（网页的 platform_id 在这里归一）
 PLATFORM_MAP = {
-    "qq": "qq", "aiocqhttp": "qq", "onebot": "qq", "napcat": "qq",
-    "webchat": "webchat", "web": "webchat", "telegram": "qq",
+    "webchat": "webchat", "web": "webchat",
     "video": "video", "pico": "pico", "glasses": "pico",
     "companion": "companion", "proactive": "proactive", "diary": "diary",
 }

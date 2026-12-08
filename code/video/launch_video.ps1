@@ -9,7 +9,7 @@
 $ErrorActionPreference = 'SilentlyContinue'
 
 $Root = 'D:\你的数据目录\video'
-$Py = 'C:\你的用户\.astrbot_launcher\instances\<BOT_INSTANCE>\venv\Scripts\python.exe'
+$Py = 'python'
 $TokenFile = 'D:\你的数据目录\gate_token.txt'
 $LogFile = 'D:\你的数据目录\logs\video-launch.log'
 $HttpPort = 8003

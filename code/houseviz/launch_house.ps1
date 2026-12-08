@@ -2,7 +2,7 @@
 # 只在没监听时才拉起服务；已开着就直接开页面（不会重复起进程）。
 $ErrorActionPreference = "SilentlyContinue"
 
-$venv = "C:\你的用户\.astrbot_launcher\instances\<BOT_INSTANCE>\venv\Scripts\python.exe"
+$venv = "python"
 $log  = "D:\你的数据目录\logs\8007.out.log"
 $err  = "D:\你的数据目录\logs\8007.err.log"
 $url  = "http://127.0.0.1:8007/"

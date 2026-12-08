@@ -36,9 +36,7 @@
     "voice": ""
   },
   "im": {
-    "bot_framework": "AstrBot",
-    "protocol": "NapCat（QQ）",
-    "note": "QQ 客户端由使用者自行安装并扫码登录；本项目不包含 QQ 本体。"
+    "note": "本版本不包含 IM 客户端；网页聊天由本机 standalone webchat 提供。"
   },
   "cloud_backup": {
     "provider": "夸克网盘（或自选其它）",

@@ -1187,26 +1187,20 @@ var APPS = [
 {t:'她的日记',   d:'写给你的话',     p:8003,  path:'/her-notes', tok:VIDEO_TOK},
 {t:'陪玩',       d:'陪她打发时间',   p:8003,  path:'/playalong', tok:VIDEO_TOK},
 {t:'视频通话',   d:'面对面的时刻',   p:8003,  path:'/', tok:VIDEO_TOK},
-{t:'QQ 扫码',    d:'用 QQ 找到她',   p:8008,  path:'/'},
-{t:'控制台',     d:'仪表与开关',     p:8011, path:'/'}
 ];
-var APP_ICONS = ['heart','cube','map','pulse','constellation','pen','chat','book','gamepad','video','qr','terminal'];
+var APP_ICONS = ['heart','cube','map','pulse','constellation','pen','chat','book','gamepad','video'];
 var APPS_T = { en: [
  ['Her · Now','how she feels'],['The Flat 3D','her rooms in depth'],['The Flat 2D','her home, top-down'],
  ['Vitals','body and rhythms'],['Mindscape','what she is thinking'],['Sketches','her little drawings'],
  ['Web Chat','talk at your pace'],['Her Diary','words kept for you'],['Play Along','pass time together'],
- ['Video Call','face to face'],['QQ Connect','reach her via QQ'],['Console','dials and switches']
+ ['Video Call','face to face']
 ]};
-/* 13 项 canonical 服务（与 hub/server.py 对齐） */
+/* 服务端口（与 hub/server.py 对齐） */
 var SVC = [
-{port:8011, zh:'AstrBot 控制台', en:'AstrBot Console'},
-{port:8013,  zh:'OneBot',        en:'OneBot'},
-{port:8013,  zh:'NapCat',        en:'NapCat'},
 {port:8006,  zh:'记忆星图',      en:'Memory Star Map'},
 {port:8003,  zh:'视频通话',      en:'Video Call'},
 {port:8004,  zh:'视频 HTTPS',    en:'Video HTTPS'},
 {port:8005,  zh:'生命状态',      en:'Vitals'},
-{port:8008,  zh:'扫码页',        en:'QQ Scan'},
 {port:8007,  zh:'大平层',        en:'The Flat'},
 {port:8001,  zh:'网页聊天',      en:'Web Chat'},
 {port:8002,  zh:'简笔画画廊',    en:'Sketch Gallery'},

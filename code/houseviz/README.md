@@ -1,7 +1,7 @@
 # TA的大平层（houseviz）
 
 一个**只读**她生理状态的俯视图：能看见TA在房子里走动、上厕所、去阳台散心、睡觉。
-她自己说话/记忆/情绪仍在 AstrBot 的 `astrbot_plugin_companion_mood` 里，这个服务不写她的状态。
+她自己说话/记忆/情绪由独立聊天服务维护，这个服务不写她的状态。
 
 - 地址：`http://127.0.0.1:8007/`
 - 手机/局域网：`http://<电脑IP>:8007/?t=<口令>`（口令在 `D:\你的数据目录\gate_token.txt`）
@@ -18,7 +18,7 @@ houseviz/
 │   ├── index.html      俯视图页面 + 右侧状态栏
 │   ├── app.js          Canvas 绘制（户型、家具、TA、气泡、Zzz）
 │   ├── style.css
-│   └── avatar.png      她的 QQ 头像（256×256，来自 QQ 头像接口）
+│   └── avatar.png      她的 用户头像（256×256，来自 用户头像接口）
 ├── house-state.json    每 5 秒落一次的运行快照（只用于排查，可随时删）
 └── mood_events.jsonl   唯一反向通道：阳台散心时写一条，插件读走即删
 ```

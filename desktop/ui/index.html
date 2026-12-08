@@ -278,7 +278,6 @@
             </div>
             <div class="license-chips" aria-label="许可证一览">
               <span class="chip chip--gold">Lysmor · AGPL-3.0</span>
-              <span class="chip">AstrBot · 第三方 AGPL</span>
               <span class="chip">DeepSeek · 第三方服务</span>
               <span class="chip">Watt Toolkit · 第三方工具</span>
               <span class="chip">Live2D · 第三方版权</span>
@@ -291,16 +290,6 @@
               <div>
                 <h3>Lysmor 本体</h3>
                 <p>Lysmor 以 <strong>GNU AGPL-3.0</strong> 协议开源。你可以自由使用、研究、修改与再分发；基于 Lysmor 的修改版本若作为网络服务提供，也须按 AGPL-3.0 公开相应源代码。软件按「现状」提供，不附带任何明示或暗示的担保。</p>
-              </div>
-            </div>
-            <div class="doc-sec">
-              <span class="doc-index">02</span>
-              <div>
-                <h3>AstrBot 是独立第三方项目</h3>
-                <p>AstrBot 是独立的第三方 AGPL 项目，与 Lysmor 没有隶属关系。本项目<strong>不包含、不复制、不修改 AstrBot 的源码</strong>，只提供其官方仓库入口与本地连接配置。使用前请阅读 AstrBot 自身的许可证与文档。</p>
-                <p class="doc-links">
-                  <button type="button" class="linklike" data-link="astrbot">官方仓库：github.com/AstrBotDevs/AstrBot<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg></button>
-                </p>
               </div>
             </div>
             <div class="doc-sec">
@@ -508,37 +497,6 @@
               </div>
             </article>
 
-            <article class="component-card panel">
-              <div class="component-head">
-                <span class="feature-icon feature-icon--lg"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plug"></use></svg></span>
-                <div>
-                  <h3>AstrBot</h3>
-                  <p class="component-sub">聊天 / 陪伴后端 · 第三方 AGPL</p>
-                </div>
-                <span class="chip chip--ghost chip--sm">可选</span>
-              </div>
-              <p class="component-desc">AstrBot 是独立的第三方 AGPL 项目。Lysmor 只提供官方仓库入口，不复制其源码、不打包安装。若你已自行安装，可填写本地 WebUI 地址测试连接；没有安装也可以跳过。</p>
-              <p class="component-note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"></use></svg>只支持本机 / 内网地址，不经过 Lysmor 服务器。</p>
-              <div class="component-links">
-                <code class="url-text" id="astrbotLinkText">github.com/AstrBotDevs/AstrBot</code>
-                <button type="button" class="linklike linklike--sm" id="btnAstrbotOpen">官方仓库<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg></button>
-              </div>
-              <form class="inline-form" id="astrbotForm" novalidate>
-                <label class="subtext subtext--tiny" for="astrbotUrl">AstrBot 本地地址</label>
-                <div class="inline-row">
-                  <input id="astrbotUrl" type="url" inputmode="url" spellcheck="false" autocomplete="off"
-                         placeholder="http://127.0.0.1:15769" />
-                  <button type="button" class="btn btn-ghost btn-sm" id="btnAstrbotTest">
-                    <span class="btn-label">测试连接</span><span class="spinner" aria-hidden="true"></span>
-                  </button>
-                </div>
-              </form>
-              <p class="test-result" id="astrbotStatus" role="status" aria-live="polite" hidden></p>
-              <div class="alert alert--compact" id="astrbotAlert" role="alert" aria-live="assertive" hidden>
-                <svg class="icon alert-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"></use></svg>
-                <p class="alert-text"></p>
-              </div>
-            </article>
           </div>
 
           <footer class="flow-foot">
@@ -724,15 +682,6 @@
                   <svg class="icon settings-link-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
                 </button>
 
-                <button type="button" class="settings-link" id="btnSettingsAstrbot">
-                  <span class="feature-icon feature-icon--sm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plug"></use></svg></span>
-                  <span class="settings-link-copy">
-                    <strong>AstrBot 聊天后端（可选）</strong>
-                    <em>第三方 AGPL 项目，只提供本地连接配置</em>
-                  </span>
-                  <span class="settings-link-status" id="astrbotStatusChip">可选</span>
-                  <svg class="icon settings-link-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-                </button>
               </div>
             </article>
 
@@ -830,7 +779,7 @@
             <div class="ws-body" id="wsBody">
               <div class="ws-stage" id="wsStage">
 
-                <!-- 聊天：真实接通本机 webchat / AstrBot -->
+                <!-- 聊天：真实接通本机 standalone webchat -->
                 <section class="module-view" data-view="chat" hidden>
                   <div class="chat-layout">
                     <article class="chat-panel panel" aria-labelledby="chatTitle">
@@ -840,25 +789,27 @@
                           <p class="eyebrow">CHAT · LOCAL</p>
                           <h3 id="chatTitle">与她说话</h3>
                         </div>
-                        <span class="chip chip--sm chip--ghost" id="chatAstrbotChip">读取中</span>
+                        <span class="chip chip--sm chip--ghost" id="chatBackendChip">本机</span>
                       </header>
 
                       <div class="chat-log" id="chatLog" aria-live="polite">
                         <div class="chat-empty" id="chatEmpty">
                           <span class="chat-empty-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-chat"></use></svg></span>
                           <strong>还没有对话</strong>
-                          <p>发送第一条消息后，回复会通过本机 AstrBot 流式返回。</p>
+                          <p>发送第一条消息后，回复会通过本机 standalone webchat 流式返回。</p>
                         </div>
                       </div>
 
                       <form class="chat-composer" id="chatForm">
+                        <input type="file" id="chatImageInput" accept="image/*" hidden>
+                        <button type="button" class="btn btn-ghost chat-image" id="btnChatImage" title="发一张图片">图片</button>
                         <textarea id="chatInput" rows="1" maxlength="4000" placeholder="输入想对她说的话…" aria-label="对话输入"></textarea>
                         <button type="submit" class="btn btn-primary chat-send" id="btnChatSend">
                           <span class="btn-label">发送</span>
                           <span class="spinner" aria-hidden="true"></span>
                         </button>
                       </form>
-                      <p class="chat-note">发送内容会进入本机 AstrBot 对话，可能写入她的记忆；不会经过 Lysmor 云端。Enter 发送，Shift+Enter 换行。</p>
+                      <p class="chat-note">发送内容会进入本机 standalone 对话，可能写入她的记忆；不会经过 Lysmor 云端。Enter 发送，Shift+Enter 换行。</p>
                     </article>
 
                     <aside class="chat-side">
@@ -867,12 +818,12 @@
                           <span class="mv-card-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-plug"></use></svg></span>
                           <div>
                             <p class="eyebrow">CHAT BACKEND</p>
-                            <h3 id="chatBackendTitle">AstrBot 状态</h3>
+                            <h3 id="chatBackendTitle">本机独立后端</h3>
                           </div>
                         </header>
-                        <p class="mv-note">检测结果来自本机只读探测，不启动、不修改 AstrBot。</p>
-                        <div class="mv-status-list" id="chatAstrbotList"></div>
-                        <div class="mv-state" id="chatAstrbotState" hidden></div>
+                        <p class="mv-note">检测结果来自本机只读探测，不启动、不修改服务。</p>
+                        <div class="mv-status-list" id="chatBackendList"></div>
+                        <div class="mv-state" id="chatBackendState" hidden></div>
                       </article>
 
                       <article class="mv-card panel" aria-labelledby="chatServicesTitle">

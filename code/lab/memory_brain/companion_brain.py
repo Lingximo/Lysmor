@@ -11,8 +11,8 @@ import sqlite3
 import time
 from collections import defaultdict
 
-DB = (r"C:\你的用户\.astrbot_launcher\instances\<BOT_INSTANCE>"
-      r"\core\data\plugin_data\astrbot_plugin_livingmemory\livingmemory.db")
+DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
+DB = os.path.join(DATA_DIR, "livingmemory", "livingmemory.db")
 STATE_DIR = r"D:\你的数据目录\state"
 LINKS_DB = os.path.join(STATE_DIR, "memory_links.db")
 SELF_JSON = os.path.join(STATE_DIR, "self.json")

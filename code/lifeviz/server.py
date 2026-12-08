@@ -12,9 +12,10 @@ import gate  # noqa: E402  共用访问口令
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
-LIVE2D = r"D:\你的数据目录\video\static\live2d"
-MOOD = r"C:\你的用户\.astrbot_launcher\instances\<BOT_INSTANCE>\core\data\plugin_data\astrbot_plugin_companion_mood\state.json"
-TOKEN = r"D:\你的数据目录\token_status.json"
+DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
+LIVE2D = os.path.join(DATA_DIR, "video", "static", "live2d")
+MOOD = os.path.join(DATA_DIR, "state", "mood_state.json")
+TOKEN = os.path.join(DATA_DIR, "token_status.json")
 PORT = 8005
 
 

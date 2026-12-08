@@ -74,9 +74,9 @@ def load_graph():
                 if aliases:
                     label = str(aliases[0])
                 sid = str(meta.get("sender_id") or "")
-                if sid == "<你的QQ号>":
+                if sid == "<你的用户ID>":
                     label = "你"
-                elif sid == "<你的QQ号2>":
+                elif sid == "<你的用户ID2>":
                     label = "TA"
             if len(label) > 46:
                 label = label[:44] + "…"

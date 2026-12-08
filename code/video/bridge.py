@@ -9,7 +9,7 @@ except Exception:
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 VIDEO_PATH = os.path.join(ROOT, "video_recent.json")
-QQ_PATH = os.path.join(ROOT, "qq_recent.json")
+LEGACY_CHAT_PATH = os.path.join(ROOT, "qq_recent.json")
 PENDING_PATH = os.path.join(ROOT, "pending_memories.json")
 
 
@@ -37,8 +37,8 @@ def load_video(n=6):
     return _load(VIDEO_PATH)[-n:]
 
 
-def load_qq(n=6):
-    return _load(QQ_PATH)[-n:]
+def load_legacy(n=6):
+    return _load(LEGACY_CHAT_PATH)[-n:]
 
 
 def append_video(user, bot):
@@ -47,10 +47,10 @@ def append_video(user, bot):
     _save(VIDEO_PATH, items)
 
 
-def append_qq(user, bot):
-    items = _load(QQ_PATH)
+def append_legacy(user, bot):
+    items = _load(LEGACY_CHAT_PATH)
     items.append({"time": time.time(), "user": user[:200], "bot": bot[:300]})
-    _save(QQ_PATH, items)
+    _save(LEGACY_CHAT_PATH, items)
 
 
 def load_pending():

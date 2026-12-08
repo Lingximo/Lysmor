@@ -62,7 +62,7 @@
 | 通道 | 说明 |
 |---|---|
 | 网页 | 主通道，浏览器直达，不依赖任何 IM 平台 |
-| IM（QQ） | 经 AstrBot + NapCat 接入；QQ 本体由使用者自行安装并扫码 |
+| 聊天 | 本机 standalone webchat，浏览器/桌面壳直连 |
 | 外网 | 经隧道（如蒲公英）访问，只放行白名单端口 |
 
 ## 六、灾后复活系统（本框架的"保险"）
@@ -79,7 +79,7 @@
 
 ## 七、部署要点
 
-1. 环境：Python 3.12 + Ollama + ffmpeg + AstrBot（见 `docs/model-requirements.md`）。
+1. 环境：Python 3.12 + Ollama + ffmpeg（见 `docs/model-requirements.md`）。
 2. 账号：逐项准备并填入本地 `config.json`（见 `docs/login-checklist.md`）。
 3. 启动：`scripts/start-all.cmd`（模板，先改路径与口令）。
 4. 验收：各页面能开、聊天能回、记忆能写、备份能跑。
@@ -95,5 +95,5 @@
 | 大平层 | `services/house/` |
 | 画廊 | `services/gallery/` |
 | 控制台 | `services/console/` |
-| 灾后复活 | `tools/nirvana/` |
+| 灾后复活 | 不在开源包内（私有运维） |
 | 启动脚本 | `scripts/start-all.cmd` / `start-all.ps1` |
