@@ -40,7 +40,7 @@ from backend import reference_hands
 from backend import fish_runtime
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.7.6"
+APP_VERSION = "0.8.1"
 def _default_data_dir() -> str:
     # 便携安装：安装目录里有 portable.txt 时，账号/日志/窗口状态/内置 Hub
     # 全部收在同一个 data 子目录，不再分散到 %LOCALAPPDATA%。
@@ -323,6 +323,69 @@ def _tray_notify(text: str) -> None:
             _tray_icon.notify(text, "Lysmor")
     except Exception:  # noqa: BLE001
         pass
+
+
+def _allow_webview_media_permissions(window) -> None:
+    """Grant camera/microphone to embedded video iframe (WebView2 only)."""
+    if os.environ.get("LYSMOR_ALLOW_MEDIA_PERMISSIONS", "1") == "0":
+        return
+    try:
+        import time as _time
+        installed = {"ok": False, "error": ""}
+        for _ in range(80):
+            native = getattr(window, "native", None)
+            wv = getattr(native, "webview", None)
+            if wv is None:
+                _time.sleep(0.25)
+                continue
+            try:
+                from System import Func, Type  # pywebview has initialized clr by now
+            except Exception as exc:  # noqa: BLE001
+                installed["error"] = "System: " + str(exc)[:120]
+                _time.sleep(0.25)
+                continue
+
+            def _install():
+                try:
+                    from Microsoft.Web.WebView2.Core import (
+                        CoreWebView2PermissionKind, CoreWebView2PermissionState)
+                    core = wv.CoreWebView2
+                    def _on_permission(sender, args):
+                        try:
+                            kind = str(args.PermissionKind)
+                            if "Camera" in kind or "Microphone" in kind:
+                                args.State = CoreWebView2PermissionState.Allow
+                                _log.info("webview media permission granted: %s", kind)
+                        except Exception:  # noqa: BLE001
+                            pass
+                    core.PermissionRequested += _on_permission
+                    # Also persist permission for the local video origins.
+                    try:
+                        profile = core.Profile
+                        for kind in (CoreWebView2PermissionKind.Camera,
+                                     CoreWebView2PermissionKind.Microphone):
+                            for origin in ("http://127.0.0.1:8770",
+                                           "http://127.0.0.1:8771",
+                                           "https://127.0.0.1:8771"):
+                                profile.SetPermissionState(
+                                    kind, origin, CoreWebView2PermissionState.Allow)
+                    except Exception as exc:  # noqa: BLE001
+                        _log.info("webview permission profile grant failed: %s", str(exc)[:120])
+                    installed["ok"] = True
+                except Exception as exc:  # noqa: BLE001
+                    installed["error"] = str(exc)[:160]
+
+            try:
+                wv.Invoke(Func[Type](_install))
+            except Exception as exc:  # noqa: BLE001
+                installed["error"] = str(exc)[:160]
+            if installed["ok"]:
+                _log.info("webview media permission handler installed")
+                return
+            _time.sleep(0.5)
+        _log.info("webview media permission handler unavailable: %s", installed.get("error"))
+    except Exception:  # noqa: BLE001
+        _log.exception("webview media permission handler unavailable")
 
 
 def _fish_bound_root() -> str:
@@ -614,6 +677,8 @@ def _run_desktop(ctx: DesktopContext, url: str):
             pass
 
     _log.info("desktop window created version=%s", APP_VERSION)
+    threading.Thread(target=_allow_webview_media_permissions, args=(window,),
+                    name="lysmor-media-permission", daemon=True).start()
     try:
         webview.start()
     finally:
