@@ -19,6 +19,7 @@ import logging.handlers
 import os
 import secrets
 import shutil
+import sqlite3
 import sys
 import threading
 import time
@@ -39,7 +40,7 @@ from backend import reference_hands
 from backend import fish_runtime
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.7.3"
+APP_VERSION = "0.7.4"
 def _default_data_dir() -> str:
     # 便携安装：安装目录里有 portable.txt 时，账号/日志/窗口状态/内置 Hub
     # 全部收在同一个 data 子目录，不再分散到 %LOCALAPPDATA%。
@@ -304,6 +305,108 @@ def _tray_notify(text: str) -> None:
         pass
 
 
+def _fish_bound_root() -> str:
+    root = os.environ.get("LYSMOR_FISH_BOUND_ROOT") or ""
+    if root and os.path.isdir(root):
+        return root
+    binding = _fish_binding()
+    if binding:
+        root = str(binding.get("root") or "")
+        if root and os.path.isdir(root):
+            return root
+    return ""
+
+
+def _notify_desktop(text: str) -> None:
+    if os.environ.get("LYSMOR_DESKTOP_NOTIFY", "1") == "0":
+        return
+    try:
+        _tray_notify("鱼鱼：" + text[:180])
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import winsound
+        winsound.MessageBeep(winsound.MB_ICONASTERISK)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _start_message_notifier() -> None:
+    """Watch new fish messages and show a tray balloon + sound."""
+    if os.environ.get("LYSMOR_DESKTOP_NOTIFY", "1") == "0":
+        return
+    root = _fish_bound_root()
+    if not root:
+        _log.info("desktop notifier: no externally bound fish root; disabled")
+        return
+    db_path = os.path.join(root, "lifekernel", "state", "standalone_chat.db")
+    push_path = os.path.join(root, "webchat", "push_queue.jsonl")
+    state = {"last_id": 0, "last_seq": 0, "recent": {}}
+
+    def _init():
+        try:
+            con = sqlite3.connect("file:" + db_path.replace("\\", "/") + "?mode=ro", uri=True)
+            row = con.execute("select coalesce(max(id),0) from messages").fetchone()
+            state["last_id"] = int(row[0] or 0)
+            con.close()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            with open(push_path, encoding="utf-8") as f:
+                for line in f:
+                    try:
+                        state["last_seq"] = max(state["last_seq"], int(json.loads(line).get("seq") or 0))
+                    except Exception:  # noqa: BLE001
+                        pass
+        except OSError:
+            pass
+        _log.info("desktop notifier started root=%s db_id=%s push_seq=%s",
+                  root, state["last_id"], state["last_seq"])
+
+    _init()
+
+    def _recent_dup(text):
+        now = time.time()
+        last = state["recent"].get(text, 0)
+        state["recent"][text] = now
+        if len(state["recent"]) > 50:
+            state["recent"] = {k: v for k, v in state["recent"].items() if now - v < 30}
+        return now - last < 10
+
+    while not _force_exit:
+        time.sleep(1.5)
+        try:
+            con = sqlite3.connect("file:" + db_path.replace("\\", "/") + "?mode=ro", uri=True)
+            rows = con.execute(
+                "select id, content from messages where id > ? and role='assistant' order by id limit 5",
+                (state["last_id"],)).fetchall()
+            con.close()
+            for mid, content in rows:
+                state["last_id"] = max(state["last_id"], int(mid))
+                text = str(content or "").strip()
+                if text and not _recent_dup(text):
+                    _notify_desktop(text)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if os.path.isfile(push_path):
+                with open(push_path, encoding="utf-8") as f:
+                    for line in f:
+                        try:
+                            rec = json.loads(line)
+                            seq = int(rec.get("seq") or 0)
+                            if seq <= state["last_seq"]:
+                                continue
+                            state["last_seq"] = seq
+                            text = str(rec.get("text") or "").strip()
+                            if text and not _recent_dup(text):
+                                _notify_desktop(text)
+                        except Exception:  # noqa: BLE001
+                            continue
+        except OSError:
+            pass
+
+
 def _bundled_hub_dir() -> Path:
     if getattr(sys, "frozen", False):
         return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "hub"
@@ -477,6 +580,7 @@ def _run_desktop(ctx: DesktopContext, url: str):
     tray = _start_tray(window)
     if tray is not None:
         _log.info("close-to-tray enabled")
+    threading.Thread(target=_start_message_notifier, name="lysmor-notifier", daemon=True).start()
     for name, handler in (
         ("moved", snapshot),
         ("resized", snapshot),
