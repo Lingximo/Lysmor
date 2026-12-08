@@ -1,4 +1,9 @@
-﻿## v0.7.5
+﻿## v0.8.4
+
+- 修复壳内视频页摄像头/麦克风被 WebView2 拒绝：Hub iframe 增加 camera/microphone/display-capture 权限策略
+- 视频页可在 Lysmor 壳内直接打开、录音、打开摄像头
+- 保留大平层 3D 内嵌与视频入口
+## v0.7.5
 
 - 桌面通知：鱼鱼新回复、主动消息通过托盘气泡提醒，带系统提示音
 - 点击通知气泡可唤起 Lysmor 窗口（Windows 托盘 NIN_BALLOONUSERCLICK）
