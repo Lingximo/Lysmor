@@ -4131,3 +4131,15 @@ body.is-entering-hub .hub-frame {
   border-color: rgba(233, 200, 138, 0.7);
   outline: none;
 }
+
+/* 2026-12-09: embedded local service frames */
+.embed-frame {
+  width: 100%;
+  height: min(62vh, 620px);
+  min-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #05070c;
+  margin: 14px 0;
+  display: block;
+}

@@ -250,6 +250,7 @@
     els.videoClients = $('videoClients');
     els.videoInput = $('videoInput');
     els.btnVideoRefresh = $('btnVideoRefresh');
+    els.videoFrame = $('videoFrame');
 
     els.servicesSummary = $('servicesSummary');
     els.servicesState = $('servicesState');
@@ -276,6 +277,7 @@
     els.houseState = $('houseState');
     els.houseServiceList = $('houseServiceList');
     els.btnHouseRefresh = $('btnHouseRefresh');
+    els.houseFrame = $('houseFrame');
 
     els.btnTopSettings = $('btnTopSettings');
     els.btnSideSettings = $('btnSideSettings');
@@ -1918,6 +1920,14 @@
     });
     var current = moduleView(id);
     if (!current) return;
+    try {
+      if (id === 'video' && els.videoFrame && els.videoFrame.src === 'about:blank') {
+        els.videoFrame.src = els.videoFrame.getAttribute('data-src');
+      }
+      if (id === 'house' && els.houseFrame && els.houseFrame.src === 'about:blank') {
+        els.houseFrame.src = els.houseFrame.getAttribute('data-src');
+      }
+    } catch (e) {}
     if (entering) {
       void current.offsetWidth;
       current.classList.add('is-entering');

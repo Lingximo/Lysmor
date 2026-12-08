@@ -932,7 +932,8 @@
                         </button>
                       </div>
                     </header>
-                    <p class="mv-note">只显示本机视频服务的真实状态；桌面壳不内嵌视频画面，也不会伪造画面。</p>
+                    <p class="mv-note">本机视频服务内嵌预览；失败时仍显示下方真实状态。</p>
+                    <iframe class="embed-frame" id="videoFrame" title="本机视频服务" data-src="http://127.0.0.1:8770/" src="about:blank" loading="lazy"></iframe>
                     <div class="mv-state" id="videoState" hidden></div>
                     <div class="video-body" id="videoBody">
                       <div class="video-hero">
@@ -971,14 +972,15 @@
                     <span class="mv-hero-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-house"></use></svg></span>
                     <div class="mv-hero-copy">
                       <p class="eyebrow">PHASE 01 · SHELL</p>
-                      <h3>大平层将在下一阶段接入</h3>
-                      <p class="mv-desc">可漫游的居住空间与家具布局尚未接入。这里只显示本机真实存在的只读数据，不渲染虚构房间或伪造场景。</p>
+                      <h3>大平层内嵌预览</h3>
+                      <p class="mv-desc">本机大平层服务内嵌预览；失败时仍显示下方真实数据与状态。</p>
                       <div class="mv-chips">
                         <span class="chip chip--sm">本机只读</span>
                         <span class="chip chip--sm">下一阶段接入</span>
                       </div>
                     </div>
                   </div>
+                  <iframe class="embed-frame" id="houseFrame" title="本机大平层服务" data-src="http://127.0.0.1:8786/" src="about:blank" loading="lazy"></iframe>
 
                   <div class="mv-grid mv-grid--2">
                     <article class="mv-card panel" aria-labelledby="houseFactsTitle">

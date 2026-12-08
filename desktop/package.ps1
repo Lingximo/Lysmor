@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "0.7.5"
+    [string]$Version = "0.7.6"
 )
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
