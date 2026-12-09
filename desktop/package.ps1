@@ -1,5 +1,6 @@
 ﻿param(
-    [string]$Version = "0.8.8"
+    [string]$Version = "0.8.8",
+    [string]$FullStack = ""
 )
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -22,6 +23,12 @@ if (-not (Test-Path (Join-Path $RuntimeSource "fish_runtime\supervisor.py"))) {
     throw "找不到 fish_runtime：$RuntimeSource\fish_runtime"
 }
 Copy-Item (Join-Path $RuntimeSource "fish_runtime") "$Package\app\runtime\fish_runtime" -Recurse -Force
+if ($FullStack) {
+    if (-not (Test-Path (Join-Path $FullStack "open_entry.py"))) {
+        throw "FullStack missing open_entry.py: $FullStack"
+    }
+    Copy-Item $FullStack "$Package\app\fullstack" -Recurse -Force
+}
 foreach ($tool in @("fish_seed.py", "fish_migrate.py", "fishpack.py")) {
     $toolPath = Join-Path $RuntimeSource $tool
     if (Test-Path $toolPath) {

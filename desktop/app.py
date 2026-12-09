@@ -20,6 +20,7 @@ import os
 import secrets
 import shutil
 import sqlite3
+import subprocess
 import sys
 import threading
 import time
@@ -40,7 +41,7 @@ from backend import reference_hands
 from backend import fish_runtime
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.8.8"
+APP_VERSION = "0.9.1"
 def _default_data_dir() -> str:
     # 便携安装：安装目录里有 portable.txt 时，账号/日志/窗口状态/内置 Hub
     # 全部收在同一个 data 子目录，不再分散到 %LOCALAPPDATA%。
@@ -407,6 +408,8 @@ def _fish_bound_root() -> str:
     root = os.environ.get("LYSMOR_FISH_BOUND_ROOT") or ""
     if root and os.path.isdir(root):
         return root
+    _start_fullstack()
+
     binding = _fish_binding()
     if binding:
         root = str(binding.get("root") or "")
@@ -721,6 +724,70 @@ def _external_fish_ok(binding: dict) -> bool:
             return int(r.status) == 200
     except Exception:  # noqa: BLE001
         return False
+
+
+def _hub_healthy(port: int = 8009, timeout: float = 2.0) -> bool:
+    import urllib.request
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:%d/" % port, timeout=timeout) as r:
+            return int(getattr(r, "status", 200)) == 200
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _fullstack_root() -> Path | None:
+    base = Path(sys.executable).resolve().parent
+    here = Path(__file__).resolve().parent
+    for p in (base / "fullstack", base.parent / "fullstack",
+              here / "fullstack", here.parent / "fullstack"):
+        if (p / "open_entry.py").is_file() and (p / "python" / "python.exe").is_file():
+            return p
+    return None
+
+
+def _start_fullstack() -> bool:
+    """Start the bundled portable full stack before the desktop shell.
+
+    Failure is non-fatal: the shell falls back to the legacy chat runtime.
+    """
+    if os.environ.get("LYSMOR_DISABLE_FULLSTACK") == "1":
+        return False
+    if _hub_healthy():
+        os.environ["LYSMOR_DISABLE_FISH_RUNTIME"] = "1"
+        os.environ["LYSMOR_DISABLE_EMBEDDED_HUB"] = "1"
+        _log.info("full stack Hub already healthy on 8009")
+        return True
+    root = _fullstack_root()
+    if root is None:
+        return False
+    python = root / "python" / "python.exe"
+    entry = root / "open_entry.py"
+    data = root / "data"
+    env = dict(os.environ)
+    env.update({
+        "PYTHONPATH": str(root / "pylibs"),
+        "FISH_ROOT": str(data),
+        "LYSMOR_DATA_DIR": str(data),
+        "LYSMOR_GALLERY": str(data / "art" / "gallery"),
+    })
+    flags = 0x00000008 | 0x08000000  # DETACHED_PROCESS | CREATE_NO_WINDOW
+    try:
+        subprocess.Popen([str(python), str(entry), "--no-browser"],
+                         cwd=str(root), env=env, creationflags=flags,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         close_fds=True)
+    except Exception:  # noqa: BLE001
+        _log.exception("starting bundled full stack failed")
+        return False
+    for _ in range(180):
+        if _hub_healthy():
+            os.environ["LYSMOR_DISABLE_FISH_RUNTIME"] = "1"
+            os.environ["LYSMOR_DISABLE_EMBEDDED_HUB"] = "1"
+            _log.info("bundled full stack ready on 8009")
+            return True
+        time.sleep(0.5)
+    _log.warning("bundled full stack did not become healthy; falling back")
+    return False
 
 
 def main():
