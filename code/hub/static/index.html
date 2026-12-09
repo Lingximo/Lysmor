@@ -94,11 +94,11 @@ button,a,[role="button"],.pcard,.app-btn,.gcard,.ops-toggle{cursor:pointer}
 
 /* ---------------- Electron 40px 拖拽条 + 右侧 150px 给窗口按钮 ---------------- */
 .topbar{position:fixed;top:0;left:0;right:0;height:40px;z-index:60;display:flex;
-  -webkit-app-region:drag;pointer-events:none;user-select:none}
+  -webkit-app-region:no-drag;pointer-events:none;user-select:none}
 .topbar .win-space{flex:0 0 150px;width:150px;margin-left:auto}
 html:not(.is-electron) .topbar .win-space{flex:0 0 0;width:0}
 /* 真机 Electron 的 titleBarOverlay 是 #0B0A08，这里在模拟截图里也画上同色条 */
-.is-electron .topbar{background:linear-gradient(180deg,#0b0a08,#120f0b)}
+.is-electron .topbar{background:linear-gradient(180deg,#0b0a08,#120f0b);-webkit-app-region:drag}
 
 /* ---------------- 顶部：小 logo + 极简胶囊导航（奶油半透明，不冷黑） ---------------- */
 .chrome{position:fixed;top:0;left:0;right:0;z-index:55;display:flex;align-items:center;gap:18px;

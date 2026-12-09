@@ -1,3 +1,11 @@
+## v0.8.8
+
+- runtime/fish_runtime 同步行为层：context 主动表达、arbiter 行为仲裁、proactive_feedback 事件
+- 开源 runtime 默认 `LYSMOR_OUTCOME_APPLY=0`，不静默改用户生理状态；显式开启后才应用
+- 补齐 initiative/contracts/behavior 依赖，runtime 可 import
+- 同步 Hub iframe 摄像头/麦克风权限策略修复（app-region 不回归）
+- 桌面版本 0.8.8；数据/记忆仍不进入安装包
+
 ## v0.8.7
 
 - runtime/fish_runtime 同步当前 standalone webchat / prompt / llm / mood / memory
