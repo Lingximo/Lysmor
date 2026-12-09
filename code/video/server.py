@@ -4,6 +4,11 @@ import io
 import json
 import os
 import sys
+_HERE = os.path.dirname(os.path.abspath(__file__))
+for _sub in ("tts", "asr"):
+    _p = os.path.normpath(os.path.join(_HERE, "..", "lab", _sub))
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 sys.path.insert(0, r"D:\你的数据目录\video")
 try:
     import pending_store
