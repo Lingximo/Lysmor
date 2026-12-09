@@ -26,6 +26,30 @@ def _json(data, status=200):
     return web.json_response(data, status=status, headers={"Cache-Control": "no-store"})
 
 
+def _sync_fullstack_llm(api_base: str, key: str) -> None:
+    """把桌面配置同步到 fullstack 的 webchat 配置（仅本机私有文件）。"""
+    root = (os.environ.get("LYSMOR_FULLSTACK_ROOT") or "").strip()
+    if not root:
+        return
+    path = os.path.join(root, "config.json")
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            cfg = json.load(f)
+        llm = cfg.get("llm")
+        if not isinstance(llm, dict):
+            llm = {}
+        llm["api_key"] = str(key or "")
+        llm["base_url"] = str(api_base or "https://api.deepseek.com").rstrip("/")
+        llm.setdefault("model", "deepseek-chat")
+        cfg["llm"] = llm
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _safe_config():
     c = load_config()
     try:
@@ -60,7 +84,7 @@ def _onboarding_status(ctx):
             "bound": bool(bound), "bound_root": bound_root, "data_root": root}
 
 
-def create_app(ctx) -> web.Application:
+def create_app(ctx, retry_fullstack=None) -> web.Application:
     app = web.Application(client_max_size=2 * 1024 * 1024)
 
     @web.middleware
@@ -269,6 +293,7 @@ def create_app(ctx) -> web.Application:
         c["api_base"] = base
         save_config(c)
         set_deepseek_key(key)
+        _sync_fullstack_llm(base, key)
         result = checker.test_deepseek(key, base)
         c = load_config()  # set_deepseek_key() 会把 backend_mode 切到 own
         ctx.checks = checker.check_all(
@@ -294,6 +319,12 @@ def create_app(ctx) -> web.Application:
         user = ctx.auth.current_user()
         ok = bool(user)
         consent_ok = bool(user) and ctx.consent.is_accepted(user.get("username", ""))
+        # 修复页的“重新检查”同时尝试重启 fullstack。
+        if os.environ.get("LYSMOR_REQUIRE_FULLSTACK") == "1" and retry_fullstack is not None:
+            try:
+                retry_fullstack()
+            except Exception:  # noqa: BLE001
+                pass
         c = load_config()
         ctx.checks = checker.check_all(
             account_ok=ok, consent_ok=consent_ok,

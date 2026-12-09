@@ -154,6 +154,43 @@ if (Test-Path $Destination) {
     Write-Host "旧程序已备份到：$Backup" -ForegroundColor DarkGray
 }
 
+function Test-FullStackHealth {
+    param([string]$Dest)
+    $fs = Join-Path $Dest "fullstack"
+    $entry = Join-Path $fs "open_entry.py"
+    $py = Join-Path $fs "python\python.exe"
+    if (-not (Test-Path $entry) -or -not (Test-Path $py)) {
+        return @{ ok = $false; detail = "缺少 fullstack 或便携 Python" }
+    }
+    $data = Join-Path $Dest "data"
+    New-Item -ItemType Directory -Path $data -Force | Out-Null
+    $env:PYTHONPATH = Join-Path $fs "pylibs"
+    $env:FISH_ROOT = $data
+    $env:LYSMOR_DATA_DIR = $data
+    $env:LYSMOR_GALLERY = Join-Path $data "art\gallery"
+    $env:LYSMOR_REQUIRE_FULLSTACK = "1"
+    $healthPy = Join-Path $fs "health_gate.py"
+    if (-not (Test-Path $healthPy)) {
+        return @{ ok = $false; detail = "缺少 health_gate.py" }
+    }
+    try {
+        Push-Location $fs
+        try { & $py $entry --no-browser 2>&1 | Out-Null } finally { Pop-Location }
+        for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 1
+            & $py $healthPy 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) { return @{ ok = $true; detail = "8 个全功能服务全部在线" } }
+        }
+        return @{ ok = $false; detail = "60 秒内 Hub/8 服务未全部就绪" }
+    } catch {
+        return @{ ok = $false; detail = "全功能栈启动失败：" + $_.Exception.Message }
+    } finally {
+        Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*$fs*" -and $_.Name -like "python*" } | ForEach-Object {
+            Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 try {
     New-Item -ItemType Directory -Path $Destination -Force | Out-Null
     Copy-Item (Join-Path $Source "*") $Destination -Recurse -Force
@@ -169,6 +206,12 @@ try {
         Remove-Item $DataStaging -Recurse -Force
         Write-Host "账号/日志/数据已放回：$DataDir" -ForegroundColor DarkGray
     }
+
+    $health = Test-FullStackHealth -Dest $Destination
+    if (-not $health.ok) {
+        throw ("安装自检失败：" + $health.detail)
+    }
+    Write-Host ("全功能自检通过：" + $health.detail) -ForegroundColor Green
 
     $Lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Lysmor.lnk"
     if (Test-Path $Lnk) {
@@ -192,7 +235,7 @@ try {
     $Reg = "HKCU:\Software\Lysmor"
     New-Item -Path $Reg -Force | Out-Null
     Set-ItemProperty -Path $Reg -Name "InstallPath" -Value $Destination
-    Set-ItemProperty -Path $Reg -Name "Version" -Value "0.5.5"
+    Set-ItemProperty -Path $Reg -Name "Version" -Value "0.9.2"
 
     Write-Host ""
     Write-Host "Lysmor 已安装：" -ForegroundColor Green

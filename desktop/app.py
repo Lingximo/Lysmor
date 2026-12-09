@@ -41,10 +41,10 @@ from backend import reference_hands
 from backend import fish_runtime
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.9.1"
+APP_VERSION = "0.9.2"
 def _default_data_dir() -> str:
-    # 便携安装：安装目录里有 portable.txt 时，账号/日志/窗口状态/内置 Hub
-    # 全部收在同一个 data 子目录，不再分散到 %LOCALAPPDATA%。
+    # 一体化安装：壳和 fullstack 共用同一个 data 根。
+    # 安装器会在安装目录创建 portable.txt 和 data。
     exe_dir = Path(sys.executable).resolve().parent
     if (exe_dir / "portable.txt").is_file():
         return str(exe_dir / "data")
@@ -404,6 +404,30 @@ def _allow_webview_media_permissions(window) -> None:
         _log.exception("webview media permission handler unavailable")
 
 
+def _stop_fullstack() -> None:
+    """Stop the bundled fullstack processes when the shell actually exits."""
+    if os.environ.get("LYSMOR_REQUIRE_FULLSTACK") != "1":
+        return
+    root = _fullstack_root()
+    if root is None:
+        return
+    root_text = str(root).lower()
+    try:
+        import psutil  # type: ignore
+        for proc in psutil.process_iter(["pid", "cmdline"]):
+            if proc.info.get("pid") == os.getpid():
+                continue
+            cmdline = " ".join(proc.info.get("cmdline") or []).lower()
+            if root_text in cmdline:
+                try:
+                    proc.terminate()
+                except Exception:  # noqa: BLE001
+                    pass
+        _log.info("fullstack stop requested")
+    except Exception:  # noqa: BLE001
+        _log.exception("fullstack stop failed")
+
+
 def _fish_bound_root() -> str:
     root = os.environ.get("LYSMOR_FISH_BOUND_ROOT") or ""
     if root and os.path.isdir(root):
@@ -701,6 +725,7 @@ def _run_desktop(ctx: DesktopContext, url: str):
         webview.start()
     finally:
         snapshot()
+        _stop_fullstack()
         _log.info("desktop window closed")
 
 
@@ -735,11 +760,19 @@ def _hub_healthy(port: int = 8009, timeout: float = 2.0) -> bool:
         return False
 
 
-def _fullstack_root() -> Path | None:
+def _fullstack_candidates() -> list[Path]:
     base = Path(sys.executable).resolve().parent
     here = Path(__file__).resolve().parent
-    for p in (base / "fullstack", base.parent / "fullstack",
-              here / "fullstack", here.parent / "fullstack"):
+    return [base / "fullstack", base.parent / "fullstack",
+            here / "fullstack", here.parent / "fullstack"]
+
+
+def _fullstack_present() -> bool:
+    return any(p.is_dir() for p in _fullstack_candidates())
+
+
+def _fullstack_root() -> Path | None:
+    for p in _fullstack_candidates():
         if (p / "open_entry.py").is_file() and (p / "python" / "python.exe").is_file():
             return p
     return None
@@ -755,14 +788,23 @@ def _start_fullstack() -> bool:
     if _hub_healthy():
         os.environ["LYSMOR_DISABLE_FISH_RUNTIME"] = "1"
         os.environ["LYSMOR_DISABLE_EMBEDDED_HUB"] = "1"
+        os.environ["LYSMOR_HUB_URL"] = "http://127.0.0.1:8009/"
         _log.info("full stack Hub already healthy on 8009")
         return True
+    if _fullstack_present():
+        # 一体化门禁：目录存在就禁止回退旧 Hub/聊天 runtime。
+        os.environ["LYSMOR_REQUIRE_FULLSTACK"] = "1"
+        os.environ["LYSMOR_DISABLE_FISH_RUNTIME"] = "1"
+        os.environ["LYSMOR_DISABLE_EMBEDDED_HUB"] = "1"
     root = _fullstack_root()
     if root is None:
+        _log.error("fullstack directory present but python/open_entry missing")
         return False
     python = root / "python" / "python.exe"
     entry = root / "open_entry.py"
-    data = root / "data"
+    data = Path(DATA_DIR)
+    data.mkdir(parents=True, exist_ok=True)
+    (data / "art" / "gallery").mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env.update({
         "PYTHONPATH": str(root / "pylibs"),
@@ -783,6 +825,7 @@ def _start_fullstack() -> bool:
         if _hub_healthy():
             os.environ["LYSMOR_DISABLE_FISH_RUNTIME"] = "1"
             os.environ["LYSMOR_DISABLE_EMBEDDED_HUB"] = "1"
+            os.environ["LYSMOR_HUB_URL"] = "http://127.0.0.1:8009/"
             _log.info("bundled full stack ready on 8009")
             return True
         time.sleep(0.5)
@@ -800,6 +843,8 @@ def main():
     if not _single_instance():
         _log.info("second instance detected; focus requested")
         return
+
+    _start_fullstack()
 
     binding = _fish_binding()
     if binding:
@@ -827,16 +872,19 @@ def main():
     except Exception:  # noqa: BLE001
         _log.exception("starting embedded Hub failed; continuing with shell")
 
-    try:
-        if reference_hands.start():
-            _log.info("bundled reference hands ready on 127.0.0.1:8010")
-        else:
-            _log.info("port 8010 already in use; keeping external hands service")
-    except Exception:  # noqa: BLE001
-        _log.exception("starting reference hands failed; continuing")
+    if os.environ.get("LYSMOR_REQUIRE_FULLSTACK") == "1":
+        _log.info("fullstack owns service ports; bundled reference hands skipped")
+    else:
+        try:
+            if reference_hands.start():
+                _log.info("bundled reference hands ready on 127.0.0.1:8010")
+            else:
+                _log.info("port 8010 already in use; keeping external hands service")
+        except Exception:  # noqa: BLE001
+            _log.exception("starting reference hands failed; continuing")
 
     ctx = DesktopContext(DATA_DIR)
-    app = create_app(ctx)
+    app = create_app(ctx, retry_fullstack=_start_fullstack)
     port, runner, loop = _make_loopback_server(app)
     url = "http://127.0.0.1:%d/?t=%s" % (port, ctx.api_token)
     print("[Lysmor] UI:", url, flush=True)

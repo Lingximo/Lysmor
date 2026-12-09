@@ -480,6 +480,83 @@ def _deepseek_item(
     return item
 
 
+FULLSTACK_SERVICES = (
+    ("fullstack_hub", "全功能 Hub", 8009, "/api/status"),
+    ("fullstack_chat", "全功能 聊天", 8001, "/api/health"),
+    ("fullstack_gallery", "全功能 画廊", 8002, "/"),
+    ("fullstack_video", "全功能 视频", 8003, "/"),
+    ("fullstack_life", "全功能 生命面板", 8005, "/"),
+    ("fullstack_brain", "全功能 记忆星图", 8006, "/"),
+    ("fullstack_house", "全功能 大平层", 8007, "/"),
+    ("fullstack_hands", "全功能 她的手", 8010, "/health"),
+)
+
+
+def _fullstack_required() -> bool:
+    return str(os.environ.get("LYSMOR_REQUIRE_FULLSTACK") or "").strip() == "1"
+
+
+def _probe_fullstack(port: int, path: str, timeout: float = LOCAL_PROBE_TIMEOUT) -> tuple[bool, str]:
+    url = "http://127.0.0.1:%d%s" % (int(port), path)
+    request = urllib.request.Request(
+        url, method="GET",
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json,text/html"})
+    try:
+        with _local_opener().open(request, timeout=timeout) as response:
+            status = getattr(response, "status", None)
+            if status is None:
+                status = response.getcode()
+            status = int(status or 0)
+            body = response.read(4096)
+        if 200 <= status < 500:
+            return True, "已响应（%s，HTTP %d）" % (url, status)
+        return False, "返回异常状态（%s，HTTP %d）" % (url, status)
+    except Exception as exc:  # noqa: BLE001
+        return False, "未响应（%s）：%s" % (url, _readable_error(exc))
+
+
+def _fullstack_llm_item() -> dict[str, Any]:
+    item: dict[str, Any] = {
+        "id": "fullstack_llm", "label": "全功能聊天已配置 API Key",
+        "required": True, "ok": False, "detail": "", "action": "deepseek",
+    }
+    root = (os.environ.get("LYSMOR_FULLSTACK_ROOT") or "").strip()
+    if not root:
+        item["detail"] = "找不到 fullstack 配置目录"
+        return item
+    try:
+        with open(os.path.join(root, "config.json"), encoding="utf-8-sig") as f:
+            cfg = json.load(f)
+        llm = cfg.get("llm") if isinstance(cfg, dict) else None
+        key = str((llm or {}).get("api_key") or "").strip()
+        if key:
+            item["ok"] = True
+            item["detail"] = "全功能聊天后端已配置 API Key"
+            item["action"] = ""
+        else:
+            item["detail"] = "未配置全功能聊天 API Key"
+    except Exception as exc:  # noqa: BLE001
+        item["detail"] = "读取 fullstack 配置失败：" + _readable_error(exc)
+    return item
+
+
+def _fullstack_items() -> list[dict[str, Any]]:
+    required = _fullstack_required()
+    items = []
+    for sid, label, port, path in FULLSTACK_SERVICES:
+        ok, detail = _probe_fullstack(port, path,
+                                      8.0 if sid == "fullstack_hub" else LOCAL_PROBE_TIMEOUT)
+        items.append({
+            "id": sid,
+            "label": label,
+            "required": bool(required),
+            "ok": bool(ok),
+            "detail": detail,
+            "action": "" if ok else "checks",
+        })
+    return items
+
+
 def _check_all(
     account_ok: bool | None,
     consent_ok: bool | None,
@@ -538,6 +615,9 @@ def _check_all(
             "webview2", "WebView2 运行时（可选）", _check_webview2, WEBVIEW2_URL
         ),
     ]
+    items.extend(_fullstack_items())
+    if _fullstack_required():
+        items.append(_fullstack_llm_item())
     ready = all(item["ok"] for item in items if item["required"])
     return {"ready": bool(ready), "items": items}
 

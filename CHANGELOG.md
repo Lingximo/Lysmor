@@ -1,3 +1,13 @@
+## v0.9.2
+
+- 桌面版加入 fullstack 启动门禁：fullstack 目录存在时必须成功启动 8 个服务并打开 Hub
+- fullstack 失败时禁用内置 Hub/旧聊天 runtime，只显示环境检查/修复页
+- 环境检查新增 8 个全功能服务必需项
+- 安装器增加 fullstack 自检：失败回滚且不创建/更新快捷方式
+- 桌面壳与 fullstack 统一使用安装目录 data 根
+- 不再在 fullstack 模式下启动旧 reference hands
+- 0.9.2 桌面安装包包含便携 Python 与完整服务
+
 ## v0.9.1
 
 - 桌面壳启动时自动拉起 `app\fullstack` 便携全栈，等待 Hub 8009 健康后打开窗口

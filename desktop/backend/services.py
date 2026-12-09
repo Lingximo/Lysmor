@@ -7,6 +7,7 @@ HTTP GET with a short timeout; failures are returned as plain status text.
 from __future__ import annotations
 
 import json
+import os
 import time
 import urllib.error
 import urllib.request
@@ -63,6 +64,12 @@ def _pick(candidates: tuple[str, ...], fallback: str) -> str:
 
 
 def pick_hub_url() -> str:
+    env_url = (os.environ.get("LYSMOR_HUB_URL") or "").strip()
+    if env_url:
+        if not env_url.endswith("/"):
+            env_url += "/"
+        if _probe(env_url)["ok"]:
+            return env_url
     return _pick(HUB_CANDIDATES, HUB_CANDIDATES[0])
 
 
