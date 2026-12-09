@@ -41,7 +41,7 @@ from backend import reference_hands
 from backend import fish_runtime
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.9.3"
+APP_VERSION = "0.9.4"
 def _default_data_dir() -> str:
     # 一体化安装：壳和 fullstack 共用同一个 data 根。
     # 安装器会在安装目录创建 portable.txt 和 data。
@@ -702,6 +702,11 @@ def _run_desktop(ctx: DesktopContext, url: str):
         _log.info("window closing")
         return True
 
+    try:
+        from backend import api as _api_mod
+        _api_mod.set_quit_callback(lambda: _tray_quit(None, None, window))
+    except Exception:  # noqa: BLE001
+        _log.exception("quit callback wiring failed")
     tray = _start_tray(window)
     if tray is not None:
         _log.info("close-to-tray enabled")

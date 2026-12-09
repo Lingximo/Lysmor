@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import threading
 import time
 import webbrowser
 from pathlib import Path
@@ -82,6 +83,14 @@ def _onboarding_status(ctx):
         pass
     return {"initialized": bool(initialized), "skipped": bool(skipped),
             "bound": bool(bound), "bound_root": bound_root, "data_root": root}
+
+
+_QUIT_CALLBACK = None
+
+
+def set_quit_callback(fn) -> None:
+    global _QUIT_CALLBACK
+    _QUIT_CALLBACK = fn
 
 
 def create_app(ctx, retry_fullstack=None) -> web.Application:
@@ -339,6 +348,12 @@ def create_app(ctx, retry_fullstack=None) -> web.Application:
             return _json({"ok": False, "error": "checks_not_ready"}, 409)
         return _json({"ok": True, "welcome": "WELCOME TO LYSMOR"})
 
+    async def quit_app(request):
+        if _QUIT_CALLBACK is None:
+            return _json({"ok": False, "error": "quit_unavailable"}, 503)
+        threading.Timer(0.3, _QUIT_CALLBACK).start()
+        return _json({"ok": True})
+
     async def open_link(request):
         try:
             body = await request.json()
@@ -520,6 +535,7 @@ def create_app(ctx, retry_fullstack=None) -> web.Application:
     app.router.add_post("/api/component", component)
     app.router.add_post("/api/check", check)
     app.router.add_post("/api/enter", enter)
+    app.router.add_post("/api/quit", quit_app)
     app.router.add_get("/api/onboarding", onboarding_get)
     app.router.add_post("/api/onboarding/preview", onboarding_preview)
     app.router.add_post("/api/onboarding/commit", onboarding_commit)
