@@ -41,7 +41,7 @@ from backend import reference_hands
 from backend import fish_runtime
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.9.2"
+APP_VERSION = "0.9.3"
 def _default_data_dir() -> str:
     # 一体化安装：壳和 fullstack 共用同一个 data 根。
     # 安装器会在安装目录创建 portable.txt 和 data。
@@ -760,6 +760,28 @@ def _hub_healthy(port: int = 8009, timeout: float = 2.0) -> bool:
         return False
 
 
+def _fullstack_healthy() -> bool:
+    """True only when Hub + all 7 function services answer."""
+    import urllib.request
+    checks = ((8001, "/api/health"), (8002, "/"), (8003, "/"), (8005, "/"),
+              (8006, "/"), (8007, "/"), (8010, "/health"))
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    for port, path in checks:
+        try:
+            with opener.open("http://127.0.0.1:%d%s" % (port, path), timeout=1.5) as r:
+                if not (200 <= int(getattr(r, "status", 200) or 200) < 500):
+                    return False
+        except Exception:  # noqa: BLE001
+            return False
+    try:
+        with opener.open("http://127.0.0.1:8009/api/status", timeout=8) as r:
+            data = __import__("json").loads(r.read(65536).decode("utf-8"))
+        services = data.get("services") or []
+        return len(services) >= 8 and all(s.get("ok") for s in services)
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _fullstack_candidates() -> list[Path]:
     base = Path(sys.executable).resolve().parent
     here = Path(__file__).resolve().parent
@@ -785,12 +807,19 @@ def _start_fullstack() -> bool:
     """
     if os.environ.get("LYSMOR_DISABLE_FULLSTACK") == "1":
         return False
-    if _hub_healthy():
+    if _fullstack_healthy():
         os.environ["LYSMOR_DISABLE_FISH_RUNTIME"] = "1"
         os.environ["LYSMOR_DISABLE_EMBEDDED_HUB"] = "1"
         os.environ["LYSMOR_HUB_URL"] = "http://127.0.0.1:8009/"
-        _log.info("full stack Hub already healthy on 8009")
+        _log.info("full stack already healthy on 8009")
         return True
+    if _hub_healthy():
+        # Hub 活着但部分服务掉线：重试时先停掉上一轮，再完整启动。
+        os.environ["LYSMOR_REQUIRE_FULLSTACK"] = "1"
+        os.environ["LYSMOR_DISABLE_FISH_RUNTIME"] = "1"
+        os.environ["LYSMOR_DISABLE_EMBEDDED_HUB"] = "1"
+        _log.warning("full stack partially healthy; restarting")
+        _stop_fullstack()
     if _fullstack_present():
         # 一体化门禁：目录存在就禁止回退旧 Hub/聊天 runtime。
         os.environ["LYSMOR_REQUIRE_FULLSTACK"] = "1"
