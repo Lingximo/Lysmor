@@ -1,3 +1,10 @@
+## v0.8.9
+
+- 新增 `docs/代谢与反射弧-v0.8.9.md`：记录有限资源预算、动作成本、outcome 反馈、资源不足功能下降的设计
+- 新增 `runtime/fish_runtime/lifekernel/metabolism_budget.py` 纯函数参考模块
+- 参考模块默认不接入 runtime，不修改用户数据/生理状态
+- 开源包仍不包含记忆、日记、人设数据或私有路径
+
 ## v0.8.8
 
 - runtime/fish_runtime 同步行为层：context 主动表达、arbiter 行为仲裁、proactive_feedback 事件
