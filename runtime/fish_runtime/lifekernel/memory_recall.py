@@ -16,6 +16,16 @@ class MemoryRecallError(RuntimeError):
     pass
 
 
+def _fts_score(weight: float, rank: float) -> float:
+    """Map FTS5 negative-BM25 rank to a 0..1 relevance score.
+
+    SQLite FTS5 exposes ``rank`` as negative BM25: more relevant rows have
+    a *more negative* rank.  ``abs(rank)`` would invert relevance.
+    """
+    relevance = max(0.0, -float(rank or 0.0))
+    return max(0.0, min(1.0, float(weight) * relevance / (1.0 + relevance)))
+
+
 @dataclass(frozen=True)
 class MemoryRef:
     memory_id: str
@@ -135,7 +145,7 @@ class SqliteMemoryProvider:
                         "hybrid 查询 %s 失败: %s" % (table, exc)) from exc
                 for r in rows:
                     rank = float(r["rank"] or 0.0)
-                    score = max(0.0, min(1.0, weight / (1.0 + abs(rank))))
+                    score = _fts_score(weight, rank)
                     mid = "%s:%s" % (source, r["rid"])
                     if mid not in hits or score > hits[mid].score:
                         hits[mid] = MemoryRef(mid, str(r["content"]), score, source)
@@ -178,6 +188,6 @@ class SqliteMemoryProvider:
         out = []
         for r in rows:
             rank = float(r["rank"] or 0.0)
-            score = max(0.0, min(1.0, 1.0 / (1.0 + abs(rank))))
+            score = _fts_score(1.0, rank)
             out.append(MemoryRef(str(r["doc_id"]), str(r["content"]), score))
         return out
