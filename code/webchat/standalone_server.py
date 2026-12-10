@@ -21,6 +21,10 @@ from urllib.parse import urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+_TOOLS = os.path.join(ROOT, "code", "tools")
+if _TOOLS not in sys.path:
+    sys.path.insert(0, _TOOLS)
+from static_safety import StaticPathError, safe_file  # noqa: E402
 STATIC = os.path.join(HERE, "static")
 DATA = os.path.join(HERE, "data")
 DB = os.path.join(DATA, "chat.db")
@@ -164,10 +168,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             path = "/index.html"
         rel = path.lstrip("/")
-        if ".." in rel or rel.startswith("/"):
-            return self._json(404, {"ok": False})
-        full = os.path.abspath(os.path.join(STATIC, rel))
-        if not full.startswith(os.path.abspath(STATIC)) or not os.path.isfile(full):
+        try:
+            full = safe_file(STATIC, rel)
+        except (StaticPathError, FileNotFoundError):
             return self._json(404, {"ok": False})
         ctype = {
             ".html": "text/html; charset=utf-8",

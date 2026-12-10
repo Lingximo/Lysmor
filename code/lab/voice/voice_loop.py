@@ -111,21 +111,21 @@ def speak(text: str, voice: str = "zh-CN-XiaoxiaoNeural"):
     """用 edge-tts 合成并播放。她自己的声音配置以后从她的配置读。"""
     import asyncio
     import tempfile
-    sys.path.insert(0, r"D:\你的数据目录\lab\tts")
+    tts_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tts")
+    sys.path.insert(0, tts_dir)
     import local_tts
-    if local_tts.available():
-        mp3 = local_tts.synth_mp3(text)
-        if mp3:
-            with open(tmp, "wb") as f:
-                f.write(mp3)
-            return
-    import edge_tts
     import sounddevice as sd
     import soundfile as sf
 
     tmp = tempfile.NamedTemporaryFile(suffix=".mp3", delete=False).name
     try:
-        asyncio.run(edge_tts.Communicate(text, voice).save(tmp))
+        mp3 = local_tts.synth_mp3(text) if local_tts.available() else None
+        if mp3:
+            with open(tmp, "wb") as f:
+                f.write(mp3)
+        else:
+            import edge_tts
+            asyncio.run(edge_tts.Communicate(text, voice).save(tmp))
         import subprocess
         wav = tmp + ".wav"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp,
@@ -134,9 +134,9 @@ def speak(text: str, voice: str = "zh-CN-XiaoxiaoNeural"):
         sd.play(pcm, sr)
         sd.wait()
     finally:
-        for p in (tmp, tmp + ".wav"):
+        for path in (tmp, tmp + ".wav"):
             try:
-                os.unlink(p)
+                os.unlink(path)
             except OSError:
                 pass
 

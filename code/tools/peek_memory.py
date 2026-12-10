@@ -2,6 +2,7 @@
 
 用法: python peek_memory.py [条数]
 """
+import json
 import os
 import sqlite3
 import sys

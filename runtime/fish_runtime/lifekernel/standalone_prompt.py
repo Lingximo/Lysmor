@@ -32,7 +32,7 @@ def load_core(path: str):
 
 
 def build_prompt(state_path: str) -> str:
-    with open(state_path, encoding="utf-8") as f:
+    with open(state_path, encoding="utf-8-sig") as f:
         state = json.load(f)
     if not isinstance(state, dict):
         raise ValueError("state 不是 object")

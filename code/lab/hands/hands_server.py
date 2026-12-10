@@ -40,7 +40,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LOG_DIR = r"D:\你的数据目录\logs"
+_TOOLS = os.path.normpath(os.path.join(HERE, "..", "..", "tools"))
+if _TOOLS not in sys.path:
+    sys.path.insert(0, _TOOLS)
+from gate import get_token  # noqa: E402
+
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+_DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or os.path.join(_REPO_ROOT, "data")
+LOG_DIR = os.path.join(_DATA_DIR, "logs")
 LOG = os.path.join(LOG_DIR, "hands.log")
 STOP_FLAG = os.path.join(LOG_DIR, "hands.stop")
 PORT = 8010
@@ -430,7 +437,7 @@ def act_draw(p):
     try:
         from PIL import ImageGrab
         import os as _os
-        gal = r"D:\你的数据目录\art\gallery"
+        gal = os.path.join(_DATA_DIR, "art", "gallery")
         _os.makedirs(gal, exist_ok=True)
         path = _os.path.join(gal, "doodle_%s.jpg" % _t.strftime("%Y%m%d_%H%M%S"))
         # 只截画布，别把工具栏/色板截进去（不然 ComfyUI 会照着 UI 画）
@@ -899,14 +906,12 @@ def phys_drag(p):
 
 # ---------------- 操控权闸门：陪玩开着，她才允许用鼠标键盘 ----------------
 COMPANION_STATE = "http://127.0.0.1:8003/api/companion/state"
-GATE_TOKEN = r"D:\你的数据目录\gate_token.txt"
 _companion_cache = {"t": 0.0, "on": False}
 
 
 def _read_token():
     try:
-        with open(GATE_TOKEN, encoding="utf-8") as f:
-            return f.read().strip()
+        return get_token()
     except OSError:
         return ""
 

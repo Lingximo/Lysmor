@@ -30,3 +30,17 @@ jobs:
       - name: Validate JSON templates
         run: |
           python -c "import json, glob; [json.load(open(p, encoding='utf-8-sig')) for p in glob.glob('*.json') + glob.glob('config/*.json') + glob.glob('services/**/*.json', recursive=True) + glob.glob('docs/*.json')]; print('JSON OK')"
+
+      - name: Run first-party tests
+        run: |
+          python -m unittest discover -s tests -v
+          python -m unittest discover -s desktop/tests -v
+
+      - name: Install security linters
+        run: |
+          python -m pip install --disable-pip-version-check ruff bandit
+
+      - name: Security lint (new security modules)
+        run: |
+          ruff check --select E9,F63,F7,F82 code services runtime desktop/backend tests --exclude quarkplus
+          python -m bandit -q code/tools/gate.py code/tools/static_safety.py code/video/text_utils.py --skip B310

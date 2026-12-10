@@ -6,6 +6,12 @@
 (() => {
   'use strict';
 
+  function escapeHtml(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[s]));
+  }
+
   const canvas = document.getElementById('house');
   const stage = document.getElementById('stage');
   const ctx = canvas.getContext('2d');
@@ -1293,7 +1299,7 @@
     const ev = $('events');
     const items = (state.events || []).slice(-3).reverse();
     ev.innerHTML = items.length
-      ? items.map(e => `<li>${new Date(e.at * 1000).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} ${e.text}</li>`).join('')
+      ? items.map(e => `<li>${new Date(e.at * 1000).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} ${escapeHtml(e.text)}</li>`).join('')
       : '<li>——</li>';
 
     if (state.window && state.window !== windowKey) {
