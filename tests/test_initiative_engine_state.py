@@ -25,19 +25,13 @@ class StateAvailabilityTests(unittest.TestCase):
     def test_corrupt_state_is_marked_unavailable(self):
         with open(self.path, "w", encoding="utf-8") as f:
             f.write("{broken")
-        inp = ie.build_input(state_path=self.path, messages=[], traits={}, relationship={})
-        self.assertFalse(inp["state_ok"])
-        rec = ie.evaluate(inp, now=1_800_000_000.0)
-        self.assertFalse(rec["ok"])
-        self.assertTrue(rec["state_unavailable"])
-        self.assertFalse(rec["potential_action"])
-        self.assertEqual(rec["intents"], [])
+        with self.assertRaises(Exception):
+            ie.build_input(state_path=self.path, messages=[], traits={}, relationship={})
 
     def test_valid_state_is_available(self):
         with open(self.path, "w", encoding="utf-8") as f:
             f.write('{"energy": 0.8, "last_update": 1800000000}')
         inp = ie.build_input(state_path=self.path, messages=[], traits={}, relationship={})
-        self.assertTrue(inp["state_ok"])
         rec = ie.evaluate(inp, now=1_800_000_001.0)
         self.assertTrue(rec["ok"])
 

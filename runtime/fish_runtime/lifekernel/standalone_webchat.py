@@ -120,8 +120,7 @@ def _persona():
         finally:
             con.close()
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 122, exc)
-        return ""
+        raise
 
 
 def _init_store():
@@ -150,8 +149,7 @@ def _history(limit=8):
         finally:
             con.close()
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 151, exc)
-        return []
+        raise
 
 
 def _kernel_notice(user_text):
@@ -161,7 +159,7 @@ def _kernel_notice(user_text):
         append_event(KERNEL_QUEUE, {"text": str(user_text or "")[:1200], "source": "webchat"},
                      source="webchat", now=time.time())
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 161, exc)
+        raise
 
 
 def _save_turn(user_text, reply_text):
@@ -186,8 +184,7 @@ def _recall(text, limit=3):
         finally:
             p.close()
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 186, exc)
-        return []
+        raise
 
 
 def _identity_anchor():
@@ -292,8 +289,7 @@ def _stream_reply(text):
                 ev = json.loads(data)
                 delta = str(ev["choices"][0].get("delta", {}).get("content") or "")
             except Exception as exc:
-                LOG.debug("suppressed exception at %s:%d: %s", __name__, 291, exc)
-                continue
+                raise
             if delta:
                 yield delta
 
@@ -325,7 +321,7 @@ def _balance_loop():
             if bal <= BALANCE_THRESHOLD:
                 _push_append("爸爸，DeepSeek 饭钱只剩 %.2f 块了。" % bal)
         except Exception as exc:
-            LOG.debug("suppressed exception at %s:%d: %s", __name__, 323, exc)
+            raise
         time.sleep(max(60, BALANCE_INTERVAL))
 
 
@@ -365,7 +361,7 @@ def _plog(obj):
         with open(PROACTIVE_LOG, "a", encoding="utf-8") as f:
             f.write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
     except Exception as exc:  # noqa: BLE001
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 363, exc)
+        raise
 
 
 def _word_level(v, low=0.35, high=0.65):
@@ -398,8 +394,7 @@ def _proactive_context(rec):
         try:
             return float(d.get(k) or default)
         except Exception as exc:
-            LOG.debug("suppressed exception at %s:%d: %s", __name__, 396, exc)
-            return float(default)
+            raise
     cues = []
     if n("loneliness") >= 0.55:
         cues.append("屋里有点空，安静得能听见自己的呼吸")
@@ -423,7 +418,7 @@ def _blog(obj):
         with open(BEHAVIOR_LOG, "a", encoding="utf-8") as f:
             f.write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
     except Exception as exc:  # noqa: BLE001
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 420, exc)
+        raise
 
 
 def _arbiter_choice(rec):
@@ -441,8 +436,7 @@ def _arbiter_choice(rec):
                           outcome_chat_multiplier=chat_mult,
                           outcome_silent_multiplier=silent_mult)
     except Exception as exc:  # noqa: BLE001
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 438, exc)
-        return {"selected": None, "error": str(exc)[:160]}
+        raise
 
 
 def _outcome_enabled():
@@ -516,7 +510,7 @@ def _proactive_loop():
                        "behavior": behavior_mode})
                 _outcome_mark_pending(kind, now)
         except Exception as exc:  # noqa: BLE001
-            _plog({"at": "%.0f" % time.time(), "action": "error", "err": str(exc)[:200]})
+            raise
         time.sleep(30)
 
 
@@ -546,8 +540,7 @@ def _memfix(text):
         finally:
             con.close()
     except Exception as exc:  # noqa: BLE001
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 542, exc)
-        return "查记忆失败：" + str(exc)[:120]
+        raise
     if not rows:
         return "没找到含「%s」的记忆。" % left
     lines = ["含「%s」的记忆有 %d 条：" % (left, len(rows))]
@@ -561,13 +554,13 @@ def _activity_context():
         with open(VIDEO_RECENT, encoding="utf-8") as f:
             items = json.load(f)[-6:]
     except Exception:
-        items = []
+        raise
     now = time.time()
     try:
         with open(QQ_RECENT, encoding="utf-8") as f:
             qq = [x for x in json.load(f)[-2:] if now - float(x.get("time") or 0) <= 6 * 3600]
     except Exception:
-        qq = []
+        raise
     lines = []
     for item in qq + items:
         u = str(item.get("user") or "").strip()
@@ -591,8 +584,7 @@ def _load_reminders():
         with open(REMINDERS_FILE, encoding="utf-8") as f:
             return json.load(f).get("items") or []
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 586, exc)
-        return []
+        raise
 
 
 def _save_reminders(items):
@@ -613,7 +605,7 @@ def _push_append(text):
                 try:
                     seq = max(seq, int(json.loads(line).get("seq") or 0))
                 except Exception as exc:
-                    LOG.debug("suppressed exception at %s:%d: %s", __name__, 607, exc)
+                    raise
     except FileNotFoundError:
         pass
     rec = {"seq": seq + 1, "ts": time.time(), "text": str(text)}
@@ -628,8 +620,7 @@ def _add_reminder(text):
     try:
         parsed = _parse_reminder(text)
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 622, exc)
-        return None
+        raise
     if not parsed:
         return None
     due, action = parsed
@@ -653,8 +644,7 @@ def _reminder_loop():
                 try:
                     due = datetime.fromisoformat(it["due"])
                 except Exception as exc:
-                    LOG.debug("suppressed exception at %s:%d: %s", __name__, 646, exc)
-                    continue
+                    raise
                 if due <= now:
                     _push_append("提醒你：" + str(it.get("text") or ""))
                 else:
@@ -662,7 +652,7 @@ def _reminder_loop():
             if len(keep) != len(items):
                 _save_reminders(keep)
         except Exception as exc:
-            LOG.debug("suppressed exception at %s:%d: %s", __name__, 654, exc)
+            raise
         time.sleep(5)
 
 
@@ -719,8 +709,7 @@ def _taste_image(raw):
         end = text.rfind("}")
         return json.loads(text[start:end + 1]) if start >= 0 and end > start else {}
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 711, exc)
-        return {}
+        raise
 
 
 def _screen_note():
@@ -741,7 +730,7 @@ def _screen_note():
         if result.get("ok"):
             return "（你看到电脑屏幕：%s）" % " ".join(str(result.get("text") or "").split())[:200]
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 732, exc)
+        raise
     return ""
 
 
@@ -769,7 +758,7 @@ def _describe_image(raw):
         if result.get("ok"):
             return " ".join(str(result.get("text") or "").split())[:120]
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 760, exc)
+        raise
     return ""
 
 
@@ -782,8 +771,7 @@ def _sticker(reply):
         idx = int(hashlib.sha256(reply.encode("utf-8")).hexdigest()[:8], 16) % len(files)
         return files[idx]
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 773, exc)
-        return ""
+        raise
 
 
 def _voice(text):
@@ -796,16 +784,14 @@ def _voice(text):
         mp3 = asyncio.run(local_tts.edge_mp3(spoken or str(text))) or local_tts.synth_mp3(spoken or str(text))
         return base64.b64encode(mp3).decode() if mp3 else ""
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 786, exc)
-        return ""
+        raise
 
 
 def _doodles():
     try:
         names = os.listdir(GALLERY)
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 793, exc)
-        return []
+        raise
     doodles = sorted([n for n in names if n.startswith("doodle_") and n.lower().endswith((".jpg", ".png"))], reverse=True)
     sketches = sorted([n for n in names if n.startswith("sketch_") and n.lower().endswith((".jpg", ".png"))], reverse=True)
     def ts(n):
@@ -838,8 +824,7 @@ def _proxy(path):
         with urllib.request.urlopen(req, timeout=30) as r:
             return r.read(), r.headers.get("Content-Type") or "application/octet-stream"
     except Exception as exc:
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 826, exc)
-        return b"upstream error", "text/plain; charset=utf-8"
+        raise
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1148,78 +1133,11 @@ class Handler(BaseHTTPRequestHandler):
             LOG.debug("suppressed exception at %s:%d: %s", __name__, 1128, exc)
 
 
-def _behavior_sample_loop():
-    """Phase 2 shadow sampling: record arbiter choice every 5min, never sends."""
-    if os.environ.get("LYSMOR_BEHAVIOR_SAMPLE", "0").strip() != "1":
-        return
-    while True:
-        try:
-            from initiative_bridge import read_decision
-            from initiative_chat_policy import decide as _policy_decide
-            now = time.time()
-            rec = read_decision(now=now)
-            arb = _arbiter_choice(rec)
-            st = _proactive_load()
-            pol = _policy_decide(
-                rec, now=now,
-                last_proactive_at=float(st.get("last_at") or 0),
-                last_user_at=float(LAST_USER.get("at") or 0),
-                daily_count=_daily_proactive_count(now),
-            )
-            _intent_kind = (rec.get("chosen_intent") or {}).get("intent_kind")
-            _blog({"at": "%.0f" % now, "action": "sample",
-                   "selected": arb.get("selected"),
-                   "chosen_intent": _intent_kind,
-                   "chat_eligible": _intent_kind in ("continue_topic", "seek_connection"),
-                   "potential_action": rec.get("potential_action"),
-                   "policy": pol,
-                   "base_weights": arb.get("base_weights"),
-                   "probabilities": arb.get("probabilities"),
-                   "last_proactive_at": st.get("last_at"),
-                   "error": arb.get("error")})
-        except Exception as exc:  # noqa: BLE001
-            _blog({"at": "%.0f" % time.time(), "action": "sample_error",
-                   "error": str(exc)[:160]})
-        gap = float(os.environ.get("LYSMOR_BEHAVIOR_SAMPLE_INTERVAL", "300") or 300)
-        time.sleep(max(15.0, gap))
-
-
-def _nonverbal_shadow_loop():
-    """Phase 4 shadow: propose nonverbal action, log only; no UI/state writes."""
-    if os.environ.get("LYSMOR_NONVERBAL_SHADOW", "0").strip() != "1":
-        return
-    while True:
-        try:
-            from nonverbal_behavior import choose as _choose_nonverbal
-            st = {}
-            try:
-                with open(STATE, encoding="utf-8") as f:
-                    st = json.load(f)
-            except Exception:  # noqa: BLE001
-                st = {}
-            d = _choose_nonverbal(st, seed=time.time_ns())
-            os.makedirs(os.path.dirname(NONVERBAL_LOG), exist_ok=True)
-            with open(NONVERBAL_LOG, "a", encoding="utf-8") as f:
-                f.write(json.dumps({
-                    "at": "%.0f" % time.time(),
-                    "selected": d.get("selected"),
-                    "probabilities": d.get("probabilities"),
-                    "state": {k: st.get(k) for k in
-                              ("loneliness", "clinginess", "sadness", "energy",
-                               "thirst", "hunger", "cortisol", "irritability")},
-                }, ensure_ascii=False, separators=(",", ":")) + "\n")
-        except Exception as exc:  # noqa: BLE001
-            LOG.debug("suppressed exception at %s:%d: %s", __name__, 1192, exc)
-        gap = float(os.environ.get("LYSMOR_NONVERBAL_INTERVAL", "120") or 120)
-        time.sleep(max(15.0, gap))
-
 
 def main():
     _init_store()
     threading.Thread(target=_reminder_loop, daemon=True).start()
     threading.Thread(target=_proactive_loop, daemon=True).start()
-    threading.Thread(target=_nonverbal_shadow_loop, daemon=True).start()
-    threading.Thread(target=_behavior_sample_loop, daemon=True).start()
     threading.Thread(target=_balance_loop, daemon=True).start()
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
     print(json.dumps({"ok": True, "listen": "%s:%d" % (HOST, PORT),

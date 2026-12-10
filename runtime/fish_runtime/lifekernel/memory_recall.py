@@ -115,7 +115,7 @@ class SqliteMemoryProvider:
         try:
             self._conn.close()
         except Exception as exc:
-            LOG.debug("suppressed exception at %s:%d: %s", __name__, 117, exc)
+            raise
 
     def recall(self, query: str, *, limit: int = 5,
                mode: str = "fts") -> list[MemoryRef]:

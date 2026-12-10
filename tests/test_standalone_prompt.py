@@ -12,6 +12,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 LIFEKERNEL = Path(__file__).resolve().parents[1] / "runtime" / "fish_runtime" / "lifekernel"
@@ -19,6 +20,7 @@ if str(LIFEKERNEL) not in sys.path:
     sys.path.insert(0, str(LIFEKERNEL))
 
 import standalone_prompt  # noqa: E402
+import mood_prompt_core  # noqa: E402
 
 
 BASE_STATE = {
@@ -38,8 +40,15 @@ class MoodPromptTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="lysmor-mood-test-")
         self.path = os.path.join(self.tmp.name, "state.json")
+        self.root = self.tmp.name
+        os.makedirs(os.path.join(self.root, "houseviz"), exist_ok=True)
+        with open(os.path.join(self.root, "houseviz", "house-state.json"), "w", encoding="utf-8") as f:
+            json.dump({"now": __import__("time").time(), "her": {"room": "living"}}, f)
+        self._env = mock.patch.dict(os.environ, {"FISH_ROOT": self.root}, clear=False)
+        self._env.start()
 
     def tearDown(self):
+        self._env.stop()
         self.tmp.cleanup()
 
     def _write(self, state, bom=False):

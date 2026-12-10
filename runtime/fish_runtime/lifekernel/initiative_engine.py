@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""主动性 Phase 1 只读影子引擎。
+"""主动性只读决策引擎。
 
 只读：
   - lifekernel/state/life_state.json（当前扁平真值）
@@ -50,7 +50,7 @@ BEHAVIOR_FOR_INTENT = {
     "rest": "rest",
 }
 
-# Phase 2 校准参数（先固定值，后续用影子回放调）
+# 校准参数
 ACTION_THRESHOLD = 0.60
 CONTINUE_TENSION_THRESHOLD = 0.20
 CONNECTION_THRESHOLD = 0.48
@@ -59,13 +59,9 @@ FOOD_THRESHOLD = 0.70
 REST_ENERGY_THRESHOLD = 0.30
 
 
-def _load_json(path, default=None):
-    try:
-        with open(path, encoding="utf-8-sig") as f:
-            return json.load(f)
-    except Exception as exc:  # noqa: BLE001
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 66, exc)
-        return default
+def _load_json(path):
+    with open(path, encoding="utf-8-sig") as f:
+        return json.load(f)
 
 
 def _num(value, default=0.0):
@@ -83,19 +79,17 @@ def _clamp(x, lo=0.0, hi=1.0):
 def recent_messages(limit=16, db_path=None):
     """只读最近消息；不返回原文正文，只返回角色/长度/时间。"""
     out = []
-    try:
-        path = db_path or os.environ.get("LYSMOR_INITIATIVE_CHAT_DB") or CHAT_DB
-        con = sqlite3.connect("file:" + path.replace("\\", "/") + "?mode=ro", uri=True)
-        try:
-            rows = con.execute(
-                "select role, content, ts from messages order by id desc limit ?",
-                (int(limit),),
-            ).fetchall()
-        finally:
-            con.close()
-    except Exception as exc:  # noqa: BLE001
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 95, exc)
+    path = db_path or os.environ.get("LYSMOR_INITIATIVE_CHAT_DB") or CHAT_DB
+    if not os.path.exists(path):
         return out
+    con = sqlite3.connect("file:" + path.replace("\\", "/") + "?mode=ro", uri=True)
+    try:
+        rows = con.execute(
+            "select role, content, ts from messages order by id desc limit ?",
+            (int(limit),),
+        ).fetchall()
+    finally:
+        con.close()
     for role, content, ts in reversed(rows):
         role = str(role or "")
         text = str(content or "")
@@ -143,11 +137,11 @@ def build_input(state=None, messages=None, traits=None, relationship=None,
     relationship = relationship if relationship is not None else _load_json(RELATION)
     messages = messages if messages is not None else recent_messages(
         db_path=chat_db or os.environ.get("LYSMOR_INITIATIVE_CHAT_DB"))
-    state_ok = isinstance(state, dict) and bool(state)
+    if not isinstance(state, dict) or not state:
+        raise RuntimeError("life_state 不可用或为空")
     return {
         "now": time.time(),
-        "state": state or {},
-        "state_ok": state_ok,
+        "state": state,
         "traits": traits or {},
         "relationship": relationship or {},
         "messages": messages or [],
@@ -181,11 +175,7 @@ def compute_drives(state):
 
 
 def _trait_value(traits, name, default=0.5):
-    try:
-        return _clamp(_num((traits.get("signed") or {}).get(name, {}).get("value"), default))
-    except Exception as exc:  # noqa: BLE001
-        LOG.debug("suppressed exception at %s:%d: %s", __name__, 184, exc)
-        return default
+    return _clamp(_num((traits.get("signed") or {}).get(name, {}).get("value"), default))
 
 
 def compute_appraisal(drives, traits, relationship, open_loop):
@@ -220,7 +210,7 @@ def _new_intent(*, kind, urgency, reasons, now, ttl_sec=300.0, priority=40):
         "trace_id": "trace_" + uuid.uuid4().hex[:16],
         "issued_at": float(now),
         "base_state_version": 1,
-        "situation_frame": "initiative_engine_phase1_shadow",
+        "situation_frame": "initiative_engine",
         "salient_needs": [],
         "memory_refs": [],
         "options_considered": options,
@@ -244,25 +234,6 @@ def evaluate(inp, now=None, quiet_start=23, quiet_end=8):
         except ValueError:
             now = time.time()
     now = float(now)
-    if inp.get("state_ok", True) is False:
-        return {
-            "at": now,
-            "ok": False,
-            "state_unavailable": True,
-            "state_updated_at": 0,
-            "state_age_sec": None,
-            "drives": {},
-            "appraisal": {},
-            "open_loop": None,
-            "intents": [],
-            "chosen_intent": None,
-            "top_urgency": 0.0,
-            "action_threshold": ACTION_THRESHOLD,
-            "potential_action": False,
-            "would_act": False,
-            "would_act_reason": "state_unavailable",
-            "shadow_only": True,
-        }
     state = inp.get("state") or {}
     drives = compute_drives(state)
     messages = inp.get("messages") or []
@@ -325,6 +296,8 @@ def evaluate(inp, now=None, quiet_start=23, quiet_end=8):
         quiet = qs <= hour < qe
     else:
         quiet = hour >= qs or hour < qe
+    potential_action = bool(intents and top_urgency >= ACTION_THRESHOLD
+                             and not drives["asleep"] and not quiet)
     if drives["asleep"]:
         would_act, why = False, "asleep"
     elif quiet:
@@ -334,10 +307,8 @@ def evaluate(inp, now=None, quiet_start=23, quiet_end=8):
     elif top_urgency < ACTION_THRESHOLD:
         would_act, why = False, "intent_below_action_threshold"
     else:
-        would_act, why = False, "shadow_only"  # Phase 1/2 永不执行
+        would_act, why = True, "eligible"
 
-    potential_action = bool(intents and top_urgency >= ACTION_THRESHOLD
-                             and not drives["asleep"] and not quiet)
     chosen = None
     if intents:
         chosen = max(intents, key=lambda x: x["urgency"])
@@ -352,7 +323,6 @@ def evaluate(inp, now=None, quiet_start=23, quiet_end=8):
     return {
         "at": now,
         "ok": True,
-        "state_unavailable": False,
         "state_updated_at": state_updated_at,
         "state_age_sec": round(max(0.0, float(now) - state_updated_at), 1) if state_updated_at else None,
         "state_version": 1,
@@ -366,7 +336,7 @@ def evaluate(inp, now=None, quiet_start=23, quiet_end=8):
         "potential_action": potential_action,
         "would_act": bool(would_act),
         "would_act_reason": why,
-        "shadow_only": True,
+        "shadow_only": False,
     }
 
 

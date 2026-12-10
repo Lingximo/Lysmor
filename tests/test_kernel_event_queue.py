@@ -53,11 +53,11 @@ class EventQueueTests(unittest.TestCase):
         self.assertEqual(after["records"][0]["event"]["kind"], "new")
         self.assertLess(after["offset"], first["offset"])
 
-    def test_bad_trailing_json_does_not_hide_next_good_line(self):
+    def test_bad_json_raises(self):
         with open(self.path, "w", encoding="utf-8") as f:
-            f.write("{bad}\n" + json.dumps({"at": 2, "event": {"kind": "ok"}}) + "\n")
-        out = q.read_new(self.path, 0)
-        self.assertEqual([r["event"]["kind"] for r in out["records"]], ["ok"])
+            f.write("{bad}\n")
+        with self.assertRaises(Exception):
+            q.read_new(self.path, 0)
 
 
 if __name__ == "__main__":

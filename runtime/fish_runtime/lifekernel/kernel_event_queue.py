@@ -49,8 +49,7 @@ def read_new(path: str, offset: int = 0) -> dict:
         try:
             obj = json.loads(line)
         except Exception as exc:
-            LOG.debug("suppressed exception at %s:%d: %s", __name__, 51, exc)
-            continue
+            raise
         if isinstance(obj, dict):
             records.append(obj)
     return {"records": records, "offset": int(offset) + len(complete)}

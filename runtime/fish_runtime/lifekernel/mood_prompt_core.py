@@ -423,7 +423,7 @@ class DafeiyuMood:
                 stamp = float(data.get("now") or 0) if isinstance(data, dict) else 0
                 self._house_cache = her if (her and now - stamp < 180) else None
             except Exception:
-                self._house_cache = None
+                raise
             return self._house_cache
         def _load(self):
             try:
@@ -431,12 +431,7 @@ class DafeiyuMood:
                     data = json.load(f)
             except Exception:
                 # 主文件坏了（断电/写一半）→ 先从 .bak 恢复，再退回默认值
-                try:
-                    with open(self.state_path + ".bak", encoding="utf-8-sig") as f:
-                        data = json.load(f)
-                    logger.warning("[情绪波动] state.json 读取失败，已从 .bak 恢复")
-                except Exception:
-                    data = None
+                raise
             try:
                 if isinstance(data, dict):
                     merged = dict(DEFAULTS)
@@ -445,7 +440,7 @@ class DafeiyuMood:
                         merged["last_meal"] = time.time()
                     return merged
             except Exception as exc:
-                LOG.debug("suppressed exception at %s:%d: %s", __name__, 447, exc)
+                raise
             fresh = dict(DEFAULTS)
             fresh["last_meal"] = time.time()
             return fresh
@@ -749,7 +744,7 @@ class DafeiyuMood:
                 try:
                     pref = float(taste.get("preference", 0))
                 except Exception:
-                    pref = 0.0
+                    raise
                 positive_taste = pref > 0.15
                 if recent_taste:
                     if positive_taste:
@@ -794,7 +789,7 @@ class DafeiyuMood:
                 if worth < 0.35:
                     bits.append("你有点怀疑自己是不是做得不够好；不用作，但可以小声问一句他今天有没有觉得你乖。")
             except Exception as exc:  # noqa: BLE001
-                LOG.debug("suppressed exception at %s:%d: %s", __name__, 796, exc)
+                raise
             try:
                 expect = str(state.get("expect_mood") or "")
                 if expect == "失落":
@@ -802,7 +797,7 @@ class DafeiyuMood:
                 elif expect == "惊喜":
                     bits.append("你没料到爸爸这时候来，有点惊喜。")
             except Exception as exc:  # noqa: BLE001
-                LOG.debug("suppressed exception at %s:%d: %s", __name__, 804, exc)
+                raise
             if not bits:
                 return ""
             return "【第二面墙：你此刻的内心（只影响语气，不要解释，也不要提这些词）】\n" + "".join(bits) + "\n"
@@ -985,7 +980,7 @@ class DafeiyuMood:
             try:
                 picks = random.sample(pools, min(5, len(pools)))
             except Exception:  # noqa: BLE001
-                picks = pools[:5]
+                raise
             style.append(
                 "这次可以用的颜文字（从里面挑 0~2 个，不一定每句都带；"
                 "一次最多两个，别连着几条都用同一个，也别每次都挑同一个）："
@@ -1001,7 +996,7 @@ class DafeiyuMood:
                     "对不上就直接说「我记得是…」，不要为了顺着他就改口承认。"
                     % (_now.strftime("%Y-%m-%d %H:%M"), _wd))
             except Exception as exc:  # noqa: BLE001
-                LOG.debug("suppressed exception at %s:%d: %s", __name__, 1003, exc)
+                raise
 
             # ---- 闪回 / 对爸爸的判断 / 基准性格 / 梦里的那个地方 ----
             fb = float(state.get("flashback", 0.0))

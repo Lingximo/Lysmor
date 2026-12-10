@@ -31,52 +31,44 @@ class OutcomeTracker:
         return os.environ.get("LYSMOR_OUTCOME_SHADOW", "0").strip() == "1"
 
     def _log(self, obj) -> None:
-        try:
-            os.makedirs(os.path.dirname(self.log_path), exist_ok=True)
-            with open(self.log_path, "a", encoding="utf-8") as f:
-                f.write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
-        except Exception as exc:  # noqa: BLE001
-            LOG.warning("outcome log write failed: %s", exc)
+        os.makedirs(os.path.dirname(self.log_path), exist_ok=True)
+        with open(self.log_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
 
     def _save(self, pending: dict) -> None:
-        try:
-            os.makedirs(os.path.dirname(self.pending_path), exist_ok=True)
-            tmp = self.pending_path + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(pending, f, ensure_ascii=False)
-            os.replace(tmp, self.pending_path)
-        except Exception as exc:  # noqa: BLE001
-            LOG.warning("outcome pending save failed: %s", exc)
+        os.makedirs(os.path.dirname(self.pending_path), exist_ok=True)
+        tmp = self.pending_path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(pending, f, ensure_ascii=False)
+        os.replace(tmp, self.pending_path)
 
     def load(self) -> dict | None:
         try:
             with open(self.pending_path, encoding="utf-8") as f:
                 obj = json.load(f)
-            return obj if isinstance(obj, dict) else None
-        except Exception as exc:  # noqa: BLE001
-            LOG.warning("outcome pending load failed: %s", exc)
+        except FileNotFoundError:
             return None
+        if not isinstance(obj, dict):
+            raise ValueError("outcome pending 不是 object")
+        return obj
 
     def clear(self) -> None:
         try:
             os.remove(self.pending_path)
-        except OSError:
-            pass
+        except FileNotFoundError:
+            return
 
     def _recent_rows(self, limit: int = 50) -> list[dict]:
         try:
             with open(self.log_path, encoding="utf-8") as f:
                 lines = f.readlines()[-max(1, int(limit)):]
-        except Exception as exc:  # noqa: BLE001
-            LOG.debug("suppressed exception at %s:%d: %s", __name__, 70, exc)
+        except FileNotFoundError:
             return []
         rows = []
         for line in lines:
-            try:
-                obj = json.loads(line)
-            except Exception as exc:  # noqa: BLE001
-                LOG.debug("suppressed exception at %s:%d: %s", __name__, 76, exc)
+            if not line.strip():
                 continue
+            obj = json.loads(line)
             if isinstance(obj, dict):
                 rows.append(obj)
         return rows
@@ -109,16 +101,13 @@ class OutcomeTracker:
     def _write_apply_event(self, status: str, pending: dict, now: float) -> None:
         if os.environ.get("LYSMOR_OUTCOME_APPLY", "0").strip() != "1":
             return
-        try:
-            os.makedirs(os.path.dirname(self.events_path), exist_ok=True)
-            ev = {"type": "proactive_feedback", "t": float(now),
-                  "status": str(status or ""), "by": "system",
-                  "intent": str((pending or {}).get("intent") or ""),
-                  "id": str((pending or {}).get("id") or "")}
-            with open(self.events_path, "a", encoding="utf-8") as f:
-                f.write(json.dumps(ev, ensure_ascii=False) + "\n")
-        except Exception as exc:  # noqa: BLE001
-            LOG.warning("outcome apply event write failed: %s", exc)
+        os.makedirs(os.path.dirname(self.events_path), exist_ok=True)
+        ev = {"type": "proactive_feedback", "t": float(now),
+              "status": str(status or ""), "by": "system",
+              "intent": str((pending or {}).get("intent") or ""),
+              "id": str((pending or {}).get("id") or "")}
+        with open(self.events_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(ev, ensure_ascii=False) + "\n")
 
     def mark_pending(self, intent: str, now: float) -> None:
         if not self.enabled():
@@ -135,17 +124,13 @@ class OutcomeTracker:
             pending = self.load()
             if not pending:
                 return
-            try:
-                import proactive_outcome as _po
-                res = _po.classify(pending, now=float(now),
-                                   user_replied_at=float(now), reply_window=600.0)
-                self._log({"at": "%.0f" % float(now), "action": "resolved",
-                           "result": res,
-                           "suggested_feedback": _po.feedback(res["status"])})
-                self._write_apply_event(res.get("status"), pending, now)
-            except Exception as exc:  # noqa: BLE001
-                self._log({"at": "%.0f" % float(now), "action": "classify_error",
-                           "error": str(exc)[:160]})
+            import proactive_outcome as _po
+            res = _po.classify(pending, now=float(now),
+                               user_replied_at=float(now), reply_window=600.0)
+            self._log({"at": "%.0f" % float(now), "action": "resolved",
+                       "result": res,
+                       "suggested_feedback": _po.feedback(res["status"])})
+            self._write_apply_event(res.get("status"), pending, now)
             self.clear()
         finally:
             self._lock.release()
@@ -159,18 +144,14 @@ class OutcomeTracker:
             pending = self.load()
             if not pending:
                 return
-            try:
-                sent = float(pending.get("sent_at") or 0.0)
-                if sent and float(now) - sent > 600.0:
-                    import proactive_outcome as _po
-                    res = _po.classify(pending, now=float(now), reply_window=600.0)
-                    self._log({"at": "%.0f" % float(now), "action": "expired",
-                               "result": res,
-                               "suggested_feedback": _po.feedback(res["status"])})
-                    self._write_apply_event(res.get("status"), pending, now)
-                    self.clear()
-            except Exception as exc:  # noqa: BLE001
-                self._log({"at": "%.0f" % float(now), "action": "expire_error",
-                           "error": str(exc)[:160]})
+            sent = float(pending.get("sent_at") or 0.0)
+            if sent and float(now) - sent > 600.0:
+                import proactive_outcome as _po
+                res = _po.classify(pending, now=float(now), reply_window=600.0)
+                self._log({"at": "%.0f" % float(now), "action": "expired",
+                           "result": res,
+                           "suggested_feedback": _po.feedback(res["status"])})
+                self._write_apply_event(res.get("status"), pending, now)
+                self.clear()
         finally:
             self._lock.release()

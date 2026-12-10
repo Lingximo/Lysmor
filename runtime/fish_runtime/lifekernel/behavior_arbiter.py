@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""行为仲裁器（Phase 2 原型）。
+"""行为仲裁器。
 
-只做纯计算：输入引擎 record + 最近结果，输出候选权重和选择。
-不读写状态、不调用 LLM、不发消息、不接生产链路。
+纯计算：输入引擎 record + 最近结果，输出候选权重和选择。
+由 standalone_webchat 的 proactive 路径调用。
 
 设计边界：
   - 候选只包含聊天相关的 continue_topic / seek_connection / stay_silent

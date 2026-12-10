@@ -96,7 +96,7 @@ def gate(action, record, mode):
         return True, "not_gated"
     age = (record or {}).get("state_age_sec")
     if age is not None and float(age) > 300.0:
-        return True, "bypass_stale_state"
+        return False, "stale_state"
     if not record or not record.get("potential_action"):
         return False, "no_potential_action"
     return action in allowed_actions(record), "initiative_allowed" if action in allowed_actions(record) else "initiative_blocked"
