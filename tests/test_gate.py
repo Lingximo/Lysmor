@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import os
 import tempfile
 import unittest
@@ -22,6 +23,23 @@ class _Handler:
         self.client_address = (address, 12345)
         self.path = path
         self.headers = headers or {}
+
+
+class _ResponseHandler(_Handler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.status = None
+        self.out_headers = []
+        self.wfile = io.BytesIO()
+
+    def send_response(self, code, message=None):
+        self.status = code
+
+    def send_header(self, key, value):
+        self.out_headers.append((key, value))
+
+    def end_headers(self):
+        pass
 
 
 class GatePathTests(unittest.TestCase):
@@ -88,6 +106,36 @@ class GatePathTests(unittest.TestCase):
     def test_source_has_no_private_fixed_token_path(self):
         source = GATE_SOURCE.read_text(encoding="utf-8")
         self.assertNotIn(r"D:\你的数据目录\gate_token.txt", source)
+
+    def test_remote_query_token_requires_cookie(self):
+        h = _ResponseHandler(path="/?t=" + self.gate.TOKEN)
+        allowed, need_cookie = self.gate.check(h)
+        self.assertTrue(allowed)
+        self.assertTrue(need_cookie)
+
+    def test_remote_cookie_is_allowed(self):
+        h = _ResponseHandler(headers={"Cookie": "companion_gate=" + self.gate.TOKEN})
+        allowed, need_cookie = self.gate.check(h)
+        self.assertTrue(allowed)
+        self.assertFalse(need_cookie)
+
+    def test_guard_redirects_query_token_page(self):
+        h = _ResponseHandler(path="/?t=" + self.gate.TOKEN)
+        self.assertTrue(self.gate.guard(h))
+        self.assertEqual(h.status, 302)
+        self.assertTrue(any(k.lower() == "set-cookie" for k, _ in h.out_headers))
+        self.assertTrue(any(k.lower() == "location" for k, _ in h.out_headers))
+
+    def test_guard_does_not_redirect_api_token(self):
+        h = _ResponseHandler(path="/api/state?t=" + self.gate.TOKEN)
+        self.assertFalse(self.gate.guard(h))
+        self.assertIsNone(h.status)
+
+    def test_guard_denies_remote_without_token(self):
+        h = _ResponseHandler(path="/")
+        self.assertTrue(self.gate.guard(h))
+        self.assertEqual(h.status, 403)
+        self.assertIn("需要访问口令", h.wfile.getvalue().decode("utf-8"))
 
 
 if __name__ == "__main__":
