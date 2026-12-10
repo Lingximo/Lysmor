@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.join(ROOT, "lifekernel"))
 from standalone_prompt import build_prompt  # noqa: E402
 from standalone_llm import CONFIG, STATE, default_provider_id, load_config, resolve  # noqa: E402
 from memory_recall import HybridMemoryProvider  # noqa: E402
+from outcome_tracker import OutcomeTracker  # noqa: E402
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("FISH_STANDALONE_PORT") or 8791)
@@ -376,19 +377,7 @@ OUTCOME_PENDING = os.path.join(ROOT, "lifekernel", "state", "proactive_pending.j
 OUTCOME_LOG = os.path.join(ROOT, "logs", "proactive_outcome.jsonl")
 HOUSE_EVENTS = os.path.join(ROOT, "houseviz", "mood_events.jsonl")
 NONVERBAL_LOG = os.path.join(ROOT, "logs", "nonverbal_shadow.jsonl")
-_OUTCOME_LOCK = threading.Lock()
-
-
-def _outcome_serialized(fn):
-    """Prevent concurrent classify/clear of the same pending outcome file."""
-    def wrapper(*args, **kwargs):
-        if not _OUTCOME_LOCK.acquire(blocking=False):
-            return None
-        try:
-            return fn(*args, **kwargs)
-        finally:
-            _OUTCOME_LOCK.release()
-    return wrapper
+OUTCOME_TRACKER = OutcomeTracker(OUTCOME_PENDING, OUTCOME_LOG, HOUSE_EVENTS)
 
 
 def _plog(obj):
@@ -469,105 +458,19 @@ def _arbiter_choice(rec):
 
 
 def _outcome_enabled():
-    return os.environ.get("LYSMOR_OUTCOME_SHADOW", "0").strip() == "1"
-
-
-def _outcome_save(pending):
-    try:
-        os.makedirs(os.path.dirname(OUTCOME_PENDING), exist_ok=True)
-        tmp = OUTCOME_PENDING + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(pending, f, ensure_ascii=False)
-        os.replace(tmp, OUTCOME_PENDING)
-    except Exception:  # noqa: BLE001
-        pass
-
-
-def _outcome_load():
-    try:
-        with open(OUTCOME_PENDING, encoding="utf-8") as f:
-            obj = json.load(f)
-        return obj if isinstance(obj, dict) else None
-    except Exception:  # noqa: BLE001
-        return None
-
-
-def _outcome_clear():
-    try:
-        os.remove(OUTCOME_PENDING)
-    except OSError:
-        pass
-
-
-def _outcome_log(obj):
-    try:
-        os.makedirs(os.path.dirname(OUTCOME_LOG), exist_ok=True)
-        with open(OUTCOME_LOG, "a", encoding="utf-8") as f:
-            f.write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
-    except Exception:  # noqa: BLE001
-        pass
-
-
-def _outcome_write_apply_event(status, pending, now):
-    """Only when LYSMOR_OUTCOME_APPLY=1: append feedback event for writer."""
-    if os.environ.get("LYSMOR_OUTCOME_APPLY", "0").strip() != "1":
-        return
-    try:
-        os.makedirs(os.path.dirname(HOUSE_EVENTS), exist_ok=True)
-        ev = {"type": "proactive_feedback", "t": float(now),
-              "status": str(status or ""), "by": "system",
-              "intent": str((pending or {}).get("intent") or ""),
-              "id": str((pending or {}).get("id") or "")}
-        with open(HOUSE_EVENTS, "a", encoding="utf-8") as f:
-            f.write(json.dumps(ev, ensure_ascii=False) + "\n")
-    except Exception:  # noqa: BLE001
-        pass
+    return OUTCOME_TRACKER.enabled()
 
 
 def _outcome_mark_pending(intent, now):
-    if not _outcome_enabled():
-        return
-    import uuid
-    _outcome_save({"id": uuid.uuid4().hex[:12], "sent_at": float(now),
-                   "intent": str(intent or ""), "expires_at": float(now) + 600.0})
+    return OUTCOME_TRACKER.mark_pending(intent, now)
 
 
-@_outcome_serialized
 def _outcome_on_user(now):
-    if not _outcome_enabled():
-        return
-    pending = _outcome_load()
-    if not pending:
-        return
-    try:
-        import proactive_outcome as _po
-        res = _po.classify(pending, now=float(now), user_replied_at=float(now), reply_window=600.0)
-        _outcome_log({"at": "%.0f" % float(now), "action": "resolved",
-                      "result": res, "suggested_feedback": _po.feedback(res["status"])})
-        _outcome_write_apply_event(res.get("status"), pending, now)
-    except Exception as exc:  # noqa: BLE001
-        _outcome_log({"at": "%.0f" % float(now), "action": "classify_error", "error": str(exc)[:160]})
-    _outcome_clear()
+    return OUTCOME_TRACKER.on_user(now)
 
 
-@_outcome_serialized
 def _outcome_expire(now):
-    if not _outcome_enabled():
-        return
-    pending = _outcome_load()
-    if not pending:
-        return
-    try:
-        sent = float(pending.get("sent_at") or 0.0)
-        if sent and float(now) - sent > 600.0:
-            import proactive_outcome as _po
-            res = _po.classify(pending, now=float(now), reply_window=600.0)
-            _outcome_log({"at": "%.0f" % float(now), "action": "expired",
-                          "result": res, "suggested_feedback": _po.feedback(res["status"])})
-            _outcome_write_apply_event(res.get("status"), pending, now)
-            _outcome_clear()
-    except Exception as exc:  # noqa: BLE001
-        _outcome_log({"at": "%.0f" % float(now), "action": "expire_error", "error": str(exc)[:160]})
+    return OUTCOME_TRACKER.expire(now)
 
 
 def _proactive_loop():
