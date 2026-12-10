@@ -9,7 +9,14 @@ VIDEO = Path(__file__).resolve().parents[1] / "code" / "video"
 if str(VIDEO) not in sys.path:
     sys.path.insert(0, str(VIDEO))
 
-from text_utils import char_grams, clean_speech, take_sentence  # noqa: E402
+from text_utils import (  # noqa: E402
+    char_grams,
+    clean_caption,
+    clean_speech,
+    clean_vision_caption,
+    take_sentence,
+    vision_intent,
+)
 
 
 class CleanSpeechTests(unittest.TestCase):
@@ -58,6 +65,23 @@ class CharGramsTests(unittest.TestCase):
 
     def test_empty(self):
         self.assertEqual(char_grams(""), set())
+
+
+class CaptionTests(unittest.TestCase):
+    def test_caption_drops_thinking_preamble(self):
+        text = "<think>分析一下</think>首先，我需要看一下。画面里有一个女孩坐在电脑前。"
+        self.assertEqual(clean_caption(text), "画面里有一个女孩坐在电脑前")
+
+    def test_vision_caption_keeps_scene(self):
+        text = "只列画面内容。画面里有一个女孩坐在窗边。"
+        self.assertEqual(clean_vision_caption(text), "画面里有一个女孩坐在窗边")
+
+    def test_instruction_only_caption_is_empty(self):
+        self.assertEqual(clean_vision_caption("只列画面内容，一句中文，不要分析"), "")
+
+    def test_vision_intent(self):
+        self.assertTrue(vision_intent("帮我看看这个"))
+        self.assertFalse(vision_intent("你好"))
 
 
 if __name__ == "__main__":

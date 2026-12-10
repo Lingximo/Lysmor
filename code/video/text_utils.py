@@ -64,3 +64,83 @@ def char_grams(text: str, n: int = 2) -> set[str]:
             continue
         out.add(gram)
     return out
+
+
+def vision_intent(text: str) -> bool:
+    """True only when the user explicitly asks her to look."""
+    t = (text or "").strip()
+    keys = ("看看", "看一下", "瞧瞧", "看下", "帮我看看", "帮我看一下",
+            "你看看", "你看一下", "看看这个", "看看那个", "看眼")
+    return any(k in t for k in keys)
+
+
+def clean_caption(text: str, limit: int = 60) -> str:
+    """Strip qwen3-vl thinking preamble and keep scene-bearing sentences."""
+    text = (text or "").replace("<think>", " ").replace("</think>", " ")
+    text = text.replace("\n", " ").strip()
+    if not text:
+        return ""
+    meta_head = re.match(
+        r"^\s*(用户|首先|让我|我(?:现在)?(?:需要|得|应该)|根据|这是一张|接下来|然后|最后|下面)"
+        r"[^。！？，]{0,60}[，。！？]\s*",
+        text,
+    )
+    if meta_head:
+        rest = text[meta_head.end():].strip()
+        if len(rest) >= 8:
+            text = rest
+    meta = ("用户", "要求", "我需要", "首先", "让我", "提示词", "不能编", "有谁",
+            "在做什么", "应该", "可能", "需要", "观察", "判断", "描述这张",
+            "根据", "所以", "这道", "图片中的人", "包括")
+    scene = ("画面", "照片", "镜头", "穿", "头", "眼", "坐", "站", "手",
+             "背景", "桌", "床", "笑", "表情", "颜色", "房间", "电脑",
+             "墙", "窗", "门", "屏幕", "游戏", "界面", "截图", "椅子")
+    pieces = [p.strip() for p in text.replace("！", "。").replace("？", "。").split("。")]
+    scored = []
+    for i, piece in enumerate(pieces):
+        if not piece:
+            continue
+        score = 0
+        if any(k in piece for k in scene):
+            score += 2
+        if any(k in piece for k in meta):
+            score -= 3
+        if len(piece) < 6:
+            score -= 1
+        scored.append((score, i, piece))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    chosen = [p for s, _, p in scored if s > 0][:2]
+    if not chosen:
+        chosen = [p for _, _, p in scored[:1]]
+    out = "。".join(chosen).strip("。 ")
+    if not out:
+        out = text
+    if len(out) > limit:
+        cut = max(out.rfind(ch, 0, limit) for ch in "。，、；,;")
+        out = out[: cut + 1] if cut >= 12 else out[:limit]
+    out = out.strip()
+    if any(w in out for w in ("用户", "首先", "我需要", "提示词", "分析", "判断", "要求我")):
+        return ""
+    return out
+
+
+def clean_vision_caption(text: str, limit: int = 220) -> str:
+    """Remove model instructions/meta from a vision caption."""
+    t = clean_caption(text or "", limit)
+    if not t:
+        return ""
+    t = (t.replace("只列画面内容", "")
+          .replace("一句中文", "")
+          .replace("照片里有什么", "")
+          .replace("图片内容", "")
+          .replace("不要分析", "")
+          .replace("不要复述", "")
+          .replace("不要复述题目", "")
+          .strip(" ，。；;：:"))
+    if not t:
+        return ""
+    bad = ("只列", "一句中文", "复述", "不要分析", "提示词", "用户要求",
+           "看图", "照片里", "图片内容", "画面内容")
+    parts = [x.strip(" ，。；;：:") for x in t.replace("\\n", "。").split("。") if x.strip()]
+    keep = [x for x in parts if not any(b in x for b in bad)]
+    return "。".join(keep).strip("。")[:limit]

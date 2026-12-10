@@ -81,8 +81,11 @@ from static_safety import StaticPathError, safe_file
 from gate import get_token as _get_gate_token, get_token_path as _gate_token_path
 from text_utils import (
     char_grams as _grams,
+    clean_caption as _clean_caption,
     clean_speech as _clean_speech,
+    clean_vision_caption,
     take_sentence as _take_sentence,
+    vision_intent,
 )
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -906,28 +909,6 @@ def frame_similar(a, b, threshold=0.012):
 CAMERA_SOURCE_FILE = r"D:\你的数据目录\state\camera_source.json"
 
 
-def clean_vision_caption(text: str, limit: int = 220) -> str:
-    """去掉模型复述提示词/思考，不把“只列画面内容”当成画面。"""
-    t = _clean_caption(text or "", limit)
-    if not t:
-        return ""
-    t = (t.replace("只列画面内容", "")
-          .replace("一句中文", "")
-          .replace("照片里有什么", "")
-          .replace("图片内容", "")
-          .replace("不要分析", "")
-          .replace("不要复述", "")
-          .replace("不要复述题目", "")
-          .strip(" ，。；;：:"))
-    if not t:
-        return ""
-    bad = ("只列", "一句中文", "复述", "不要分析", "提示词", "用户要求",
-           "看图", "照片里", "图片内容", "画面内容")
-    parts = [x.strip(" ，。；;：:") for x in t.replace("\\n", "。").split("。") if x.strip()]
-    keep = [x for x in parts if not any(b in x for b in bad)]
-    return "。".join(keep).strip("。")[:limit]
-
-
 def camera_source() -> str:
     """全局视觉入口：pc=电脑摄像头，pico=带TA出门。"""
     try:
@@ -947,70 +928,6 @@ VISION_ACCURATE_PROMPT = (
     "仔细看这张照片，准确描述画面里的人物/物体、颜色和位置关系。"
     "只输出一句中文，不要分析过程，不要复述题目；看不清就直接说看不清。"
 )
-
-
-def vision_intent(text: str) -> bool:
-    """用户明确让她“看看”时，才升级到精细识图。"""
-    t = (text or "").strip()
-    keys = ("看看", "看一下", "瞧瞧", "看下", "帮我看看", "帮我看一下",
-            "你看看", "你看一下", "看看这个", "看看那个", "看眼")
-    return any(k in t for k in keys)
-
-
-
-def _clean_caption(text: str, limit: int = 60) -> str:
-    """qwen3-vl 爱先"想"再答：把思考里的描述抠出来，去掉自言自语和复述要求。"""
-    text = (text or "").replace("<think>", " ").replace("</think>", " ")
-    text = text.replace("\n", " ").strip()
-    if not text:
-        return ""
-    # 掐掉"用户现在需要我直接描述…""首先，我需要看一下…"这类开场白。
-    # 只掐开头那一段，掐完还得有内容，否则宁可不掐。
-    meta_head = re.match(
-        r"^\s*(用户|首先|让我|我(?:现在)?(?:需要|得|应该)|根据|这是一张|接下来|然后|最后|下面)"
-        r"[^。！？，]{0,60}[，。！？]\s*",
-        text,
-    )
-    if meta_head:
-        rest = text[meta_head.end():].strip()
-        if len(rest) >= 8:
-            text = rest
-    meta = ("用户", "要求", "我需要", "首先", "让我", "提示词", "不能编", "有谁",
-            "在做什么", "应该", "可能", "需要", "观察", "判断", "描述这张",
-            "根据", "所以", "这道", "图片中的人", "包括")
-    scene = ("画面", "照片", "镜头", "穿", "头", "眼", "坐", "站", "手",
-             "背景", "桌", "床", "笑", "表情", "颜色", "房间", "电脑",
-             "墙", "窗", "门", "屏幕", "游戏", "界面", "截图", "椅子")
-    pieces = [p.strip() for p in text.replace("！", "。").replace("？", "。").split("。")]
-    scored = []
-    for i, piece in enumerate(pieces):
-        if not piece:
-            continue
-        score = 0
-        if any(k in piece for k in scene):
-            score += 2
-        if any(k in piece for k in meta):
-            score -= 3
-        if len(piece) < 6:
-            score -= 1
-        scored.append((score, i, piece))
-    scored.sort(key=lambda x: (-x[0], x[1]))
-    chosen = [p for s, _, p in scored if s > 0][:2]
-    if not chosen:
-        chosen = [p for _, _, p in scored[:1]]
-    out = "。".join(chosen).strip("。 ")
-    if not out:
-        out = text
-    if len(out) > limit:
-        # 别把句子切成半个词（"左上角有「TA·大平"）
-        cut = max(out.rfind(ch, 0, limit) for ch in "。，、；,;")
-        out = out[: cut + 1] if cut >= 12 else out[:limit]
-    out = out.strip()
-    # 兜底：洗完还带着"用户在要求我…"这种思考痕迹，就当没看见，
-    # 宁可少一句画面，也不要把思考当成"她看到的东西"贴到字幕上
-    if any(w in out for w in ("用户", "首先", "我需要", "提示词", "分析", "判断", "要求我")):
-        return ""
-    return out
 
 
 SELF_JSON = r"D:\你的数据目录\state\self.json"
