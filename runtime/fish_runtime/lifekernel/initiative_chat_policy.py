@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Phase 4 chat proactive policy (pure rules, not wired).
+"""Chat proactive policy (pure rules, wired via proactive_state).
 
 Defines when the engine would be allowed to replace the old 30-minute timer.
 No I/O, no messages, no LLM, no state writes.

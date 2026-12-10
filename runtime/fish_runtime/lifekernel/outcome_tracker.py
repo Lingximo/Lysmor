@@ -28,7 +28,7 @@ class OutcomeTracker:
     def enabled(self) -> bool:
         if self._enabled_override is not None:
             return bool(self._enabled_override)
-        return os.environ.get("LYSMOR_OUTCOME_SHADOW", "0").strip() == "1"
+        return os.environ.get("LYSMOR_OUTCOME_ENABLED", "0").strip() == "1"
 
     def _log(self, obj) -> None:
         os.makedirs(os.path.dirname(self.log_path), exist_ok=True)

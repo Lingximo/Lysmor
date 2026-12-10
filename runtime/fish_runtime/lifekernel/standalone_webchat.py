@@ -31,6 +31,7 @@ from memory_recall import HybridMemoryProvider  # noqa: E402
 from outcome_tracker import OutcomeTracker  # noqa: E402
 from http_retry import open_with_retry  # noqa: E402
 from proactive_state import daily_count, engine_decision, load_state, save_state  # noqa: E402
+import chat_context as _ctx  # noqa: E402
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("FISH_STANDALONE_PORT") or 8791)
@@ -72,7 +73,7 @@ try:
     _clean = _clean_mod.clean
 except Exception:  # noqa: BLE001
     def _clean(text):
-        return text
+        raise RuntimeError("fish_clean 不可用")
 try:
     import importlib.util as _ilu2
     _rem_spec = _ilu2.spec_from_file_location(
@@ -137,30 +138,11 @@ def _init_store():
 
 
 def _history(limit=8):
-    try:
-        con = sqlite3.connect("file:" + STORE.replace("\\", "/") + "?mode=ro", uri=True)
-        con.row_factory = sqlite3.Row
-        try:
-            rows = list(con.execute(
-                "select role,content from messages order by id desc limit ?",
-                (limit,)))[::-1]
-            return [{"role": "user" if r["role"] == "user" else "assistant",
-                     "content": str(r["content"] or "")} for r in rows]
-        finally:
-            con.close()
-    except Exception as exc:
-        raise
-
+    return _ctx.load_history(STORE, limit)
 
 def _kernel_notice(user_text):
-    """把网页聊天接入 kernel 事件队列：更新 last_msg/生理反应，避免状态与聊天脱节。"""
-    try:
-        from kernel_event_queue import append_event
-        append_event(KERNEL_QUEUE, {"text": str(user_text or "")[:1200], "source": "webchat"},
-                     source="webchat", now=time.time())
-    except Exception as exc:
-        raise
-
+    """把网页聊天接入 kernel 事件队列。"""
+    _ctx.append_kernel_notice(KERNEL_QUEUE, user_text, time.time())
 
 def _save_turn(user_text, reply_text):
     con = sqlite3.connect(STORE)
@@ -176,29 +158,11 @@ def _save_turn(user_text, reply_text):
 
 
 def _recall(text, limit=3):
-    try:
-        p = HybridMemoryProvider(MEMDB)
-        try:
-            return [str(r.text or "").strip() for r in p.recall(text, limit=limit)
-                    if str(r.text or "").strip()]
-        finally:
-            p.close()
-    except Exception as exc:
-        raise
-
+    return _ctx.recall_memories(MEMDB, text, limit)
 
 def _identity_anchor():
-    """只读身份/关系事实，不再把整个人设当行为提示。"""
-    for name in ("identity_anchor.txt", "identity.txt"):
-        path = os.path.join(ROOT, "state", "persona", name)
-        try:
-            text = open(path, encoding="utf-8").read()
-        except OSError:
-            continue
-        if text.strip():
-            return text
-    return ""
-
+    """只读身份/关系事实。"""
+    return _ctx.load_identity_anchor(ROOT)
 
 def _reply(text, context_mode=False):
     persona = _identity_anchor()
@@ -351,7 +315,6 @@ BEHAVIOR_LOG = os.path.join(ROOT, "logs", "behavior_arbiter.jsonl")
 OUTCOME_PENDING = os.path.join(ROOT, "lifekernel", "state", "proactive_pending.json")
 OUTCOME_LOG = os.path.join(ROOT, "logs", "proactive_outcome.jsonl")
 HOUSE_EVENTS = os.path.join(ROOT, "houseviz", "mood_events.jsonl")
-NONVERBAL_LOG = os.path.join(ROOT, "logs", "nonverbal_shadow.jsonl")
 OUTCOME_TRACKER = OutcomeTracker(OUTCOME_PENDING, OUTCOME_LOG, HOUSE_EVENTS)
 
 
@@ -462,7 +425,7 @@ def _proactive_loop():
     _blog({"at": "%.0f" % time.time(), "action": "startup",
            "behavior": os.environ.get("LYSMOR_BEHAVIOR_MODE", "arbiter").strip().lower(),
            "expression": os.environ.get("LYSMOR_PROACTIVE_EXPRESSION", "context").strip().lower(),
-           "outcome_shadow": _outcome_enabled(),
+           "outcome_enabled": _outcome_enabled(),
            "outcome_apply": os.environ.get("LYSMOR_OUTCOME_APPLY", "0").strip() == "1"})
     while True:
         try:
@@ -479,7 +442,7 @@ def _proactive_loop():
             expr_mode = os.environ.get("LYSMOR_PROACTIVE_EXPRESSION", "context").strip().lower()
             behavior_mode = os.environ.get("LYSMOR_BEHAVIOR_MODE", "arbiter").strip().lower()
             arb = None
-            if behavior_mode in ("shadow", "arbiter"):
+            if behavior_mode == "arbiter":
                 arb = _arbiter_choice(rec)
                 _blog({"at": "%.0f" % now, "mode": behavior_mode,
                        "selected": arb.get("selected"),
@@ -616,7 +579,7 @@ def _push_append(text):
 
 def _add_reminder(text):
     if _parse_reminder is None:
-        return None
+        raise RuntimeError("reminder vendor 不可用")
     try:
         parsed = _parse_reminder(text)
     except Exception as exc:
@@ -775,7 +738,9 @@ def _sticker(reply):
 
 
 def _voice(text):
-    if local_tts is None or not str(text or "").strip():
+    if local_tts is None:
+        raise RuntimeError("local_tts 不可用")
+    if not str(text or "").strip():
         return ""
     try:
         import re as _re

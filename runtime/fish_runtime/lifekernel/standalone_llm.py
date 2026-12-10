@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P2-2 独立 LLM shadow 的准备：只解析 旧聊天后端 现有 provider 配置。
+"""独立 LLM provider 配置解析。
 
 默认 dry-run，不发起任何外部请求、不发送聊天、不写 state/记忆。
 --live 才会调用同一 DeepSeek 兼容接口；当前阶段先保留开关，不默认执行。
@@ -159,7 +159,7 @@ def main() -> int:
     ap.add_argument("--config", default=CONFIG)
     ap.add_argument("--provider", default="deepseek/deepseek-flash")
     ap.add_argument("--live", action="store_true",
-                    help="真正调用同一接口（shadow，不发送）")
+                    help="真正调用同一接口（默认 dry-run）")
     ap.add_argument("--message", default="在吗")
     ap.add_argument("--max-tokens", type=int, default=256)
     args = ap.parse_args()

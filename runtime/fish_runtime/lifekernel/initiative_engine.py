@@ -10,7 +10,7 @@
 只做：
   - 计算驱力/未完成话题/意图/urgency
   - 用 contracts.validate_intention 校验意图结构
-  - 输出 shadow 日志
+  - 输出决策日志
 
 不做：
   - 发消息 / 开陪玩 / 开视频 / 自由玩
@@ -37,7 +37,7 @@ STATE = os.path.join(ROOT, "lifekernel", "state", "life_state.json")
 CHAT_DB = os.path.join(ROOT, "lifekernel", "state", "standalone_chat.db")
 TRAITS = os.path.join(ROOT, "state", "persona", "traits.json")
 RELATION = os.path.join(ROOT, "state", "relationship.json")
-SHADOW_LOG = os.path.join(ROOT, "logs", "initiative_shadow.jsonl")
+DECISION_LOG = os.path.join(ROOT, "logs", "initiative_decisions.jsonl")
 
 sys.path.insert(0, ROOT)
 from lifekernel import contracts  # noqa: E402
@@ -336,11 +336,10 @@ def evaluate(inp, now=None, quiet_start=23, quiet_end=8):
         "potential_action": potential_action,
         "would_act": bool(would_act),
         "would_act_reason": why,
-        "shadow_only": False,
     }
 
 
-def append_shadow(record, path=SHADOW_LOG):
+def append_decision(record, path=DECISION_LOG):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     line = json.dumps(record, ensure_ascii=False, separators=(",", ":"))
     with open(path, "a", encoding="utf-8") as f:
@@ -357,7 +356,7 @@ def main(argv=None):
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--state", default=STATE)
     ap.add_argument("--chat-db", default=CHAT_DB)
-    ap.add_argument("--log", default=SHADOW_LOG)
+    ap.add_argument("--log", default=DECISION_LOG)
     args = ap.parse_args(argv)
     STATE = args.state
     CHAT_DB = args.chat_db
@@ -377,7 +376,7 @@ def main(argv=None):
             "would_act_reason": rec["would_act_reason"],
         }, ensure_ascii=False))
         if not args.dry:
-            append_shadow(rec, args.log)
+            append_decision(rec, args.log)
         if i + 1 < samples and interval > 0:
             time.sleep(interval)
     return 0
