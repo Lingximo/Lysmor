@@ -26,6 +26,7 @@ from standalone_llm import CONFIG, STATE, default_provider_id, load_config, reso
 from memory_recall import HybridMemoryProvider  # noqa: E402
 from outcome_tracker import OutcomeTracker  # noqa: E402
 from http_retry import open_with_retry  # noqa: E402
+from proactive_state import daily_count, engine_decision, load_state, save_state  # noqa: E402
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("FISH_STANDALONE_PORT") or 8791)
@@ -321,55 +322,24 @@ def _balance_loop():
 
 
 def _proactive_load():
-    try:
-        with open(PROACTIVE_STATE, encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return {}
+    return load_state(PROACTIVE_STATE)
 
 
 def _proactive_save(d):
-    try:
-        os.makedirs(os.path.dirname(PROACTIVE_STATE), exist_ok=True)
-        with open(PROACTIVE_STATE, "w", encoding="utf-8") as f:
-            json.dump(d, f, ensure_ascii=False, indent=1)
-    except Exception:
-        pass
+    return save_state(PROACTIVE_STATE, d)
 
 
 def _daily_proactive_count(now):
-    day = time.strftime("%Y-%m-%d", time.localtime(float(now)))
-    n = 0
-    try:
-        with open(PUSH_FILE, encoding="utf-8") as f:
-            for line in f:
-                try:
-                    r = json.loads(line)
-                    ts = float(r.get("ts") or 0)
-                except Exception:  # noqa: BLE001
-                    continue
-                if time.strftime("%Y-%m-%d", time.localtime(ts)) == day:
-                    n += 1
-    except Exception:  # noqa: BLE001
-        pass
-    return n
+    return daily_count(PUSH_FILE, now)
 
 
 def _engine_proactive_decision(now):
-    try:
-        sys.path.insert(0, ROOT)
-        from lifekernel import initiative_bridge, initiative_chat_policy
-        rec = initiative_bridge.read_decision(now=now)
-        st = _proactive_load()
-        pol = initiative_chat_policy.decide(
-            rec, now=now,
-            last_proactive_at=float(st.get("last_at") or 0),
-            last_user_at=float(LAST_USER.get("at") or 0),
-            daily_count=_daily_proactive_count(now),
-        )
-        return rec, pol
-    except Exception:  # noqa: BLE001
-        return None, {"allow": False, "reason": "engine_error"}
+    return engine_decision(
+        now,
+        state_path=PROACTIVE_STATE,
+        push_path=PUSH_FILE,
+        last_user_at=float(LAST_USER.get("at") or 0),
+    )
 
 
 PROACTIVE_LOG = os.path.join(ROOT, "logs", "chat_proactive.jsonl")
