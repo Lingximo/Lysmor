@@ -45,7 +45,9 @@ if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
 from gate import get_token  # noqa: E402
 
-LOG_DIR = r"D:\你的数据目录\logs"
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+_DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or os.path.join(_REPO_ROOT, "data")
+LOG_DIR = os.path.join(_DATA_DIR, "logs")
 LOG = os.path.join(LOG_DIR, "hands.log")
 STOP_FLAG = os.path.join(LOG_DIR, "hands.stop")
 PORT = 8010
@@ -435,7 +437,7 @@ def act_draw(p):
     try:
         from PIL import ImageGrab
         import os as _os
-        gal = r"D:\你的数据目录\art\gallery"
+        gal = os.path.join(_DATA_DIR, "art", "gallery")
         _os.makedirs(gal, exist_ok=True)
         path = _os.path.join(gal, "doodle_%s.jpg" % _t.strftime("%Y%m%d_%H%M%S"))
         # 只截画布，别把工具栏/色板截进去（不然 ComfyUI 会照着 UI 画）
