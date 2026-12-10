@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import difflib
 import re
 
 SENTENCE_BREAK = "。！？!?\n；;…"
@@ -144,3 +145,14 @@ def clean_vision_caption(text: str, limit: int = 220) -> str:
     parts = [x.strip(" ，。；;：:") for x in t.replace("\\n", "。").split("。") if x.strip()]
     keep = [x for x in parts if not any(b in x for b in bad)]
     return "。".join(keep).strip("。")[:limit]
+
+
+def looks_like_echo(text: str, last_reply: str) -> bool:
+    """True when *text* duplicates or closely echoes the previous reply."""
+    last = (last_reply or "").strip()
+    t = (text or "").strip()
+    if not last or len(t) < 2:
+        return False
+    if t in last or last in t:
+        return True
+    return difflib.SequenceMatcher(None, t, last).ratio() > 0.62

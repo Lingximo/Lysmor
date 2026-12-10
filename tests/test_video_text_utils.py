@@ -14,6 +14,7 @@ from text_utils import (  # noqa: E402
     clean_caption,
     clean_speech,
     clean_vision_caption,
+    looks_like_echo,
     take_sentence,
     vision_intent,
 )
@@ -82,6 +83,21 @@ class CaptionTests(unittest.TestCase):
     def test_vision_intent(self):
         self.assertTrue(vision_intent("帮我看看这个"))
         self.assertFalse(vision_intent("你好"))
+
+
+class EchoTests(unittest.TestCase):
+    def test_empty_last_reply_is_not_echo(self):
+        self.assertFalse(looks_like_echo("你好", ""))
+
+    def test_containment_is_echo(self):
+        self.assertTrue(looks_like_echo("我在呢", "嗯，我在呢。"))
+        self.assertTrue(looks_like_echo("嗯，我在呢。", "我在呢"))
+
+    def test_similar_text_is_echo(self):
+        self.assertTrue(looks_like_echo("今天有点累，想早点睡", "今天有点累，想早点睡了"))
+
+    def test_unrelated_text_is_not_echo(self):
+        self.assertFalse(looks_like_echo("外面下雨了", "我刚刚吃完饭"))
 
 
 if __name__ == "__main__":

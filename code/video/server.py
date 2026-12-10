@@ -84,6 +84,7 @@ from text_utils import (
     clean_caption as _clean_caption,
     clean_speech as _clean_speech,
     clean_vision_caption,
+    looks_like_echo as _looks_like_echo_pure,
     take_sentence as _take_sentence,
     vision_intent,
 )
@@ -1016,14 +1017,7 @@ async def accurate_look(source: str) -> str:
 
 
 def _looks_like_echo(text: str) -> bool:
-    import difflib
-    last = (LAST_REPLY.get("text") or "").strip()
-    t = (text or "").strip()
-    if not last or len(t) < 2:
-        return False
-    if t in last or last in t:
-        return True
-    return difflib.SequenceMatcher(None, t, last).ratio() > 0.62
+    return _looks_like_echo_pure(text, LAST_REPLY.get("text") or "")
 
 def vision_context():
     """把最近一次"看到"的画面，塞进她的上下文里。3 分钟后就自然过期。"""
