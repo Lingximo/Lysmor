@@ -110,7 +110,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"history": HISTORY[-50:]})
         # 静态文件
         rel = parsed.path.strip("/") or "index.html"
-        if ".." in rel or rel.startswith("/"):
+        if (".." in rel or rel.startswith("/") or os.path.isabs(rel)
+                or os.path.splitdrive(rel)[0]):
             self.send_response(404)
             return self.end_headers()
         fp = os.path.join(STATIC, rel)

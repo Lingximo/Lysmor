@@ -118,7 +118,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
         rel = parsed.path.strip("/") or "index.html"
-        if ".." in rel or rel.startswith("/"):
+        if (".." in rel or rel.startswith("/") or os.path.isabs(rel)
+                or os.path.splitdrive(rel)[0]):
             self.send_response(404)
             return self.end_headers()
         fp = os.path.join(BASE, "static", rel)
