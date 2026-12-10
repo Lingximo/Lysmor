@@ -78,6 +78,7 @@ except Exception:         # noqa: BLE001
 
 import bridge
 from static_safety import StaticPathError, safe_file
+from gate import get_token as _get_gate_token, get_token_path as _gate_token_path
 from text_utils import (
     char_grams as _grams,
     clean_speech as _clean_speech,
@@ -1800,24 +1801,20 @@ def _lifeviz():
 # ---------------------------------------------------------------- 访问口令
 # 视频页原来只靠防火墙挡来源；一旦走隧道，必须自己带口令。
 # 规则和记忆大脑那边一致：本机免口令，其他设备必须带 ?t= 或已种下 cookie。
-GATE_TOKEN_PATH = r"D:\你的数据目录\gate_token.txt"
+GATE_TOKEN_PATH = _gate_token_path()
 GATE_COOKIE = "companion_gate"
 GATE_DENY_HTML = (
     "<!doctype html><meta charset='utf-8'>"
     "<body style='font-family:sans-serif;background:#0f1720;color:#e8f1f8;"
     "padding:60px;text-align:center'>"
     "<h2>需要访问口令</h2><p style='color:#8fa6b8'>这些页面只给你的电脑和手机看。<br>"
-    "在电脑上打开 <code>D:\\你的数据目录\\gate_token.txt</code> 拿到口令，"
+    "在本机数据目录的 <code>gate_token.txt</code> 拿到口令，"
     "地址后面加 <code>?t=口令</code> 访问一次即可。</p>"
 )
 
 
 def _gate_token():
-    try:
-        with open(GATE_TOKEN_PATH, encoding="utf-8-sig") as f:
-            return f.read().strip().lstrip("\ufeff")
-    except OSError:
-        return ""
+    return _get_gate_token()
 
 
 @web.middleware
@@ -1827,7 +1824,7 @@ async def gate_middleware(request, handler):
         return await handler(request)
     token = _gate_token()
     if not token:
-        return await handler(request)
+        return web.json_response({"error": "gate token unavailable"}, status=503)
     given = request.query.get("t", "")
     cookie = request.cookies.get(GATE_COOKIE, "")
     if (given and secrets.compare_digest(given, token)) or (

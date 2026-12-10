@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """把TA的视频页（panel 模式）截成 MJPEG，给 Pico 浮窗用。
 
 只读屏幕上的那个窗口，不碰她的数据。
@@ -11,11 +11,19 @@ from __future__ import annotations
 import ctypes
 import io
 import json
+import os
+import sys
 import threading
 import time
 from ctypes import wintypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_TOOLS = os.path.normpath(os.path.join(_HERE, "..", "tools"))
+if _TOOLS not in sys.path:
+    sys.path.insert(0, _TOOLS)
+from gate import get_token  # noqa: E402
 
 from PIL import Image, ImageGrab, ImageOps
 
@@ -24,11 +32,7 @@ TITLE_HINT = "和TA视频"
 FPS = 15
 QUALITY = 92
 
-TOKEN = ""
-try:
-    TOKEN = open(r"D:\你的数据目录\gate_token.txt", encoding="utf-8").read().strip()
-except OSError:
-    pass
+TOKEN = get_token()
 
 user32 = ctypes.windll.user32
 user32.SetProcessDPIAware()
