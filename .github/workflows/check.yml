@@ -42,5 +42,5 @@ jobs:
 
       - name: Security lint (new security modules)
         run: |
-          ruff check --select E9,F63,F7,F82 code/tools code/video/text_utils.py tests
+          ruff check --select E9,F63,F7,F82 code services runtime desktop/backend tests --exclude quarkplus
           python -m bandit -q code/tools/gate.py code/tools/static_safety.py code/video/text_utils.py --skip B310
