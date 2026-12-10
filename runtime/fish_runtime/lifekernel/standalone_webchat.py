@@ -376,6 +376,19 @@ OUTCOME_PENDING = os.path.join(ROOT, "lifekernel", "state", "proactive_pending.j
 OUTCOME_LOG = os.path.join(ROOT, "logs", "proactive_outcome.jsonl")
 HOUSE_EVENTS = os.path.join(ROOT, "houseviz", "mood_events.jsonl")
 NONVERBAL_LOG = os.path.join(ROOT, "logs", "nonverbal_shadow.jsonl")
+_OUTCOME_LOCK = threading.Lock()
+
+
+def _outcome_serialized(fn):
+    """Prevent concurrent classify/clear of the same pending outcome file."""
+    def wrapper(*args, **kwargs):
+        if not _OUTCOME_LOCK.acquire(blocking=False):
+            return None
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _OUTCOME_LOCK.release()
+    return wrapper
 
 
 def _plog(obj):
@@ -519,6 +532,7 @@ def _outcome_mark_pending(intent, now):
                    "intent": str(intent or ""), "expires_at": float(now) + 600.0})
 
 
+@_outcome_serialized
 def _outcome_on_user(now):
     if not _outcome_enabled():
         return
@@ -536,6 +550,7 @@ def _outcome_on_user(now):
     _outcome_clear()
 
 
+@_outcome_serialized
 def _outcome_expire(now):
     if not _outcome_enabled():
         return
