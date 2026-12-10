@@ -25,6 +25,7 @@ from standalone_prompt import build_prompt  # noqa: E402
 from standalone_llm import CONFIG, STATE, default_provider_id, load_config, resolve  # noqa: E402
 from memory_recall import HybridMemoryProvider  # noqa: E402
 from outcome_tracker import OutcomeTracker  # noqa: E402
+from http_retry import open_with_retry  # noqa: E402
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("FISH_STANDALONE_PORT") or 8791)
@@ -232,7 +233,7 @@ def _reply(text, context_mode=False):
         headers={"Authorization": "Bearer " + key,
                  "Content-Type": "application/json"})
     started = time.time()
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with open_with_retry(urllib.request.urlopen, req, timeout=120) as r:
         raw = r.read()
     obj = json.loads(raw.decode("utf-8"))
     reply = str((obj["choices"][0]["message"]["content"]) or "")
@@ -271,7 +272,7 @@ def _stream_reply(text):
         method="POST",
         headers={"Authorization": "Bearer " + key,
                  "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with open_with_retry(urllib.request.urlopen, req, timeout=120) as r:
         for raw in r:
             line = raw.decode("utf-8", "replace").strip()
             if not line.startswith("data:"):
@@ -295,7 +296,7 @@ def _balance_once():
     req = urllib.request.Request("https://api.deepseek.com/user/balance",
                                  headers={"Authorization": "Bearer " + key,
                                           "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=25) as r:
+    with open_with_retry(urllib.request.urlopen, req, timeout=25) as r:
         data = json.loads(r.read().decode("utf-8"))
     infos = data.get("balance_infos") or []
     if not infos:
@@ -1026,7 +1027,7 @@ class Handler(BaseHTTPRequestHandler):
         if any(k in text for k in ("看看我", "看看爸爸", "看着我", "看看你")):
             try:
                 req = urllib.request.Request("http://127.0.0.1:8801/look")
-                with urllib.request.urlopen(req, timeout=120) as r:
+                with open_with_retry(urllib.request.urlopen, req, timeout=120) as r:
                     desc = str((json.loads(r.read().decode("utf-8")) or {}).get("desc") or "").strip()
                 if desc:
                     note = (note + "\n" if note else "") + ("（电脑摄像头看到：%s）" % desc)
