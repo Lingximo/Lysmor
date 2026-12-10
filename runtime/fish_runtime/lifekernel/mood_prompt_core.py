@@ -423,12 +423,12 @@ class DafeiyuMood:
             return self._house_cache
         def _load(self):
             try:
-                with open(self.state_path, encoding="utf-8") as f:
+                with open(self.state_path, encoding="utf-8-sig") as f:
                     data = json.load(f)
             except Exception:
                 # 主文件坏了（断电/写一半）→ 先从 .bak 恢复，再退回默认值
                 try:
-                    with open(self.state_path + ".bak", encoding="utf-8") as f:
+                    with open(self.state_path + ".bak", encoding="utf-8-sig") as f:
                         data = json.load(f)
                     logger.warning("[情绪波动] state.json 读取失败，已从 .bak 恢复")
                 except Exception:
