@@ -1,3 +1,17 @@
+## v0.9.6
+
+- 修复记忆召回 FTS5 负 BM25 分数反向；FTS/hybrid 都按相关性排序
+- 主动聊天策略增加 state_age_sec 过期阻断（300 秒）
+- 状态文件损坏时失败关闭，不再伪装成全 0 触发 rest
+- 模型 provider 改为配置解析，不再写死 deepseek/deepseek-flash
+- 模型请求增加 429/5xx/网络错误有限重试
+- 事件队列保留半行、文件截断自动重置 offset、默认真实时间戳
+- outcome pending 增加串行锁，避免并发重复分类
+- activity 不再与 seek_food/seek_water/rest 同时放行
+- 仲裁器接入最近 outcome 状态、ignored streak、聊天/静默 multiplier
+- 抽出 outcome_tracker 与 proactive_state 两个模块
+- 第一方测试：92 条；ruff E9/F63/F7/F82 通过
+
 ## v0.9.5
 
 - 清污与安全加固：gate token 路径、静态文件边界、HTML 注入、services 绝对路径
