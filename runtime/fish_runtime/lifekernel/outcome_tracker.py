@@ -67,13 +67,15 @@ class OutcomeTracker:
         try:
             with open(self.log_path, encoding="utf-8") as f:
                 lines = f.readlines()[-max(1, int(limit)):]
-        except Exception:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001
+            LOG.debug("suppressed exception at %s:%d: %s", __name__, 70, exc)
             return []
         rows = []
         for line in lines:
             try:
                 obj = json.loads(line)
-            except Exception:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001
+                LOG.debug("suppressed exception at %s:%d: %s", __name__, 76, exc)
                 continue
             if isinstance(obj, dict):
                 rows.append(obj)

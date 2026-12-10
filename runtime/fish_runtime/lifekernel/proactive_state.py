@@ -47,7 +47,8 @@ def daily_count(push_path: str, now: float) -> int:
                 try:
                     rec = json.loads(line)
                     ts = float(rec.get("ts") or 0)
-                except Exception:  # noqa: BLE001
+                except Exception as exc:  # noqa: BLE001
+                    LOG.debug("suppressed exception at %s:%d: %s", __name__, 50, exc)
                     continue
                 if time.strftime("%Y-%m-%d", time.localtime(ts)) == day:
                     n += 1
