@@ -1,5 +1,10 @@
 (() => {
   const $ = id => document.getElementById(id);
+  function escapeHtml(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[s]));
+  }
   const BAR_DEFS = [
     ['dopamine', '多巴胺', '#fbbf24'],
     ['oxytocin', '催产素', '#67e8f9'],
@@ -72,8 +77,8 @@
     // 最近吃到 / 喝到（和记忆里的那句话是同一件事）
     const intake = $('intake-line');
     if (intake) {
-      const meal = s.last_meal_name ? `${s.last_meal_name}` : '—';
-      const drink = s.last_drink_name ? `${s.last_drink_name}` : '—';
+      const meal = s.last_meal_name ? `${escapeHtml(s.last_meal_name)}` : '—';
+      const drink = s.last_drink_name ? `${escapeHtml(s.last_drink_name)}` : '—';
       intake.innerHTML = `最近吃到：<b>${meal}</b>　最近喝到：<b>${drink}</b>`;
     }
 
