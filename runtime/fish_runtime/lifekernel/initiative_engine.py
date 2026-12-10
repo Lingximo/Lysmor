@@ -60,7 +60,7 @@ def _load_json(path, default=None):
         with open(path, encoding="utf-8-sig") as f:
             return json.load(f)
     except Exception:  # noqa: BLE001
-        return {} if default is None else default
+        return default
 
 
 def _num(value, default=0.0):
@@ -137,9 +137,11 @@ def build_input(state=None, messages=None, traits=None, relationship=None,
     relationship = relationship if relationship is not None else _load_json(RELATION)
     messages = messages if messages is not None else recent_messages(
         db_path=chat_db or os.environ.get("LYSMOR_INITIATIVE_CHAT_DB"))
+    state_ok = isinstance(state, dict) and bool(state)
     return {
         "now": time.time(),
         "state": state or {},
+        "state_ok": state_ok,
         "traits": traits or {},
         "relationship": relationship or {},
         "messages": messages or [],
@@ -235,6 +237,25 @@ def evaluate(inp, now=None, quiet_start=23, quiet_end=8):
         except ValueError:
             now = time.time()
     now = float(now)
+    if inp.get("state_ok", True) is False:
+        return {
+            "at": now,
+            "ok": False,
+            "state_unavailable": True,
+            "state_updated_at": 0,
+            "state_age_sec": None,
+            "drives": {},
+            "appraisal": {},
+            "open_loop": None,
+            "intents": [],
+            "chosen_intent": None,
+            "top_urgency": 0.0,
+            "action_threshold": ACTION_THRESHOLD,
+            "potential_action": False,
+            "would_act": False,
+            "would_act_reason": "state_unavailable",
+            "shadow_only": True,
+        }
     state = inp.get("state") or {}
     drives = compute_drives(state)
     messages = inp.get("messages") or []
@@ -323,6 +344,8 @@ def evaluate(inp, now=None, quiet_start=23, quiet_end=8):
     state_updated_at = _num(state.get("last_update"), 0.0)
     return {
         "at": now,
+        "ok": True,
+        "state_unavailable": False,
         "state_updated_at": state_updated_at,
         "state_age_sec": round(max(0.0, float(now) - state_updated_at), 1) if state_updated_at else None,
         "state_version": 1,
