@@ -1,3 +1,10 @@
+## v0.9.7
+
+- 修复 `Uninstall-Lysmor.ps1` 缺少 UTF-8 BOM 导致 Windows PowerShell 解析失败
+- 安装包排除 `code/webchat/data`、`*.db`、`__pycache__`、`*.pyc`
+- 运行时静默异常处理全部改为 debug 日志（47 处）
+- 新增发布脚本编码/打包卫生回归测试
+
 ## v0.9.6
 
 - 修复记忆召回 FTS5 负 BM25 分数反向；FTS/hybrid 都按相关性排序

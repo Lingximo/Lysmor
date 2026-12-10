@@ -41,7 +41,7 @@ from backend import reference_hands
 from backend import fish_runtime
 
 APP_NAME = "Lysmor"
-APP_VERSION = "0.9.6"
+APP_VERSION = "0.9.7"
 def _default_data_dir() -> str:
     # 一体化安装：壳和 fullstack 共用同一个 data 根。
     # 安装器会在安装目录创建 portable.txt 和 data。

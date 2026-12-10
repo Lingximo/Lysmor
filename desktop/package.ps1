@@ -28,6 +28,15 @@ if ($FullStack) {
         throw "FullStack missing open_entry.py: $FullStack"
     }
     Copy-Item $FullStack "$Package\app\fullstack" -Recurse -Force
+    # 运行数据/缓存不进安装包：空 DB 和 __pycache__ 也不带。
+    $FullStackCode = Join-Path $Package "app\fullstack\code"
+    if (Test-Path (Join-Path $FullStackCode "webchat\data")) {
+        Remove-Item (Join-Path $FullStackCode "webchat\data") -Recurse -Force
+    }
+    Get-ChildItem "$Package\app" -Recurse -Directory -Filter "__pycache__" -ErrorAction SilentlyContinue |
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    Get-ChildItem "$Package\app" -Recurse -File -Include "*.pyc", "*.db" -ErrorAction SilentlyContinue |
+        Remove-Item -Force -ErrorAction SilentlyContinue
 }
 foreach ($tool in @("fish_seed.py", "fish_migrate.py", "fishpack.py")) {
     $toolPath = Join-Path $RuntimeSource $tool
