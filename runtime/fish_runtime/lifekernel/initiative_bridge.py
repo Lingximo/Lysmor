@@ -22,8 +22,9 @@ ACTION_TO_INTENTS = {
     "drink": ("seek_water",),
     "rest": ("rest",),
 }
-# activity 没有独立 intent：只在引擎有 potential 且醒着时允许。
+# activity 没有独立 intent：只在引擎有 potential、醒着、且没有未满足需求时允许。
 ACTIVITY_REQUIRES_POTENTIAL = True
+NEED_INTENTS = frozenset({"seek_food", "seek_water", "rest"})
 
 PAUSE_FILE = os.path.join(ROOT, "state", "persona", "INITIATIVE_PAUSE")
 
@@ -49,7 +50,8 @@ def allowed_actions(record):
     条件：
       - potential_action 为真
       - 存在对应 intent（不要求它是最高的 chosen）
-      - activity 只要求 potential + 醒着
+      - activity 只要求 potential + 醒着，且没有 seek_food/seek_water/rest
+        这类未满足需求；有需求时只允许对应的 eat/drink/rest。
     """
     if not record or not record.get("potential_action"):
         return set()
@@ -59,7 +61,8 @@ def allowed_actions(record):
         if any(k in kinds for k in wanted):
             out.add(act)
     drives = record.get("drives") or {}
-    if ACTIVITY_REQUIRES_POTENTIAL and drives and not drives.get("asleep"):
+    if (ACTIVITY_REQUIRES_POTENTIAL and drives and not drives.get("asleep")
+            and not (kinds & NEED_INTENTS)):
         out.add("activity")
     return out
 

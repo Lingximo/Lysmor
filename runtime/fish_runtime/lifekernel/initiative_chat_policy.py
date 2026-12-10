@@ -13,6 +13,7 @@ QUIET_END = 8
 MIN_PROACTIVE_GAP = 1800.0
 MAX_PER_DAY = 4
 MIN_USER_ACTIVE_GAP = 300.0
+MAX_STATE_AGE = 300.0
 CHAT_INTENTS = {"continue_topic", "seek_connection"}
 
 
@@ -26,12 +27,20 @@ def _quiet(now, start=QUIET_START, end=QUIET_END):
 def decide(record, *, now, last_proactive_at=0.0, last_user_at=0.0,
            daily_count=0, min_gap=MIN_PROACTIVE_GAP,
            max_per_day=MAX_PER_DAY, quiet_start=QUIET_START,
-           quiet_end=QUIET_END):
+           quiet_end=QUIET_END, max_state_age=MAX_STATE_AGE):
     """Return {'allow': bool, 'reason': str, 'intent': str|None}.
 
-    This is the Phase 4 acceptance boundary; it is not wired to chat.
+    Wired through standalone_webchat._engine_proactive_decision; pure rules,
+    no I/O, no messages, no state writes.
     """
     now = float(now)
+    age = (record or {}).get("state_age_sec")
+    if age is not None:
+        try:
+            if float(age) > float(max_state_age):
+                return {"allow": False, "reason": "state_stale", "intent": None}
+        except (TypeError, ValueError):
+            return {"allow": False, "reason": "state_age_invalid", "intent": None}
     if not record or record.get("drives", {}).get("asleep"):
         return {"allow": False, "reason": "asleep", "intent": None}
     if _quiet(now, quiet_start, quiet_end):
