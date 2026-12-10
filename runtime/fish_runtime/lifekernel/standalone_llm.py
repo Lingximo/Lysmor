@@ -36,6 +36,24 @@ def load_config(path: str) -> dict:
     return cfg
 
 
+def default_provider_id(cfg: dict) -> str:
+    """Pick the configured chat provider instead of a hardcoded model id."""
+    explicit = (os.environ.get("LYSMOR_LLM_PROVIDER") or "").strip()
+    if explicit:
+        return explicit
+    configured = str(cfg.get("default_provider") or "").strip()
+    if configured:
+        return configured
+    models = [x for x in (cfg.get("provider") or []) if isinstance(x, dict)]
+    ids = [str(x.get("id") or "").strip() for x in models]
+    ids = [x for x in ids if x]
+    if "deepseek/deepseek-flash" in ids:
+        return "deepseek/deepseek-flash"
+    if ids:
+        return ids[0]
+    raise KeyError("没有可用的 provider")
+
+
 def resolve(cfg: dict, provider_id: str) -> dict:
     models = cfg.get("provider") or []
     sources = {str(x.get("id")): x for x in (cfg.get("provider_sources") or []) if isinstance(x, dict)}
