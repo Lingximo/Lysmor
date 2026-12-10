@@ -1,2 +1,0 @@
-[console_scripts]
-quarkpan = quark_client.cli.main:app
