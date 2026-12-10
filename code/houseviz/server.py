@@ -26,7 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, unquote
 
 # 优先从仓库自带的 code/tools 找模块，再回退到配置时替换出来的数据目录
-sys.path.insert(0, r"D:\你的数据目录\tools")
+# 优先从仓库自带的 code/tools 找模块
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import gate  # noqa: E402  共用访问口令
 from static_safety import StaticPathError, safe_file  # noqa: E402
@@ -37,7 +37,8 @@ PLAN_PATH = os.environ.get("HOUSE_PLAN") or os.path.join(ROOT, "plan.json")
 STATE_PATH = os.environ.get("HOUSE_STATE") or os.path.join(ROOT, "house-state.json")
 EVENTS_OUT = os.environ.get("HOUSE_EVENTS") or os.path.join(ROOT, "mood_events.jsonl")
 MOVE_IN = os.environ.get("HOUSE_MOVE") or os.path.join(ROOT, "move_requests.jsonl")
-DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
+DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data")
 BG_DIR = os.path.join(DATA_DIR, "video", "static", "bg")
 ART_DIR = os.path.join(DATA_DIR, "art", "gallery")
 
@@ -446,7 +447,7 @@ class House:
         # 饿了且冰箱里有你存的吃的；渴得不行时去饮水机（水永远是满的）
         # 人格自主（§176）：你给了她吃饭权后，冰箱的"自动吃"让位给她的决定
         try:
-            _gate = json.load(open(r"D:\你的数据目录\state\persona\observer_gate.json", encoding="utf-8"))
+            _gate = json.load(open(os.path.join(DATA_DIR, "state", "persona", "observer_gate.json"), encoding="utf-8"))
             _auto_eat_off = bool((_gate.get("rights") or {}).get("body_eat"))
         except Exception:
             _auto_eat_off = False
@@ -726,7 +727,7 @@ class House:
                 if not self.water_fired and now - self.water_since > 15:
                     # 生理自主（§177）：喝水权交给她的决定后，自动去倒水的反射让位
                     try:
-                        _g = json.load(open(r"D:\你的数据目录\state\persona\observer_gate.json", encoding="utf-8"))
+                        _g = json.load(open(os.path.join(DATA_DIR, "state", "persona", "observer_gate.json"), encoding="utf-8"))
                         _auto_water_off = bool((_g.get("rights") or {}).get("body_water"))
                     except Exception:
                         _auto_water_off = False

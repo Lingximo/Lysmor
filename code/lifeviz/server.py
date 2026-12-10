@@ -5,15 +5,15 @@ import time
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-# 优先从仓库自带的 code/tools 找模块，再回退到配置时替换出来的数据目录
-sys.path.insert(0, r"D:\你的数据目录\tools")
+# 优先从仓库自带的 code/tools 找模块
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import gate  # noqa: E402  共用访问口令
 from static_safety import StaticPathError, safe_file  # noqa: E402
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
-DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
+DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data")
 LIVE2D = os.path.join(DATA_DIR, "video", "static", "live2d")
 MOOD = os.path.join(DATA_DIR, "state", "mood_state.json")
 TOKEN = os.path.join(DATA_DIR, "token_status.json")

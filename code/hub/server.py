@@ -32,7 +32,8 @@ PORT = int(os.environ.get("LYSMOR_HUB_PORT") or PORT)
 RUNTIME_HEALTH_URL = os.environ.get("LYSMOR_RUNTIME_HEALTH") or "http://127.0.0.1:8898/health"
 RUNTIME_CONTROL_URL = os.environ.get("LYSMOR_RUNTIME_CONTROL") or "http://127.0.0.1:8898"
 
-DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
+DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data")
 STATE = os.path.join(DATA_DIR, "state", "mood_state.json")
 MEMDB = os.path.join(DATA_DIR, "livingmemory", "livingmemory.db")
 GALLERY = os.path.join(DATA_DIR, "art", "gallery")
@@ -170,7 +171,7 @@ def her_state() -> dict:
 
 def self_ctx() -> dict:
     try:
-        with open(r"D:\你的数据目录\state\self.json", encoding="utf-8") as f:
+        with open(os.path.join(DATA_DIR, "state", "self.json"), encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return {}
@@ -372,7 +373,7 @@ async def api_status(request):
     })
 
 
-OPS_LOG = r"D:\你的数据目录\logs\ops_events.jsonl"
+OPS_LOG = os.path.join(DATA_DIR, "logs", "ops_events.jsonl")
 
 
 async def api_ops(request):
