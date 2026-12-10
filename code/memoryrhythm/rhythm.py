@@ -38,9 +38,11 @@ import sys
 import time
 from datetime import datetime
 
-DB = r"D:\你的数据目录\livingmemory\livingmemory.db"
-BACKUP_DIR = r"D:\你的数据目录\livingmemory\backups"
-HOME = r"D:\你的数据目录\memoryrhythm"
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or os.path.join(_REPO_ROOT, "data")
+DB = os.path.join(_DATA_DIR, "livingmemory", "livingmemory.db")
+BACKUP_DIR = os.path.join(_DATA_DIR, "livingmemory", "backups")
+HOME = os.path.join(_DATA_DIR, "memoryrhythm")
 STATE = os.path.join(HOME, "state.json")
 AUDIT = os.path.join(HOME, "decay_audit.jsonl")
 SAFETY_BACKUP = os.path.join(BACKUP_DIR, "before_rhythm_decay.db")
@@ -326,7 +328,7 @@ def main():
         try:
             import subprocess
             subprocess.run(
-                [sys.executable, r"D:\你的数据目录\memoryscene\make_scenes.py"],
+                [sys.executable, os.path.join(_REPO_ROOT, "memoryscene", "make_scenes.py")],
                 check=False, timeout=180,
             )
             print("  场景卡已刷新")

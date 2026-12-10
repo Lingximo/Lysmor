@@ -17,18 +17,19 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # 优先从仓库自带的 code/tools 找模块，再回退到配置时替换出来的数据目录
-sys.path.insert(0, r"D:\你的数据目录\tools")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import gate  # noqa: E402  共用访问口令
 
 # 遗忘曲线参数直接复用 memoryrhythm，保证大脑里看到的和实际结算的一致
-sys.path.insert(0, r"D:\你的数据目录\memoryrhythm")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "memoryrhythm"))
 try:
     import rhythm  # noqa: E402
 except Exception:  # noqa: BLE001
     rhythm = None
 
-DB = r"D:\你的数据目录\livingmemory\livingmemory.db"
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or os.path.join(_REPO_ROOT, "data")
+DB = os.path.join(_DATA_DIR, "livingmemory", "livingmemory.db")
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
 PORT = 8006

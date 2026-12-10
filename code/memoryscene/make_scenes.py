@@ -28,8 +28,10 @@ import time
 from collections import defaultdict
 from datetime import datetime
 
-DB = r"D:\你的数据目录\livingmemory\livingmemory.db"
-OUT = r"D:\你的数据目录\memoryscene"
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or os.path.join(_REPO_ROOT, "data")
+DB = os.path.join(_DATA_DIR, "livingmemory", "livingmemory.db")
+OUT = os.path.join(_DATA_DIR, "memoryscene")
 SCENES = os.path.join(OUT, "scenes")
 INDEX = os.path.join(OUT, "index.json")
 
