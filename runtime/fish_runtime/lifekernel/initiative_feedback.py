@@ -59,12 +59,19 @@ def deltas(outcome, *, resilience=0.5, ignored_streak=0):
     return {k: round(float(v), 4) for k, v in d.items()}
 
 
-def apply_to_state(state, outcome, **kw):
-    """Pure helper that returns a new dict; the input is not mutated."""
+def apply_to_state(state, outcome, *, metabolism_owns_intake=False, **kw):
+    """Pure helper that returns a new dict; the input is not mutated.
+
+    When the metabolism budget is active it is the single writer for
+    hunger/thirst; callers pass ``metabolism_owns_intake=True`` so this
+    feedback layer does not overwrite the recomputed intake state.
+    """
     if not isinstance(state, dict):
         raise ValueError("state must be dict")
     out = dict(state)
     for key, delta in deltas(outcome, **kw).items():
+        if metabolism_owns_intake and key in ("hunger", "thirst"):
+            continue
         cur = float(out.get(key) or 0.0)
         # valence 是 -1..1；其余 life_state 驱力/需要是 0..1
         if key == "valence":

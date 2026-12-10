@@ -59,6 +59,47 @@ class OutcomeTracker:
         except OSError:
             pass
 
+    def _recent_rows(self, limit: int = 50) -> list[dict]:
+        try:
+            with open(self.log_path, encoding="utf-8") as f:
+                lines = f.readlines()[-max(1, int(limit)):]
+        except Exception:  # noqa: BLE001
+            return []
+        rows = []
+        for line in lines:
+            try:
+                obj = json.loads(line)
+            except Exception:  # noqa: BLE001
+                continue
+            if isinstance(obj, dict):
+                rows.append(obj)
+        return rows
+
+    @staticmethod
+    def _row_status(row: dict) -> str:
+        result = row.get("result") if isinstance(row, dict) else None
+        if isinstance(result, dict) and result.get("status"):
+            return str(result["status"])
+        return str((row or {}).get("status") or "")
+
+    def last_status(self) -> str:
+        for row in reversed(self._recent_rows()):
+            status = self._row_status(row)
+            if status:
+                return status
+        return ""
+
+    def recent_ignored_count(self) -> int:
+        count = 0
+        for row in reversed(self._recent_rows()):
+            status = self._row_status(row)
+            if not status:
+                continue
+            if status != "ignored":
+                break
+            count += 1
+        return count
+
     def _write_apply_event(self, status: str, pending: dict, now: float) -> None:
         if os.environ.get("LYSMOR_OUTCOME_APPLY", "0").strip() != "1":
             return

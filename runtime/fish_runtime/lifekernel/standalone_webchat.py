@@ -451,9 +451,16 @@ def _arbiter_choice(rec):
     try:
         import behavior_arbiter as _ba
         st = _proactive_load()
+        status = OUTCOME_TRACKER.last_status()
+        chat_mult = silent_mult = 1.0
+        if status:
+            import proactive_outcome as _po
+            chat_mult, silent_mult = _po.weight_multipliers(status)
         return _ba.choose(rec, seed=time.time_ns(),
                           last_action=str(st.get("intent") or ""),
-                          ignored_count=0)
+                          ignored_count=OUTCOME_TRACKER.recent_ignored_count(),
+                          outcome_chat_multiplier=chat_mult,
+                          outcome_silent_multiplier=silent_mult)
     except Exception as exc:  # noqa: BLE001
         return {"selected": None, "error": str(exc)[:160]}
 

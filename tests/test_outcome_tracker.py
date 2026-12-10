@@ -55,6 +55,22 @@ class OutcomeTrackerTests(unittest.TestCase):
         self.tracker.expire(1100.0)
         self.assertTrue(os.path.exists(self.pending))
 
+    def test_reads_last_status_and_ignored_streak(self):
+        rows = [
+            {"action": "resolved", "result": {"status": "replied"}},
+            {"action": "expired", "result": {"status": "ignored"}},
+            {"action": "expired", "result": {"status": "ignored"}},
+        ]
+        with open(self.log, "w", encoding="utf-8") as f:
+            for row in rows:
+                f.write(json.dumps(row) + "\n")
+        self.assertEqual(self.tracker.last_status(), "ignored")
+        self.assertEqual(self.tracker.recent_ignored_count(), 2)
+
+    def test_no_log_means_no_status(self):
+        self.assertEqual(self.tracker.last_status(), "")
+        self.assertEqual(self.tracker.recent_ignored_count(), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
