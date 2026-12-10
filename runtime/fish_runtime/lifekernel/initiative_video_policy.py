@@ -6,6 +6,10 @@ now gated by the unified engine + arbiter. No I/O.
 """
 from __future__ import annotations
 
+import logging
+
+LOG = logging.getLogger(__name__)
+
 import os
 import time
 
@@ -41,6 +45,7 @@ def decide(record, event, now=None, last_spoke_at=0.0):
         candidates = arb.collect(engine=record, video=cand)
         decision = arb.arbitrate(candidates, engine=record or {}, now=now)
     except Exception as exc:  # noqa: BLE001
+        LOG.debug("suppressed exception at %s:%d: %s", __name__, 47, exc)
         return {"allow": False, "reason": "arbiter_error", "error": str(exc)[:120]}
     selected = decision.get("selected") or {}
     if selected.get("source") == "video":

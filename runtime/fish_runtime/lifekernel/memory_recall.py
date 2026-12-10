@@ -6,6 +6,10 @@
 """
 from __future__ import annotations
 
+import logging
+
+LOG = logging.getLogger(__name__)
+
 import os
 import sqlite3
 from dataclasses import dataclass
@@ -110,8 +114,8 @@ class SqliteMemoryProvider:
     def close(self):
         try:
             self._conn.close()
-        except Exception:
-            pass
+        except Exception as exc:
+            LOG.debug("suppressed exception at %s:%d: %s", __name__, 117, exc)
 
     def recall(self, query: str, *, limit: int = 5,
                mode: str = "fts") -> list[MemoryRef]:

@@ -6,6 +6,10 @@ _qzone 等行为、记忆、平台副作用。
 """
 from __future__ import annotations
 
+import logging
+
+LOG = logging.getLogger(__name__)
+
 import datetime
 import json
 import math
@@ -440,8 +444,8 @@ class DafeiyuMood:
                     if not merged.get("last_meal"):
                         merged["last_meal"] = time.time()
                     return merged
-            except Exception:
-                pass
+            except Exception as exc:
+                LOG.debug("suppressed exception at %s:%d: %s", __name__, 447, exc)
             fresh = dict(DEFAULTS)
             fresh["last_meal"] = time.time()
             return fresh
@@ -789,16 +793,16 @@ class DafeiyuMood:
                     bits.append("你对自己此刻的感觉：%s。" % emo)
                 if worth < 0.35:
                     bits.append("你有点怀疑自己是不是做得不够好；不用作，但可以小声问一句他今天有没有觉得你乖。")
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001
+                LOG.debug("suppressed exception at %s:%d: %s", __name__, 796, exc)
             try:
                 expect = str(state.get("expect_mood") or "")
                 if expect == "失落":
                     bits.append("你原本期待爸爸来，他没来，你有点失落；别装作没事，但也别指责他。")
                 elif expect == "惊喜":
                     bits.append("你没料到爸爸这时候来，有点惊喜。")
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001
+                LOG.debug("suppressed exception at %s:%d: %s", __name__, 804, exc)
             if not bits:
                 return ""
             return "【第二面墙：你此刻的内心（只影响语气，不要解释，也不要提这些词）】\n" + "".join(bits) + "\n"
@@ -996,8 +1000,8 @@ class DafeiyuMood:
                     "爸爸说「昨天/今天/刚才/上次」的时候，先拿记忆上的时间对一下，"
                     "对不上就直接说「我记得是…」，不要为了顺着他就改口承认。"
                     % (_now.strftime("%Y-%m-%d %H:%M"), _wd))
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001
+                LOG.debug("suppressed exception at %s:%d: %s", __name__, 1003, exc)
 
             # ---- 闪回 / 对爸爸的判断 / 基准性格 / 梦里的那个地方 ----
             fb = float(state.get("flashback", 0.0))

@@ -2,6 +2,10 @@
 """kernel 事件队列：显式 append/read JSONL；不自动创建目录以外的副作用。"""
 from __future__ import annotations
 
+import logging
+
+LOG = logging.getLogger(__name__)
+
 import json
 import os
 import time
@@ -44,7 +48,8 @@ def read_new(path: str, offset: int = 0) -> dict:
     for line in complete.decode("utf-8", errors="replace").splitlines():
         try:
             obj = json.loads(line)
-        except Exception:
+        except Exception as exc:
+            LOG.debug("suppressed exception at %s:%d: %s", __name__, 51, exc)
             continue
         if isinstance(obj, dict):
             records.append(obj)

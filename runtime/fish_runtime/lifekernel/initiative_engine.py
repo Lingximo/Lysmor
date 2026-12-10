@@ -19,6 +19,10 @@
 """
 from __future__ import annotations
 
+import logging
+
+LOG = logging.getLogger(__name__)
+
 import argparse
 import json
 import math
@@ -59,7 +63,8 @@ def _load_json(path, default=None):
     try:
         with open(path, encoding="utf-8-sig") as f:
             return json.load(f)
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        LOG.debug("suppressed exception at %s:%d: %s", __name__, 66, exc)
         return default
 
 
@@ -88,7 +93,8 @@ def recent_messages(limit=16, db_path=None):
             ).fetchall()
         finally:
             con.close()
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        LOG.debug("suppressed exception at %s:%d: %s", __name__, 95, exc)
         return out
     for role, content, ts in reversed(rows):
         role = str(role or "")
@@ -177,7 +183,8 @@ def compute_drives(state):
 def _trait_value(traits, name, default=0.5):
     try:
         return _clamp(_num((traits.get("signed") or {}).get(name, {}).get("value"), default))
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        LOG.debug("suppressed exception at %s:%d: %s", __name__, 184, exc)
         return default
 
 
