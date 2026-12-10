@@ -5,7 +5,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 
-const GATE_FILE = 'D:\\你的数据目录\\gate_token.txt';
+const GATE_FILE = 'data\\gate_token.txt';
 const HUB = 'http://127.0.0.1:8009';
 const ICON = path.join(__dirname, 'icon.ico');
 

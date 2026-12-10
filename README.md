@@ -1,3 +1,7 @@
+> **参考实现，已停止维护。**
+>
+> 本仓库保留为历史参考；默认数据路径为相对 `data/`，配置由 `config/configure.py` 管理。
+
 # Lysmor
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)

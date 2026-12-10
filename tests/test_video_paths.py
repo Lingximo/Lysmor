@@ -25,7 +25,7 @@ class VideoPathTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(data_dir(), os.path.abspath(DEFAULT_DATA_DIR))
             self.assertTrue(DEFAULT_DATA_DIR.endswith("data"))
-            self.assertNotIn("你的数据目录", DEFAULT_DATA_DIR)
+            self.assertNotIn("\u4f60\u7684\u6570\u636e\u76ee\u5f55", DEFAULT_DATA_DIR)
 
 
 if __name__ == "__main__":

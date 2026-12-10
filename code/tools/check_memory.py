@@ -1,6 +1,6 @@
 """TA记忆库健康检查（只读）。
 
-用法: python D:\\你的数据目录\\tools\\check_memory.py
+用法: python data\\tools\\check_memory.py
 不写入、不修改任何数据。
 """
 import glob
@@ -8,8 +8,8 @@ import os
 import sqlite3
 import sys
 
-DB = r"D:\你的数据目录\livingmemory\livingmemory.db"
-BACKUP_DIR = r"D:\你的数据目录\livingmemory\backups"
+DB = r"data\livingmemory\livingmemory.db"
+BACKUP_DIR = r"data\livingmemory\backups"
 
 
 def table_names(cur):

@@ -34,7 +34,7 @@
 
   // 旧版静态立绘（Q版/完全体/女仆/少女/冬日）和「选形象」侧栏已经撤掉：
   // 现在只用 Live2D，那几张 2D 图平时看不见、白占 5.7MB。
-  // 备份在 D:\你的数据目录\video\_removed-2d-20261031\
+  // 备份在 data\video\_removed-2d-20261031\
 
   const BACKGROUNDS = {
     dawn: '/static/bg/dawn.jpg',

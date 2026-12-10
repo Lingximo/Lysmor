@@ -14,9 +14,9 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 import sys
-MD = sys.argv[1] if len(sys.argv) > 1 else r"D:\你的数据目录\docs\记忆库部署指南.md"
+MD = sys.argv[1] if len(sys.argv) > 1 else r"data\docs\记忆库部署指南.md"
 OUT = sys.argv[2] if len(sys.argv) > 2 else MD.replace(".md", ".docx")
-IMG = r"D:\你的数据目录\docs\记忆星图-参考.png"
+IMG = r"data\docs\记忆星图-参考.png"
 
 CJK = "微软雅黑"
 MONO = "Consolas"

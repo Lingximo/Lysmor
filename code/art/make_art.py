@@ -37,7 +37,7 @@ EXTRA_PATHS = Path(
 )
 COMFY_OUT = Path(r"E:\Comfy-Desktop\ComfyUI-Shared\output")
 COMFY_IN = Path(r"E:\Comfy-Desktop\ComfyUI-Shared\input")
-COMFY_LOG = Path(r"D:\你的数据目录\logs\comfyui-art.log")
+COMFY_LOG = Path(r"data\logs\comfyui-art.log")
 
 NEG = (
     "lowres, bad anatomy, bad hands, extra fingers, fewer fingers, missing fingers, "
@@ -185,7 +185,7 @@ def _download(image: dict, target: Path) -> None:
 
 
 def _pick_mood() -> tuple[str, dict]:
-    data_dir = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
+    data_dir = os.environ.get("LYSMOR_DATA_DIR") or r"data"
     path = Path(data_dir) / "state" / "mood_state.json"
     try:
         state = json.loads(path.read_text(encoding="utf-8"))

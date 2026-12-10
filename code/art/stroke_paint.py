@@ -172,8 +172,8 @@ def draw_stroke(canvas, s):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("image")
-    ap.add_argument("--out", default=r"D:\你的数据目录\art\gallery\stroke_sample.png")
-    ap.add_argument("--video", default=r"D:\你的数据目录\art\process\stroke_sample.mp4")
+    ap.add_argument("--out", default=r"data\art\gallery\stroke_sample.png")
+    ap.add_argument("--video", default=r"data\art\process\stroke_sample.mp4")
     ap.add_argument("--width", type=int, default=512)
     ap.add_argument("--no-lines", action="store_true", help="不额外描线，保留底层线稿")
     args = ap.parse_args()

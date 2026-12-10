@@ -9,12 +9,12 @@ import os
 import time
 
 FILES = {
-    "webchat.out": r"D:\你的数据目录\logs\webchat.out.log",
-    "webchat.err": r"D:\你的数据目录\logs\webchat.err.log",
-    "video.out": r"D:\你的数据目录\logs\video.out.log",
-    "video.err": r"D:\你的数据目录\logs\video.err.log",
-    "wear.out": r"D:\你的数据目录\logs\wear.out.log",
-    "wear.err": r"D:\你的数据目录\logs\wear.err.log",
+    "webchat.out": r"data\logs\webchat.out.log",
+    "webchat.err": r"data\logs\webchat.err.log",
+    "video.out": r"data\logs\video.out.log",
+    "video.err": r"data\logs\video.err.log",
+    "wear.out": r"data\logs\wear.out.log",
+    "wear.err": r"data\logs\wear.err.log",
 }
 KEY = ("语音", "voice", "Voice", "TTS", "tts", "音频", "Audio", "audio",
        "听", "耳", "Error", "error", "Traceback", "字幕", "reply", "presence",

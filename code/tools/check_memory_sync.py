@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """记忆一致性体检：各通道写进来的、读出去的，是不是同一批。
 
-用法（在 D:\\你的数据目录\\tools 下）：
+用法（在 data\\tools 下）：
     .\\py.cmd check_memory_sync.py
 
 检查：
@@ -17,9 +17,9 @@ import sys
 from collections import defaultdict
 
 sys.stdout.reconfigure(encoding="utf-8")
-DB = r"D:\你的数据目录\livingmemory\livingmemory.db"
-PEND = r"D:\你的数据目录\video\pending_memories.json"
-STAT = r"D:\你的数据目录\video\memory_sync_status.json"
+DB = r"data\livingmemory\livingmemory.db"
+PEND = r"data\video\pending_memories.json"
+STAT = r"data\video\memory_sync_status.json"
 ACTIVE = ("(json_valid(metadata) = 0 "
           " OR coalesce(json_extract(metadata, '$.status'), 'active') = 'active')")
 fails = 0
@@ -45,8 +45,8 @@ print("\n=== 1b) 两条读路只认 active ===")
 # 就会出现"旧通道 那头想不起、视频/空间/主动消息却翻出来说"的错位。
 # 2026-11-05：video/server.py 一直有，tools/recall.py 漏了，已补上（灾后复活 §44）。
 READERS = (
-    ("空间/主动消息 recall.py 过滤归档", r"D:\你的数据目录\tools\recall.py"),
-    ("视频/陪玩 server.py 过滤归档", r"D:\你的数据目录\video\server.py"),
+    ("空间/主动消息 recall.py 过滤归档", r"data\tools\recall.py"),
+    ("视频/陪玩 server.py 过滤归档", r"data\video\server.py"),
 )
 for name, path in READERS:
     try:

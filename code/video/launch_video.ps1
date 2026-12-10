@@ -8,10 +8,10 @@
 
 $ErrorActionPreference = 'SilentlyContinue'
 
-$Root = 'D:\你的数据目录\video'
+$Root = 'data\video'
 $Py = 'python'
-$TokenFile = 'D:\你的数据目录\gate_token.txt'
-$LogFile = 'D:\你的数据目录\logs\video-launch.log'
+$TokenFile = 'data\gate_token.txt'
+$LogFile = 'data\logs\video-launch.log'
 $HttpPort = 8003
 
 function Write-Log([string]$message) {
@@ -38,8 +38,8 @@ function Ensure-Server {
     if (@(Get-Listener).Count -eq 0) {
         $env:VIDEO_HOST = '0.0.0.0'
         $env:VIDEO_PORT = "$HttpPort"
-        $outLog = 'D:\你的数据目录\logs\video.out.log'
-        $errLog = 'D:\你的数据目录\logs\video.err.log'
+        $outLog = 'data\logs\video.out.log'
+        $errLog = 'data\logs\video.err.log'
         Start-Process -FilePath $Py -ArgumentList "$Root\server.py" `
             -WorkingDirectory $Root -WindowStyle Hidden `
             -RedirectStandardOutput $outLog -RedirectStandardError $errLog

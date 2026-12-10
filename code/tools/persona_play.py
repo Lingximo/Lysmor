@@ -26,7 +26,7 @@ import subprocess
 import sys
 import time
 
-ROOT = r"D:\你的数据目录"
+ROOT = r"data"
 LIB = os.path.join(ROOT, "state", "persona", "play_library.json")
 LOG = os.path.join(ROOT, "state", "persona", "play_log.jsonl")
 PREF = os.path.join(ROOT, "state", "persona", "play_pref.json")
@@ -42,7 +42,7 @@ NOVEL_HOURS = 12 * 3600         # 12 小时内做过的，不再选
 
 brain = None
 try:
-    sys.path.insert(0, r"D:\你的数据目录\lab\memory_brain")   # 她的 LLM 入口在这里
+    sys.path.insert(0, r"data\lab\memory_brain")   # 她的 LLM 入口在这里
     import companion_brain as brain  # noqa: E402
 except Exception as _exc:  # noqa: BLE001
     print("brain 导入失败:", _exc)
@@ -323,7 +323,7 @@ def main():
     if chosen["id"] in ("read_memory", "memory_maze", "tidy_memory"):
         try:
             import sqlite3
-            con = sqlite3.connect("file:D:/你的数据目录/livingmemory/livingmemory.db?mode=ro", uri=True)
+            con = sqlite3.connect("file:data/livingmemory/livingmemory.db?mode=ro", uri=True)
             rows = con.execute("select text from documents order by random() limit 2").fetchall()
             con.close()
             if rows:

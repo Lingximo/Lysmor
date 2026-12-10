@@ -7,7 +7,7 @@ import os
 import sqlite3
 import sys
 
-DB = r"D:\你的数据目录\livingmemory\livingmemory.db"
+DB = r"data\livingmemory\livingmemory.db"
 
 
 def main():

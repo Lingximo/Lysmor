@@ -34,8 +34,8 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:  # noqa: BLE001
         pass
 
-DB = os.environ.get("MEM_DB", r"D:\你的数据目录\livingmemory\livingmemory.db")
-LEDGER = os.environ.get("MEM_LEDGER", r"D:\你的数据目录\livingmemory\memory-text-ledger.json")
+DB = os.environ.get("MEM_DB", r"data\livingmemory\livingmemory.db")
+LEDGER = os.environ.get("MEM_LEDGER", r"data\livingmemory\memory-text-ledger.json")
 # 补登记文件：去重/乱码修复这类"合法删改"的历史登记，主账本保持只增不改。
 SUPPLEMENT = os.environ.get(
     "MEM_LEDGER_SUPPLEMENT",

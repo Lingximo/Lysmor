@@ -12,13 +12,13 @@ import time
 
 import requests
 
-sys.path.insert(0, r"D:\你的数据目录\lab\memory_brain")
+sys.path.insert(0, r"data\lab\memory_brain")
 import companion_brain as brain  # noqa: E402
 
 OLLAMA = brain.OLLAMA
 MODEL = brain.MODEL
 MEMDB = brain.DB
-PENDING = r"D:\你的数据目录\video\pending_memories.json"
+PENDING = r"data\video\pending_memories.json"
 
 
 def _recent_memories(hours: int = 24, limit: int = 8):

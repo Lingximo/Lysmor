@@ -3,7 +3,7 @@
 
 它做什么：
     读 livingmemory.db（只读），按 metadata.topics 把同一主题的记忆聚成一张
-    Markdown 卡片，写到 D:\\你的数据目录\\memoryscene\\scenes\\。
+    Markdown 卡片，写到 data\\memoryscene\\scenes\\。
     **不改数据库、不删记忆、不动 importance**——出问题删掉文件夹就回滚。
 
 为什么要有：

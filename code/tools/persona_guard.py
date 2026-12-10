@@ -12,8 +12,8 @@
 """
 import difflib, io, json, os, re, shutil, sqlite3, sys, time
 
-DB = r"D:\你的数据目录\livingmemory\livingmemory.db"
-PD = r"D:\你的数据目录\state\persona"
+DB = r"data\livingmemory\livingmemory.db"
+PD = r"data\state\persona"
 BELIEFS = os.path.join(PD, "beliefs.jsonl")
 NOW = time.strftime("%Y-%m-%d %H:%M:%S")
 

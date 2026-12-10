@@ -1,3 +1,8 @@
+## v0.9.7-final
+
+- 封存版：移除全仓旧数据目录占位路径，统一为相对 `data/`
+- README 标记为参考实现，已停止维护
+
 ## v0.9.7
 
 - 修复 `Uninstall-Lysmor.ps1` 缺少 UTF-8 BOM 导致 Windows PowerShell 解析失败
@@ -295,7 +300,7 @@
 
 ## v0.3.1
 
-- 修复：全新下载后「生命面板」「记忆星图」「3D 大平层」「QQ 监听」四个模块一启动就报 `ModuleNotFoundError: No module named 'gate'`——它们只从占位符路径（`D:\你的数据目录\tools`）导入共用模块；现在优先从仓库自带的 `code/tools` 导入，占位符保留给配置向导替换
+- 修复：全新下载后「生命面板」「记忆星图」「3D 大平层」「QQ 监听」四个模块一启动就报 `ModuleNotFoundError: No module named 'gate'`——它们只从占位符路径（`data\tools`）导入共用模块；现在优先从仓库自带的 `code/tools` 导入，占位符保留给配置向导替换
 - 验证：全新克隆 + 独立 venv，Hub(8009)、网页聊天(8001)、生命面板(8005)、记忆星图(8006) 均可访问
 
 ## v0.3.0

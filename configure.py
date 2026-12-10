@@ -315,9 +315,6 @@ def apply_config(cfg):
                            "不要放在 Program Files 或只读盘" % exc) from exc
 
     repl = [
-        ("D:\\你的数据目录", cfg["data_dir"]),                                  # 单反斜杠
-        ("D:\\\\你的数据目录", cfg["data_dir"].replace("\\", "\\\\")),          # 双反斜杠（注释/文档里）
-        ("D:/你的数据目录", cfg["data_dir"].replace("\\", "/")),                # 正斜杠（SQLite URI 里）
         ("C:\\你的用户", cfg["user_dir"]),
         ("C:/你的用户", cfg["user_dir"].replace("\\", "/")),
         ("<GATE_TOKEN>", cfg["gate_token"]),
@@ -422,7 +419,7 @@ def check_setup():
         add("fail", "config.json", "还没有", "先跑一键配置（可视化：双击 一键配置.cmd）")
 
     # 2) 占位符替换干净没有
-    markers = ("你的数据目录", "<GATE_TOKEN>")
+    markers = ("<GATE_TOKEN>",)
     left = []
     for dp, dn, fns in os.walk(CODE):
         if "__pycache__" in dp:

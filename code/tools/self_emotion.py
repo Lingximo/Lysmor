@@ -18,7 +18,7 @@ import os
 import sqlite3
 import time
 
-ROOT = r"D:\你的数据目录"
+ROOT = r"data"
 STATE = os.path.join(ROOT, "state")
 OUT = os.path.join(STATE, "self_emotion.json")
 NAILS = os.path.join(STATE, "persona", "nails.json")

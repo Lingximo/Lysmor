@@ -21,12 +21,12 @@ BASE_URL = os.environ.get("FISH_VISION_BASE_URL", "https://api.deepseek.com").rs
 MODEL = os.environ.get("FISH_VISION_MODEL", "deepseek-flash")
 KEY_PATH = os.environ.get(
     "FISH_VISION_KEY_FILE",
-    r"D:\你的数据目录\state\vision_deepseek.key",
+    r"data\state\vision_deepseek.key",
 )
 TIMEOUT = float(os.environ.get("FISH_VISION_TIMEOUT", "8"))
 MAX_TOKENS = int(os.environ.get("FISH_VISION_MAX_TOKENS", "768"))
 RETRIES = 1
-LOG_PATH = os.environ.get("FISH_VISION_LOG", r"D:\你的数据目录\logs\vision_gateway.jsonl")
+LOG_PATH = os.environ.get("FISH_VISION_LOG", r"data\logs\vision_gateway.jsonl")
 _LOCK = threading.Lock()
 
 

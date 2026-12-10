@@ -30,8 +30,8 @@ import sys
 import time
 from collections import Counter
 
-DB = r"D:\你的数据目录\livingmemory\livingmemory.db"
-BACKUP_DIR = r"D:\你的数据目录\livingmemory\backups"
+DB = r"data\livingmemory\livingmemory.db"
+BACKUP_DIR = r"data\livingmemory\backups"
 
 # 推断词：出现这些，说明这句是"猜的"
 INFERENCE_WORDS = (

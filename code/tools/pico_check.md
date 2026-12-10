@@ -1,7 +1,7 @@
 # TA Pico 自检（实机回来跑一遍）
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File D:\你的数据目录\tools\pico_check.ps1
+powershell -ExecutionPolicy Bypass -File data\tools\pico_check.ps1
 ```
 
 它会检查：

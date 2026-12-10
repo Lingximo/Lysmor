@@ -3,8 +3,8 @@
 $ErrorActionPreference = "SilentlyContinue"
 
 $venv = "python"
-$log  = "D:\你的数据目录\logs\8007.out.log"
-$err  = "D:\你的数据目录\logs\8007.err.log"
+$log  = "data\logs\8007.out.log"
+$err  = "data\logs\8007.err.log"
 $url  = "http://127.0.0.1:8007/"
 
 function Test-HousePort {
@@ -15,7 +15,7 @@ function Test-HousePort {
 if (-not (Test-HousePort)) {
     New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
     Start-Process -FilePath $venv `
-        -ArgumentList @("-X", "utf8", "D:\你的数据目录\houseviz\server.py") `
+        -ArgumentList @("-X", "utf8", "data\houseviz\server.py") `
         -WindowStyle Hidden `
         -RedirectStandardOutput $log `
         -RedirectStandardError $err | Out-Null

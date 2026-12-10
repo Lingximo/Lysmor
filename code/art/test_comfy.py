@@ -11,7 +11,7 @@ from pathlib import Path
 
 API = "http://127.0.0.1:8188"
 MODEL = "animagine-xl-4.0.safetensors"
-OUT = Path(r"D:\你的数据目录\art\gallery")
+OUT = Path(r"data\art\gallery")
 MODEL_PATH = Path(r"E:\Comfy-Desktop\ComfyUI-Shared\models\checkpoints") / MODEL
 EXPECTED_SIZE = 6938434056
 

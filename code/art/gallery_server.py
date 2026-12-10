@@ -14,7 +14,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, unquote
 
-GALLERY = os.environ.get("LYSMOR_GALLERY") or os.path.join(os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录", "art", "gallery")
+GALLERY = os.environ.get("LYSMOR_GALLERY") or os.path.join(os.environ.get("LYSMOR_DATA_DIR") or r"data", "art", "gallery")
 PORT = 8002
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "gallery.html")

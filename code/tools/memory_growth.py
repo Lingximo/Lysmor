@@ -10,7 +10,7 @@ import datetime
 import os
 import sqlite3
 
-DB_DIR = r"D:\你的数据目录\livingmemory"
+DB_DIR = r"data\livingmemory"
 DB = os.path.join(DB_DIR, "livingmemory.db")
 FILES = ("livingmemory.db", "livingmemory.index", "livingmemory_graph.index",
          "livingmemory_graph_documents.db", "conversations.db")

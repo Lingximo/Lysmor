@@ -13,7 +13,7 @@ import sys
 import os
 import time
 
-ROOT = r"D:\你的数据目录"
+ROOT = r"data"
 OLLAMA = "http://127.0.0.1:11434/api/generate"
 MODEL = "qwen3-vl:4b"
 LOG = os.path.join(ROOT, "state", "persona", "look_log.jsonl")

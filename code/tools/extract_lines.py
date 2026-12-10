@@ -19,7 +19,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-BASE = r"D:\你的数据目录\hub\static"
+BASE = r"data\hub\static"
 
 
 def box_blur(a, r):

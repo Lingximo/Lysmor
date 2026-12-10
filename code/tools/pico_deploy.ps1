@@ -1,7 +1,7 @@
 ﻿# 等头显上线 -> 装 alpha 版 -> 授权 -> 启动 -> 拉 DebugCapture 截图
 $ErrorActionPreference = "SilentlyContinue"
 $adb = "D:\dev\android-sdk\platform-tools\adb.exe"
-$log = "D:\你的数据目录\logs\pico_deploy.log"
+$log = "data\logs\pico_deploy.log"
 function Log($m) { Add-Content $log ("{0} {1}" -f (Get-Date -Format "HH:mm:ss"), $m) -Encoding UTF8 }
 
 Log "等待设备"
@@ -25,7 +25,7 @@ Log "设备上线，安装"
 & $adb shell am force-stop com.companion.window
 & $adb shell am start -n com.companion.window/com.unity3d.player.UnityPlayerActivity 2>&1 | ForEach-Object { Log $_ }
 Start-Sleep -Seconds 15
-& $adb exec-out screencap -p > "D:\你的数据目录\logs\pico_now.png"
-& $adb pull /sdcard/Android/data/com.companion.window/files/debug_view.png "D:\你的数据目录\logs\pico_debug.png" 2>&1 | ForEach-Object { Log $_ }
+& $adb exec-out screencap -p > "data\logs\pico_now.png"
+& $adb pull /sdcard/Android/data/com.companion.window/files/debug_view.png "data\logs\pico_debug.png" 2>&1 | ForEach-Object { Log $_ }
 & $adb logcat -d -v time 2>&1 | Select-String -Pattern "Unity|AlphaClient|alpha:|DebugCapture|CameraProbe|Exception" | Select-Object -Last 40 | ForEach-Object { Log $_ }
 Log "部署完成"

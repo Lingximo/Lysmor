@@ -10,8 +10,8 @@ import sqlite3
 import sys
 import time
 
-DB = r"D:\你的数据目录\livingmemory\livingmemory.db"
-BACKUP_DIR = r"D:\你的数据目录\livingmemory\backups"
+DB = r"data\livingmemory\livingmemory.db"
+BACKUP_DIR = r"data\livingmemory\backups"
 TABLES = ("documents", "documents_fts", "memory_atoms", "graph_entries",
           "graph_nodes", "graph_edges")
 

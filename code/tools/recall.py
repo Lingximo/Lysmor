@@ -10,7 +10,7 @@ import os
 import sqlite3
 import time
 
-NUDGE_TS = r"D:\你的数据目录\state\persona\recall_nudge_ts.json"
+NUDGE_TS = r"data\state\persona\recall_nudge_ts.json"
 
 
 def _maybe_nudge():
@@ -45,13 +45,13 @@ def _maybe_nudge():
             return
         with open(NUDGE_TS, "w", encoding="utf-8") as f:
             json.dump({"at": now}, f)
-        path = r"D:\你的数据目录\video\mood_events.jsonl"
+        path = r"data\video\mood_events.jsonl"
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps({"text": "我忽然想起：" + top[:80], "t": now}, ensure_ascii=False) + "\n")
     except Exception:
         pass
 
-DB = r"D:\你的数据目录\livingmemory\livingmemory.db"
+DB = r"data\livingmemory\livingmemory.db"
 MAX_CHARS = 160
 
 # 2026-11-05 补：和记忆库的归档规则保持一致。

@@ -21,7 +21,7 @@ RUNTIME_FILES = (
 )
 
 FORBIDDEN = (
-    r"D:\你的数据目录\gate_token.txt",
+    r"data\gate_token.txt",
     "C:" + r"\Users\Administrator",
     "D:" + r"\DafeiyuMemory",
 )

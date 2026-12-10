@@ -6,7 +6,7 @@
 
 用法（在插件里懒加载，别在模块顶部 import，免得拖累插件加载）：
 
-    sys.path.insert(0, r"D:\\你的数据目录\\tools")
+    sys.path.insert(0, r"data\\tools")
     import vitals
     ok, why = vitals.decide("qzone_reply")
     if not ok:

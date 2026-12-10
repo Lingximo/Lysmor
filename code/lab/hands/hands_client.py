@@ -132,7 +132,7 @@ def call(act: dict) -> dict:
                 py = _sys.executable
                 try:
                     out = _sp.run(
-                        [py or "python", r"D:\你的数据目录\art\sketch2art.py",
+                        [py or "python", r"data\art\sketch2art.py",
                          "--input", m.group(1), "--pattern", pattern],
                         capture_output=True, text=True, encoding="utf-8",
                         errors="replace", timeout=420,

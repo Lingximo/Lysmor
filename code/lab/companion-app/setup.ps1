@@ -4,8 +4,8 @@
 $ErrorActionPreference = 'Stop'
 $VER = '45.3.3'
 $ROOT = 'D:\dev\companion-app'
-$SRC = 'D:\你的数据目录\lab\companion-app'
-$PETSRC = 'D:\你的数据目录\lab\pet-figure'
+$SRC = 'data\lab\companion-app'
+$PETSRC = 'data\lab\pet-figure'
 $ZIP = Join-Path $ROOT 'electron.zip'
 $EL = Join-Path $ROOT 'electron'
 

@@ -79,7 +79,7 @@ class GatePathTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True):
             path = self.gate.get_token_path()
         self.assertTrue(path.endswith(os.path.join("data", "gate_token.txt")))
-        self.assertNotIn("你的数据目录", path)
+        self.assertNotIn("\u4f60\u7684\u6570\u636e\u76ee\u5f55", path)
 
     def test_get_token_creates_and_reuses_file(self):
         with mock.patch.dict(os.environ, self.env, clear=False):
@@ -100,12 +100,12 @@ class GatePathTests(unittest.TestCase):
         self.assertFalse(need_cookie)
 
     def test_deny_html_does_not_expose_private_path(self):
-        self.assertNotIn("你的数据目录", self.gate.DENY_HTML)
+        self.assertNotIn("\u4f60\u7684\u6570\u636e\u76ee\u5f55", self.gate.DENY_HTML)
         self.assertNotIn("D:\\", self.gate.DENY_HTML)
 
     def test_source_has_no_private_fixed_token_path(self):
         source = GATE_SOURCE.read_text(encoding="utf-8")
-        self.assertNotIn(r"D:\你的数据目录\gate_token.txt", source)
+        self.assertNotIn(r"data\gate_token.txt", source)
 
     def test_remote_query_token_requires_cookie(self):
         h = _ResponseHandler(path="/?t=" + self.gate.TOKEN)

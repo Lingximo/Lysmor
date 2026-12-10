@@ -5,14 +5,14 @@ Why: 2026-11-05 早上 DSH 打不开，双击桌面「修复打不开.cmd」也�
 那个 .cmd 是用 LF 行尾写的，cmd.exe 按 CRLF 解析，会把行拆碎，
 报一堆 "'ocal' is not recognized"。修脚本因此形同虚设（灾后复活 §51）。
 
-用法（在 D:\\你的数据目录\\tools 下）：
+用法（在 data\\tools 下）：
     .\\py.cmd check_scripts.py
     .\\py.cmd check_scripts.py --fix-crlf     # 只把 .cmd 的行尾补成 CRLF
 """
 import os
 import sys
 
-ROOT = r"D:\你的数据目录"
+ROOT = r"data"
 EXTRA = [
     r"C:\你的用户\Desktop",
     r"C:\你的用户\Desktop\TA哦\TA驱动器",

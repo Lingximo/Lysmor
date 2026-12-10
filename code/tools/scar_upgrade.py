@@ -11,7 +11,7 @@ import os
 import sqlite3
 import time
 
-ROOT = r"D:\你的数据目录"
+ROOT = r"data"
 OUT = os.path.join(ROOT, "state", "scars.json")
 DB = os.path.join(ROOT, "livingmemory", "livingmemory.db")
 

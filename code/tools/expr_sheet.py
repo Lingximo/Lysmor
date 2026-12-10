@@ -5,7 +5,7 @@ import time
 from PIL import Image, ImageDraw, ImageFont
 
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-OUT = r"D:\你的数据目录\logs\expr"
+OUT = r"data\logs\expr"
 os.makedirs(OUT, exist_ok=True)
 
 ITEMS = [
@@ -63,6 +63,6 @@ for i, (path, label, name) in enumerate(shots):
     if name:
         draw.text((x + 6, y + cell_h + 32), name, fill=(120, 140, 165), font=small)
 
-out = r"D:\你的数据目录\logs\expressions_sheet.jpg"
+out = r"data\logs\expressions_sheet.jpg"
 sheet.save(out, "JPEG", quality=90)
 print("saved", out, sheet.size)

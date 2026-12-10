@@ -162,5 +162,5 @@ if __name__ == "__main__":
 
     ears = Ears()
     t0 = time.time()
-    print(ears.transcribe_file(r"D:\你的数据目录\lab\voice\samples\sample01.wav")[:80])
+    print(ears.transcribe_file(r"data\lab\voice\samples\sample01.wav")[:80])
     print("用时 %.2fs" % (time.time() - t0))

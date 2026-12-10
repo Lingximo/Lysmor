@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 r"""TA的"记忆脑"外挂：链接、PPR 扩展、自我表、睡眠总结。
 
-只读她的记忆库；自己的产物写在 D:\你的数据目录\state\。
+只读她的记忆库；自己的产物写在 data\state\。
 """
 from __future__ import annotations
 
@@ -11,12 +11,12 @@ import sqlite3
 import time
 from collections import defaultdict
 
-DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
+DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or r"data"
 DB = os.path.join(DATA_DIR, "livingmemory", "livingmemory.db")
-STATE_DIR = r"D:\你的数据目录\state"
+STATE_DIR = r"data\state"
 LINKS_DB = os.path.join(STATE_DIR, "memory_links.db")
 SELF_JSON = os.path.join(STATE_DIR, "self.json")
-VEC_CACHE = r"D:\你的数据目录\logs\memory_eval_cache.npz"
+VEC_CACHE = r"data\logs\memory_eval_cache.npz"
 OLLAMA = "http://127.0.0.1:11434/api/generate"
 MODEL = "qwen3-vl:4b"
 
@@ -266,7 +266,7 @@ def _llm(prompt: str, max_tokens: int = 220) -> str:
     r"""用对话模型写一段话（云端；读 video\config.json）。失败返回空。"""
     import requests as _rq
     try:
-        cfg = json.load(open(r"D:\你的数据目录\video\config.json", encoding="utf-8"))
+        cfg = json.load(open(r"data\video\config.json", encoding="utf-8"))
     except Exception:
         return ""
     key = cfg.get("api_key") or ""

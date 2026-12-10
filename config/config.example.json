@@ -4,7 +4,7 @@
     "config.json 已被 .gitignore 屏蔽，永远不要提交到公开仓库。",
     "所有真实密钥/口令/账号只填在 config.json 里，本示例文件保持占位符。"
   ],
-  "data_dir": "D:\\你的数据目录",
+  "data_dir": "data",
   "gate_token": "你自己生成的一段随机口令（越长越好）",
   "ports": {
     "web_chat": 8001,

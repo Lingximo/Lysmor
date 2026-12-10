@@ -33,8 +33,8 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:  # noqa: BLE001
         pass
 
-DB = r"D:\你的数据目录\livingmemory\livingmemory.db"
-BACKUP_DIR = r"D:\你的数据目录\livingmemory\backups"
+DB = r"data\livingmemory\livingmemory.db"
+BACKUP_DIR = r"data\livingmemory\backups"
 MAX_AGE_HOURS = 60.0
 
 

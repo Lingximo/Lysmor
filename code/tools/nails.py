@@ -11,7 +11,7 @@ import json
 import os
 import time
 
-NAILS = r"D:\你的数据目录\state\persona\nails.json"
+NAILS = r"data\state\persona\nails.json"
 QUOTE_TTL = 72 * 3600.0      # 原话保留 72 小时
 PROMISE_DEFAULT_DAYS = 3.0   # 承诺默认 3 天过期
 

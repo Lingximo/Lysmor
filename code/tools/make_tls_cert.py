@@ -10,7 +10,7 @@
     手机上不用再装描述文件
   - 有 ca.key 时自动复用它，不会悄悄换掉根证书
 
-产物（都在 D:\\你的数据目录\\tls）：
+产物（都在 data\\tls）：
   ca.crt / ca.cer           根证书（PEM / DER）
   ca.key                    根证书私钥（仅 SYSTEM / 你的用户s 可读）
   ca.mobileconfig           iPhone 用的一键安装描述文件
@@ -25,7 +25,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
-OUT = r"D:\你的数据目录\tls"
+OUT = r"data\tls"
 CA_KEY_PATH = os.path.join(OUT, "ca.key")
 IPS = ["192.168.1.100", "172.16.1.100", "192.168.137.1", "127.0.0.1"]
 DNS = ["localhost", "companion.local"]
