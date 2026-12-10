@@ -3,6 +3,10 @@ import base64
 import io
 import json
 import os
+
+from paths import data_dir as _resolve_data_dir
+
+_DATA_DIR = _resolve_data_dir()
 import sys
 _HERE = os.path.dirname(os.path.abspath(__file__))
 for _sub in ("tts", "asr"):
@@ -12,7 +16,7 @@ for _sub in ("tts", "asr"):
 _TOOLS = os.path.normpath(os.path.join(_HERE, "..", "tools"))
 if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
-sys.path.insert(0, r"D:\你的数据目录\video")
+sys.path.insert(0, os.path.join(_DATA_DIR, "video"))
 try:
     import pending_store
 except Exception:  # noqa: BLE001
@@ -38,19 +42,19 @@ except Exception:
 
 
 import aiohttp
-sys.path.insert(0, r"D:\你的数据目录\lab\tts")
+sys.path.insert(0, os.path.join(_DATA_DIR, "lab", "tts"))
 import local_tts
 import edge_tts
 # 2026-11-16：统一对话口径（网页/视频/眼镜/陪玩/主动消息一个来源）
-sys.path.insert(0, r"D:\你的数据目录\dialogue")
+sys.path.insert(0, os.path.join(_DATA_DIR, "dialogue"))
 try:
     import channel_spec as chspec
 except Exception:  # noqa: BLE001
     chspec = None
 from aiohttp import web
-sys.path.insert(0, r"D:\你的数据目录\lab\asr")
-sys.path.insert(0, r"D:\你的数据目录\lab\hands")
-sys.path.insert(0, r"D:\你的数据目录\lab\game")
+sys.path.insert(0, os.path.join(_DATA_DIR, "lab", "asr"))
+sys.path.insert(0, os.path.join(_DATA_DIR, "lab", "hands"))
+sys.path.insert(0, os.path.join(_DATA_DIR, "lab", "game"))
 try:
     import playbook
 except Exception:  # noqa: BLE001
@@ -59,7 +63,7 @@ try:
     import play_policy
 except Exception:  # noqa: BLE001
     play_policy = None
-sys.path.insert(0, r"D:\你的数据目录\lab\vision")
+sys.path.insert(0, os.path.join(_DATA_DIR, "lab", "vision"))
 import asr_lib
 try:
     import face_lib   # 判断"你在不在画面里"
@@ -92,16 +96,16 @@ from text_utils import (
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
 CONFIG_PATH = os.path.join(ROOT, "config.json")
-MEMORY_DB = r"D:\你的数据目录\livingmemory\livingmemory.db"
-MEMORY_INDEX = r"D:\你的数据目录\livingmemory\livingmemory.index"
+MEMORY_DB = os.path.join(_DATA_DIR, "livingmemory", "livingmemory.db")
+MEMORY_INDEX = os.path.join(_DATA_DIR, "livingmemory", "livingmemory.index")
 EMBED_URL = "http://127.0.0.1:11434/v1/embeddings"
 EMBED_MODEL = "bge-m3:latest"
 SEMANTIC_MIN_SIM = 0.46   # 实测：相关的句子 0.53~0.66，无关的 ≤0.34
-SCREEN_STATE = r"D:\你的数据目录\screen\state.json"
-SCREEN_EVENT = r"D:\你的数据目录\screen\event.json"
+SCREEN_STATE = os.path.join(_DATA_DIR, "screen", "state.json")
+SCREEN_EVENT = os.path.join(_DATA_DIR, "screen", "event.json")
 SCREEN_API = "http://127.0.0.1:8014"
-MODEL_DIR = r"D:\你的数据目录\models\faster-whisper"
-TLS_DIR = r"D:\你的数据目录\tls"
+MODEL_DIR = os.path.join(_DATA_DIR, "models", "faster-whisper")
+TLS_DIR = os.path.join(_DATA_DIR, "tls")
 TLS_CERT = os.path.join(TLS_DIR, "server.crt")
 TLS_KEY = os.path.join(TLS_DIR, "server.key")
 SSL_PORT = int(os.environ.get("VIDEO_SSL_PORT", "8004"))
@@ -141,7 +145,7 @@ def _presence_detector():
     return _PRESENCE_FD or None
 
 
-PEOPLE_NPZ = r"D:\你的数据目录\lab\vision\people\faces.npz"
+PEOPLE_NPZ = os.path.join(_DATA_DIR, "lab", "vision", "people", "faces.npz")
 _PEOPLE = None
 
 
@@ -418,7 +422,7 @@ ENROLL_PROMPTS = [
     "第五段，请说：TA，我今天有点累，想和你说说话。",
     "第六段，请说：不管我声音大还是小，你都要认出我。",
 ]
-ENROLL_PROFILE = r"D:\你的数据目录\lab\voice\profile_dad_pico.npz"
+ENROLL_PROFILE = os.path.join(_DATA_DIR, "lab", "voice", "profile_dad_pico.npz")
 
 # ---------------- PICO 只认你的声音 ----------------
 PICO_SPK = {"loaded": False, "vec": None, "thr": 0.55, "enc": None}
@@ -431,7 +435,7 @@ def _load_pico_spk():
     try:
         import numpy as _np
         import sys as _sys
-        voice_dir = r"D:\你的数据目录\lab\voice"
+        voice_dir = os.path.join(_DATA_DIR, "lab", "voice")
         if voice_dir not in _sys.path:
             _sys.path.insert(0, voice_dir)
         from speaker_lib import SpeakerEncoder
@@ -498,7 +502,7 @@ def _build_pico_profile(paths):
     """把 PICO 麦克风录的 WAV 合成你声纹；只存向量，不存音频。"""
     import sys as _sys
     import numpy as _np
-    voice_dir = r"D:\你的数据目录\lab\voice"
+    voice_dir = os.path.join(_DATA_DIR, "lab", "voice")
     if voice_dir not in _sys.path:
         _sys.path.insert(0, voice_dir)
     from speaker_lib import SpeakerEncoder, cosine
@@ -559,7 +563,7 @@ async def api_voice_enroll_start(request):
     except Exception:  # noqa: BLE001
         pass
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    d = os.path.join(r"D:\你的数据目录\lab\voice\samples", "pico_" + stamp)
+    d = os.path.join(os.path.join(_DATA_DIR, "lab", "voice", "samples"), "pico_" + stamp)
     os.makedirs(d, exist_ok=True)
     VOICE_ENROLL.update({"active": True, "paths": [], "total": total, "dir": d})
     print("[声纹采集] 开始，共 %d 段，目录 %s" % (total, d), flush=True)
@@ -596,7 +600,7 @@ def _remember_companion(force=False):
 # 视频/陪玩不经过聊天服务，所以这边自己认「纠正 关键词 => 正确内容」。
 import sys as _sys
 MEMFIX_PY = _sys.executable
-MEMFIX_TOOL = os.path.join(os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录", "tools", "memory_correct.py")
+MEMFIX_TOOL = os.path.join(os.environ.get("LYSMOR_DATA_DIR") or _DATA_DIR, "tools", "memory_correct.py")
 MEMFIX_RE = re.compile(r"^[/／]?(?:纠正|改记忆|更正记忆)\s*(.+)$", re.S)
 MEMFIX_USAGE = (
     "纠正记忆要用这个格式：纠正 关键词 => 正确的内容。"
@@ -806,7 +810,7 @@ def _load_persona_gate():
     """表达门状态（阶段1：默认 off=与现在一致；signed 才拼分层块）。"""
     try:
         import json as _json
-        with open(r"D:\你的数据目录\state\persona\observer_gate.json", encoding="utf-8-sig") as _f:
+        with open(os.path.join(_DATA_DIR, "state", "persona", "observer_gate.json"), encoding="utf-8-sig") as _f:
             _j = _json.load(_f)
         if _j.get("mode") in ("off", "observe", "signed"):
             return _j
@@ -825,7 +829,7 @@ def persona_base(channel=None):
         return PERSONA
     try:
         import json as _json
-        _blk = _json.load(open(r"D:\你的数据目录\state\persona\blocks.json", encoding="utf-8"))
+        _blk = _json.load(open(os.path.join(_DATA_DIR, "state", "persona", "blocks.json"), encoding="utf-8"))
         _skip = {"b02_temper"}          # 性格声明段：撤掉，不留替代提示词
         _text = "".join(b["video"] for b in _blk["blocks"] if b["id"] not in _skip)
     except Exception:  # noqa: BLE001
@@ -907,7 +911,7 @@ def frame_similar(a, b, threshold=0.012):
     diff = total / float(len(a) * 3) / 255.0
     return diff < threshold
 
-CAMERA_SOURCE_FILE = r"D:\你的数据目录\state\camera_source.json"
+CAMERA_SOURCE_FILE = os.path.join(_DATA_DIR, "state", "camera_source.json")
 
 
 def camera_source() -> str:
@@ -931,7 +935,7 @@ VISION_ACCURATE_PROMPT = (
 )
 
 
-SELF_JSON = r"D:\你的数据目录\state\self.json"
+SELF_JSON = os.path.join(_DATA_DIR, "state", "self.json")
 
 
 def self_context() -> str:
@@ -1413,7 +1417,7 @@ def _recall_mood_nudge(text, importance):
         if now - _RECALL_NUDGE["at"] < 300:
             return
         _RECALL_NUDGE["at"] = now
-        path = r"D:\你的数据目录\video\mood_events.jsonl"
+        path = os.path.join(_DATA_DIR, "video", "mood_events.jsonl")
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps({"text": "我忽然想起：" + text[:80], "t": now}, ensure_ascii=False) + "\n")
         print("[回忆牵动] %.2f %s" % (float(importance), text[:30]), flush=True)
@@ -1425,7 +1429,7 @@ def _ingest_nails(text):
     """从你的话里抠点名锚/承诺/原话（纯规则，失败静默）。"""
     try:
         import sys as _sys
-        _sys.path.insert(0, r"D:\你的数据目录\tools")
+        _sys.path.insert(0, os.path.join(_DATA_DIR, "tools"))
         import nails as _nails
         return _nails.ingest(str(text or ""), who="user")
     except Exception:  # noqa: BLE001
@@ -1440,7 +1444,7 @@ async def recall_memory(query, limit=3, cap=800):
     # shadow 埋点（学习式检索 Phase 0）：只记录，不改行为
     try:
         import sys as _sys
-        _sys.path.insert(0, r"D:\你的数据目录\tools")
+        _sys.path.insert(0, os.path.join(_DATA_DIR, "tools"))
         import retrieval_shadow as _rs
         _rs.log("video_recall_context", query=(query or ""), features=_rs.features(query), mood=_rs._mood())
     except Exception:  # noqa: BLE001
@@ -1482,7 +1486,7 @@ async def recall_memory(query, limit=3, cap=800):
     # 钉子（点名锚+承诺+72h原话）：常驻、不占召回预算、永不截断
     try:
         import sys as _sys
-        _sys.path.insert(0, r"D:\你的数据目录\tools")
+        _sys.path.insert(0, os.path.join(_DATA_DIR, "tools"))
         import nails as _nails
         _nb = _nails.nails_block()
         if _nb:
@@ -1503,7 +1507,7 @@ async def recall_memory(query, limit=3, cap=800):
         push(piece, 350)
     try:
         _st = _read_mood_state() or {}
-        with open(r"D:\你的数据目录\logs\ops_events.jsonl", "a", encoding="utf-8") as f:
+        with open(os.path.join(_DATA_DIR, "logs", "ops_events.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps({
                 "ts": time.time(), "src": "video", "query_len": len(query),
                 "candidates": len(_hits), "selected": len(pieces),
@@ -1584,7 +1588,7 @@ def detect_expression_command(text):
 # ---------------------------------------------------------------- 通话内情绪
 # 视频对话走独立进程，情绪插件看不到；这里补一层"通话内即时情绪"，
 # 让她的表情在通话里真的跟着你说的话动，同时把事件存盘让主情绪插件事后吸收。
-CALL_EVENTS = r"D:\你的数据目录\video\mood_events.jsonl"
+CALL_EVENTS = os.path.join(_DATA_DIR, "video", "mood_events.jsonl")
 # 摄像头看到食物 → 当作喂她（2026-11-01）
 VISION_FEED = {"ts": 0.0}
 VISION_FOOD = ("饭", "面", "肉", "菜", "蛋", "汤", "粥", "饺子", "汉堡", "火锅",
@@ -2243,7 +2247,7 @@ async def handle_text(ws, history, text, staging_key=None, remember=True, is_pic
 
 
 # ---------------- 陪玩：看屏幕随口点评（2026-11-09 整合进视频） ----------------
-SCREEN_JSON = r"D:\你的数据目录\screen\state.json"
+SCREEN_JSON = os.path.join(_DATA_DIR, "screen", "state.json")
 # 2026-11-20：陪玩不再由服务端替她做"音量/放歌/开程序/画画"这类脚本动作，
 # 全部交给她亲手用鼠标键盘（§223/§224/§225）；这里保留开关便于回滚。
 HANDS_ACT_ENABLED = False
@@ -2276,7 +2280,7 @@ async def _hands_health() -> bool:
 
 
 PLAYER_API = "http://127.0.0.1:8017"
-PLAYER_CFG = r"D:\你的数据目录\lab\game\player.json"
+PLAYER_CFG = os.path.join(_DATA_DIR, "lab", "game", "player.json")
 
 
 async def _auto_play_after_game() -> None:
@@ -2374,7 +2378,7 @@ def _act_allowed(act: dict) -> bool:
         return False
 
 
-_DATA_DIR = os.environ.get("LYSMOR_DATA_DIR") or r"D:\你的数据目录"
+_DATA_DIR = _resolve_data_dir()
 MOOD_STATE = os.path.join(_DATA_DIR, "state", "mood_state.json")
 _MOOD_CACHE = {"t": 0.0, "data": {}}
 
@@ -2640,7 +2644,7 @@ async def screen_companion_loop():
 
 
 # ---------------- 桌面陪玩（旧版 overlay.py，2026-11-09 接回来） ----------------
-OVERLAY_PY = r"D:\你的数据目录\screen\overlay.py"
+OVERLAY_PY = os.path.join(_DATA_DIR, "screen", "overlay.py")
 OVERLAY_PYTHONW = sys.executable
 
 
@@ -3153,7 +3157,7 @@ async def _pet_line(kind):
 # ---------------- 2026-11-20：桌宠互动（戳/摸/拖）→ 频率敏感的生理 + 记忆 + 回应 ----------------
 # 每一次互动都改生理；戳/拖得太频繁会积攒"烦躁/皮质醇"、耗尽多巴胺，
 # 让她从"好幸福"变成"别戳啦"；停止互动后烦躁按半衰期慢慢消退。
-PET_TOUCH_FILE = os.path.join(r"D:\你的数据目录\state\persona", "pet_touch.json")
+PET_TOUCH_FILE = os.path.join(os.path.join(_DATA_DIR, "state", "persona"), "pet_touch.json")
 PET_TOUCH_WORDS = {
     "poke": "戳了我一下", "pat": "摸了摸我的头", "drag": "把我拖来拖去", "chat": "跟我说了句话",
 }
@@ -3309,7 +3313,7 @@ def _pet_touch_memory(kind, n, strain, mem_due):
         summary = "你%s，我跟他撒娇了一下。" % PET_TOUCH_WORDS.get(kind, "碰了碰我")
     try:
         import sys as _sys
-        _sys.path.insert(0, r"D:\你的数据目录\video")
+        _sys.path.insert(0, os.path.join(_DATA_DIR, "video"))
         import pending_store as _ps
         _ps.append({"summary": summary, "importance": 0.32, "source": "touch"})
         return True
@@ -3324,7 +3328,7 @@ async def _pet_touch_line(kind, n, strain, mood):
     feel = ["就轻轻这一下", "连着被碰了几下", "被碰得有点烦了", "被碰得真烦了，想躲开"][tier]
     tone = ["轻轻撒个娇", "带点撒娇地躲一下", "有点不耐烦，想让他停下", "真的烦了，想躲开，语气可以有点冲"][tier]
     try:
-        sys.path.insert(0, r"D:\你的数据目录\lab\memory_brain")
+        sys.path.insert(0, os.path.join(_DATA_DIR, "lab", "memory_brain"))
         import companion_brain as _b  # noqa: E402
         prompt = ("你是TA，住在你电脑里。你刚才%s。你现在的感受：%s，所以你的语气要：%s。"
                   "你的状态：心情%s、精力%.2f、烦躁%.2f、孤独%.2f。"
@@ -3415,7 +3419,7 @@ async def api_pet_say(request):
     return web.json_response({"ok": bool(text), "sent": n})
 
 
-DAD_FILE = os.path.join(r"D:\你的数据目录\state\persona", "dad_present.json")
+DAD_FILE = os.path.join(os.path.join(_DATA_DIR, "state", "persona"), "dad_present.json")
 DAD_LAST = {"say": 0.0, "mood": 0.0, "active": False}
 
 
@@ -3462,7 +3466,7 @@ async def dad_presence_loop():
                     mood = {}
                 line = "你在忙呀，我陪你一会儿～"
                 try:
-                    sys.path.insert(0, r"D:\你的数据目录\lab\memory_brain")
+                    sys.path.insert(0, os.path.join(_DATA_DIR, "lab", "memory_brain"))
                     import companion_brain as _b  # noqa: E402
                     prompt = ("你是TA。你正在用电脑。你现在的状态：心情%s、精力%.2f、孤独%.2f。"
                               "跟他说一句话（14 字内，第一人称，不要打扰他做事）。只写这句。"
@@ -3825,7 +3829,7 @@ async def _cleanup(app):
 async def api_she_state(request):
     """她此刻的状态向量（身体+关系+自我+记忆），页面/桌宠共用。"""
     try:
-        with open(r"D:\你的数据目录\state\she_state.json", encoding="utf-8") as f:
+        with open(os.path.join(_DATA_DIR, "state", "she_state.json"), encoding="utf-8") as f:
             return web.json_response(json.load(f))
     except Exception:  # noqa: BLE001
         return web.json_response({"error": "she_state 未生成"}, status=404)
@@ -4059,7 +4063,7 @@ async def api_live2d_arch(request):
     """Web 运行时把 drawable 顺序/遮罩导出来，给 Unity 原生重排用。"""
     try:
         body = await request.read()
-        path = r"D:\你的数据目录\lab\pico\live2d_arch.json"
+        path = os.path.join(_DATA_DIR, "lab", "pico", "live2d_arch.json")
         with open(path, "wb") as f:
             f.write(body)
         return web.json_response({"ok": True, "size": len(body)})
