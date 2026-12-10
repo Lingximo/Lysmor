@@ -51,3 +51,4 @@ desktop/*.png
 desktop/.deps/
 desktop/build-test/
 desktop/build-test/*.spec
+!code/houseviz/plan.json

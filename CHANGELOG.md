@@ -1,3 +1,13 @@
+## v0.9.5
+
+- 清污与安全加固：gate token 路径、静态文件边界、HTML 注入、services 绝对路径
+- 移除未使用的 code/quarkplus 第三方 vendored 包（约 10.4MB）
+- 清理 2.8GB 构建产物，工作区从 2886.9MB 降到 7.8MB
+- video 纯函数/字幕/意图/回声拆分，补 characterization 测试
+- video/hub/houseviz/lifeviz/brainviz/memoryrhythm/memoryscene 数据根统一到 LYSMOR_DATA_DIR
+- 新增 51 条第一方测试、ruff 全量检查、bandit 安全模块扫描
+- fullstack 清理后 smoke：8/8 服务，Hub bad=0
+
 ## v0.9.4
 
 - 新增本地 token 保护的 `/api/quit`，用于程序化退出（等同托盘退出）
