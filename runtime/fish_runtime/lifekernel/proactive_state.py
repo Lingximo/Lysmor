@@ -7,9 +7,12 @@ push side effects; this module owns the read-only policy decision.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sys
 import time
+
+LOG = logging.getLogger(__name__)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -21,7 +24,8 @@ def load_state(path: str) -> dict:
         with open(path, encoding="utf-8") as f:
             obj = json.load(f)
         return obj if isinstance(obj, dict) else {}
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        LOG.warning("proactive state load failed: %s", exc)
         return {}
 
 
@@ -30,8 +34,8 @@ def save_state(path: str, data: dict) -> None:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as exc:  # noqa: BLE001
+        LOG.warning("proactive state save failed: %s", exc)
 
 
 def daily_count(push_path: str, now: float) -> int:
@@ -47,8 +51,8 @@ def daily_count(push_path: str, now: float) -> int:
                     continue
                 if time.strftime("%Y-%m-%d", time.localtime(ts)) == day:
                     n += 1
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as exc:  # noqa: BLE001
+        LOG.warning("proactive daily count failed: %s", exc)
     return n
 
 
@@ -65,5 +69,6 @@ def engine_decision(now: float, *, state_path: str, push_path: str,
             daily_count=daily_count(push_path, now),
         )
         return rec, pol
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        LOG.warning("proactive engine decision failed: %s", exc)
         return None, {"allow": False, "reason": "engine_error"}

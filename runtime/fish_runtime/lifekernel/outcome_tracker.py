@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 import uuid
+
+LOG = logging.getLogger(__name__)
 
 
 class OutcomeTracker:
@@ -32,8 +35,8 @@ class OutcomeTracker:
             os.makedirs(os.path.dirname(self.log_path), exist_ok=True)
             with open(self.log_path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001
+            LOG.warning("outcome log write failed: %s", exc)
 
     def _save(self, pending: dict) -> None:
         try:
@@ -42,15 +45,16 @@ class OutcomeTracker:
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(pending, f, ensure_ascii=False)
             os.replace(tmp, self.pending_path)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001
+            LOG.warning("outcome pending save failed: %s", exc)
 
     def load(self) -> dict | None:
         try:
             with open(self.pending_path, encoding="utf-8") as f:
                 obj = json.load(f)
             return obj if isinstance(obj, dict) else None
-        except Exception:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001
+            LOG.warning("outcome pending load failed: %s", exc)
             return None
 
     def clear(self) -> None:
@@ -111,8 +115,8 @@ class OutcomeTracker:
                   "id": str((pending or {}).get("id") or "")}
             with open(self.events_path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(ev, ensure_ascii=False) + "\n")
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001
+            LOG.warning("outcome apply event write failed: %s", exc)
 
     def mark_pending(self, intent: str, now: float) -> None:
         if not self.enabled():
