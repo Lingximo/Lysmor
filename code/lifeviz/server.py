@@ -1,4 +1,4 @@
-﻿import json
+import json
 import os
 import sys
 import time
@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, r"D:\你的数据目录\tools")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import gate  # noqa: E402  共用访问口令
+from static_safety import StaticPathError, safe_file  # noqa: E402
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
@@ -478,11 +479,12 @@ class Handler(BaseHTTPRequestHandler):
 
         path = urlparse(self.path).path
         name = "index.html" if path in ("/", "/index.html") else path.lstrip("/")
-        if name.startswith("live2d/"):
-            full = os.path.join(LIVE2D, name[len("live2d/"):])
-        else:
-            full = os.path.join(STATIC, name)
-        if not os.path.isfile(full):
+        try:
+            if name.startswith("live2d/"):
+                full = safe_file(LIVE2D, name[len("live2d/"):])
+            else:
+                full = safe_file(STATIC, name)
+        except (StaticPathError, FileNotFoundError):
             self.send_response(404)
             self.end_headers()
             return

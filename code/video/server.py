@@ -9,6 +9,9 @@ for _sub in ("tts", "asr"):
     _p = os.path.normpath(os.path.join(_HERE, "..", "lab", _sub))
     if _p not in sys.path:
         sys.path.insert(0, _p)
+_TOOLS = os.path.normpath(os.path.join(_HERE, "..", "tools"))
+if _TOOLS not in sys.path:
+    sys.path.insert(0, _TOOLS)
 sys.path.insert(0, r"D:\你的数据目录\video")
 try:
     import pending_store
@@ -74,6 +77,7 @@ except Exception:         # noqa: BLE001
     np = None
 
 import bridge
+from static_safety import StaticPathError, safe_file
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
@@ -3752,8 +3756,9 @@ async def index(request):
 async def static_files(request):
     """静态文件也一律不缓存：改完刷新就生效。"""
     rel = request.match_info.get("tail", "")
-    path = os.path.normpath(os.path.join(STATIC, rel))
-    if not path.startswith(STATIC) or not os.path.isfile(path):
+    try:
+        path = safe_file(STATIC, rel)
+    except (StaticPathError, FileNotFoundError):
         raise web.HTTPNotFound()
     resp = web.FileResponse(path)
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
