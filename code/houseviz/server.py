@@ -1,4 +1,4 @@
-﻿"""TA的大平层：行为引擎 + 俯视图服务（8007）。
+"""TA的大平层：行为引擎 + 俯视图服务（8007）。
 
 设计边界（很重要）：
   - 只**读**情绪插件的 state.json，绝不写它；她本体的生理/记忆由插件单独负责。
@@ -29,6 +29,7 @@ from urllib.parse import urlparse, unquote
 sys.path.insert(0, r"D:\你的数据目录\tools")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import gate  # noqa: E402  共用访问口令
+from static_safety import StaticPathError, safe_file  # noqa: E402
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
@@ -961,11 +962,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._file(os.path.join(STATIC, "three.html"), "text/html; charset=utf-8")
             if path.startswith("/static/"):
                 rel = path[len("/static/"):]
-                root = os.path.normpath(STATIC)
-                full = os.path.normpath(os.path.join(root, rel))
-                if not (full == root or full.startswith(root + os.sep)):
+                try:
+                    full = safe_file(STATIC, rel)
+                except StaticPathError:
                     return self._send(403, '{"error":"forbidden"}')
-                if not os.path.isfile(full):
+                except FileNotFoundError:
                     return self._send(404, '{"error":"not found"}')
                 return self._file(full, self._ctype(full))
             if path == "/favicon.ico":
