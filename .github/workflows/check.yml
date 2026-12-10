@@ -30,3 +30,8 @@ jobs:
       - name: Validate JSON templates
         run: |
           python -c "import json, glob; [json.load(open(p, encoding='utf-8-sig')) for p in glob.glob('*.json') + glob.glob('config/*.json') + glob.glob('services/**/*.json', recursive=True) + glob.glob('docs/*.json')]; print('JSON OK')"
+
+      - name: Run first-party tests
+        run: |
+          python -m unittest discover -s tests -v
+          python -m unittest discover -s desktop/tests -v
