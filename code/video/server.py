@@ -78,6 +78,11 @@ except Exception:         # noqa: BLE001
 
 import bridge
 from static_safety import StaticPathError, safe_file
+from text_utils import (
+    char_grams as _grams,
+    clean_speech as _clean_speech,
+    take_sentence as _take_sentence,
+)
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
@@ -1351,22 +1356,6 @@ async def semantic_recall(query, k=2, min_sim=SEMANTIC_MIN_SIM):
     return out
 
 
-def _grams(text, n=2):
-    """把一句话拆成二字窗口，用来给记忆打分（中文没有空格，这样最省事）。"""
-    import re
-
-    text = re.sub(r"[^\u4e00-\u9fa5a-zA-Z0-9]", "", text or "")
-    stop = {"你", "家人", "今天", "现在", "什么", "怎么", "可以", "我们", "你们",
-            "这个", "那个", "一下", "时候", "然后", "还是", "就是", "没有", "知道"}
-    out = set()
-    for i in range(len(text) - n + 1):
-        gram = text[i:i + n]
-        if gram in stop:
-            continue
-        out.add(gram)
-    return out
-
-
 def recent_memories(limit=3, query=""):
     """视频/陪玩用的记忆：最近的 2 条 + 跟这句话最相关的 2 条 + 最重要的 1 条。
 
@@ -2117,61 +2106,6 @@ async def transcribe_audio(data: bytes) -> str:
                 os.remove(path)
             except OSError:
                 pass
-
-
-SENTENCE_BREAK = "。！？!?\n；;…"
-
-
-# ---------------------------------------------------------------- 说话过滤
-# 模型偶尔会把"旁白/语气/规则"当正文写出来，例如：
-#   （小声）  声音软着回他  回复要短一点  这句话应该软一点
-# 这些一旦进了字幕，她会像在念剧本，所以整句丢掉，不进字幕也不合成语音。
-_STAGE_RE = re.compile(r"^\s*[（(【\[].{0,40}[）)】\]]\s*$")
-_SPEECH_META = (
-    # 只放"她正常说话绝不会用"的词。宽词（应该/需要/这句）会把好句子误杀，
-    # 比如"你应该早点睡"——宁可漏杀，也不能让她突然少说一句。
-    "提示词", "系统提示", "设定里", "旁白", "动作描写", "括号", "回复要",
-    "这句话", "语气", "口吻", "用户", "首先", "分析", "总结",
-    "回他", "回她", "说一句", "接一句",
-)
-
-
-def _clean_speech(text):
-    """把一条回复里"不该被念出来"的句子删掉。"""
-    if not text:
-        return ""
-    kept = []
-    for line in text.replace("\r", "").split("\n"):
-        raw = line.strip()
-        if not raw:
-            continue
-        if _STAGE_RE.match(raw):
-            continue
-        if any(w in raw for w in _SPEECH_META):
-            continue
-        if not re.search(r"[\u4e00-\u9fffA-Za-z0-9]", raw):
-            continue
-        kept.append(raw)
-    return "\n".join(kept).strip()
-
-
-def _take_sentence(buf, first=False):
-    """从缓冲区切出"可以马上读"的一句；切不出来就返回空串。
-
-    至少 4 个字才切，免得"嗯。"这种碎片单独去合成（每次都 1 秒多，不值）。
-    一直没标点就 48 字硬切，不能让她一直不出声。
-
-    first=True 时允许在逗号处切：她说"没有不舒服，就是有点困"，
-    先读前半句能提前 0.3~0.5 秒出声，后半句并行合成，听起来是连着的。
-    """
-    marks = SENTENCE_BREAK + ("，" if first else "")
-    need = 6 if first else 4
-    for i, ch in enumerate(buf):
-        if ch in marks and i >= need - 1:
-            return buf[: i + 1], buf[i + 1:]
-    if len(buf) >= 48:
-        return buf[:48], buf[48:]
-    return "", buf
 
 
 async def llm_stream(history, user_text, is_pico=False, channel=None):
